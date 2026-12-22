@@ -1,0 +1,122 @@
+"""
+From an OpenAPI document to Go: what each thing becomes, and that anything the registry can't write
+faithfully is named instead of guessed.
+"""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from conftest import maybe, ref
+
+from gen import golang
+from gen.contract import ContractError, read
+from gen.generate import generate
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def go(document):
+    return golang.write(read("desk", document))
+
+
+def test_the_registrys_own_files_match_their_schemas():
+    assert generate(ROOT, check=True) == []
+
+
+def test_an_id_is_a_type_of_its_own(document):
+    text = go(document)
+    assert "// TeamID is a team someone saved.\ntype TeamID int\n" in text
+    assert '\tTeamID TeamID `json:"team_id"`' in text
+    assert '\tAddPlayerID *ESPNPlayerID `json:"add_player_id,omitzero"`' in text
+
+
+def test_words_are_constants_with_what_they_mean(document):
+    text = go(document)
+    assert '\t// it was pending\n\tOutcomeCancelled Outcome = "cancelled"' in text
+    del document["components"]["schemas"]["Outcome"]["x-enum-descriptions"]
+    assert '\tOutcomeCancelled Outcome = "cancelled"' in go(document)
+
+
+def test_each_kind_of_field(document):
+    text = go(document)
+    for line in ('Pickup json.RawMessage `json:"pickup,omitzero"`', 'DueAt *time.Time `json:"due_at,omitzero"`',
+                 'Days []string `json:"days"`', 'Why *Answer `json:"why,omitzero"`', 'Quiet bool `json:"quiet"`'):
+        assert f"\t{line}\n" in text
+
+
+def test_commands_and_routes(document):
+    text = go(document)
+    assert 'const PickupObject = "Pickup"' in text and "var PickupCommands = []string{PickupCancelCommand}" in text
+    assert 'func CancelPickupPath(pickupID string) string {\n\treturn "/pickups/" + pickupID + "/cancel"\n}' in text
+
+
+def test_only_what_an_operation_uses_is_written(document):
+    assert "HTTPValidationError" not in go(document)
+
+
+def test_what_is_going_away_says_so(document):
+    document["components"]["schemas"]["CancelPickup"]["properties"]["quiet"]["deprecated"] = True
+    document["paths"]["/pickups/{pickup_id}/cancel"]["post"]["deprecated"] = True
+    assert go(document).count("Deprecated: it is going away.") == 2
+
+
+@pytest.mark.skipif(not shutil.which("gofmt"), reason="needs Go")
+def test_what_it_writes_is_gofmts_own(document, tmp_path):
+    (tmp_path / "desk.go").write_text(go(document))
+    got = subprocess.run(["gofmt", "-l", tmp_path], capture_output=True, text=True, check=True)
+    assert got.stdout == ""
+
+
+@pytest.mark.skipif(not shutil.which("gofmt"), reason="needs Go")
+def test_what_a_contract_says_is_never_code(document, tmp_path):
+    odd = 'a"; import "os'
+    document["components"]["schemas"]["Outcome"].update(enum=[odd, "b\\n"], **{"x-enum-descriptions": ["one\nimport", "é"]})
+    document["paths"]['/a"b/{type}'] = {"get": {"operationId": "odd", "responses": {}}}
+    text = go(document)
+    assert '= "a\\"; import \\"os"' in text and '= "b\\\\n"' in text
+    assert 'func OddPath(type_ string) string {\n\treturn "/a\\"b/" + type_\n}' in text
+    (tmp_path / "desk.go").write_text(text)
+    assert subprocess.run(["gofmt", "-l", tmp_path], capture_output=True, text=True, check=True).stdout == ""
+
+
+def test_two_services_that_would_share_a_package(document, tmp_path):
+    (tmp_path / "schemas").mkdir()
+    for service in ("desk", "de-sk"):
+        (tmp_path / "schemas" / f"{service}.json").write_text(json.dumps(document))
+    with pytest.raises(ContractError, match="desk and de-sk would both be written to go/desk/desk.go"):
+        generate(tmp_path)
+
+
+def schema(document, name):
+    return document["components"]["schemas"][name]
+
+
+@pytest.mark.parametrize("edit, says", [
+    (lambda d: d.update(openapi="3.0.3"), "not an OpenAPI 3.1 document"),
+    (lambda d: d["webhooks"].update({"cancel": d["webhooks"].pop("Pickup/cancel")}), "named Object/handler"),
+    (lambda d: d["paths"]["/pickups/{pickup_id}/cancel"]["post"].pop("operationId"), "its operationId is ''"),
+    (lambda d: d["paths"]["/pickups/{pickup_id}/cancel"]["post"].update(
+        parameters=[{"in": "path", "name": "pickup_id"}, {"in": "query", "name": "dry_run"}]), "takes dry_run outside"),
+    (lambda d: d["paths"].update({"/x/{a b}": {"get": {"operationId": "x", "responses": {}}}}), "'a b' in its path"),
+    (lambda d: d["paths"].update({"/other": d["paths"]["/pickups/{pickup_id}/cancel"]}), "another route is called"),
+    (lambda d: schema(d, "CancelPickup")["properties"].update(team_id=ref("Nope")), "CancelPickup.team_id: #/comp"),
+    (lambda d: schema(d, "CancelPickup")["properties"]["quiet"].update(default=True), "CancelPickup.quiet: may be left"),
+    (lambda d: schema(d, "CancelPickup")["properties"].update(why={"type": "string"}), "CancelPickup.why: may be left"),
+    (lambda d: schema(d, "Answer")["properties"].update(why=maybe({"type": "string"}, default="none")), "takes for null"),
+    (lambda d: schema(d, "Answer")["properties"].update(why={"anyOf": [{"type": "string"}, {"type": "integer"}]}),
+     "is one of 2 shapes"),
+    (lambda d: schema(d, "Answer")["properties"].update(why={"type": "object", "properties": {}}), "can't write a type"),
+    (lambda d: schema(d, "Outcome").update({"x-enum-descriptions": ["one"]}), "doesn't say what each"),
+    (lambda d: schema(d, "CancelPickup")["properties"].update(espn_id=maybe({"type": "string"}),
+                                                              ESPNId=maybe({"type": "string"})), "not a lower_case name"),
+    (lambda d: (schema(d, "CancelPickup")["properties"].update(team=maybe(ref("TeamID"))),
+                d["components"]["schemas"].update(TeamID={"type": "string"})), "would both be TeamID"),
+])
+def test_what_it_cant_write_is_named(document, edit, says):
+    edit(document)
+    with pytest.raises(ContractError) as caught:
+        go(document)
+    assert says in str(caught.value)

@@ -1,0 +1,649 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Court Vision backend",
+    "description": "What the backend serves other services, and the commands it sends the durable flows.",
+    "version": "1"
+  },
+  "paths": {
+    "/v1/internal/flows/pickups/{pickup_id}/write": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Write Pickup",
+        "description": "Store the checked row under its id. Run again, it answers the row it stored.",
+        "operationId": "write_pickup",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pickup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Pickup Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchedulePickup"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/pickups/{pickup_id}/cancel": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Cancel Pickup",
+        "description": "Cancel the row, if it is the team's and pending.",
+        "operationId": "cancel_pickup",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pickup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Pickup Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelPickup"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/pickups/{pickup_id}/attempt": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Attempt Pickup",
+        "description": "Make one attempt, as the executor makes one, and email the owner once it settles.",
+        "operationId": "attempt_pickup",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pickup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Pickup Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "Pickup/schedule": {
+      "post": {
+        "summary": "Pickup.schedule",
+        "description": "Store the pickup and time its first attempt.",
+        "operationId": "pickup_schedule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchedulePickup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Pickup/cancel": {
+      "post": {
+        "summary": "Pickup.cancel",
+        "description": "Call it off and drop its timer.",
+        "operationId": "pickup_cancel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelPickup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiStatus": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error",
+          "skipped",
+          "bad_request",
+          "validation_error",
+          "authentication_error",
+          "authorization_error",
+          "not_found",
+          "conflict",
+          "rate_limited",
+          "server_error"
+        ],
+        "title": "ApiStatus",
+        "description": "Standard API response statuses"
+      },
+      "CancelPickup": {
+        "properties": {
+          "team_id": {
+            "$ref": "#/components/schemas/TeamId",
+            "description": "the team the caller owns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id"
+        ],
+        "title": "CancelPickup",
+        "description": "Call a pickup off, if it is this team's and nothing is making it right now."
+      },
+      "EspnDayId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "a day of the season in ESPN's count (its scoringPeriodId)"
+      },
+      "EspnPlayerId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "a player in ESPN's numbering, not the NBA's (nba.players.id)"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "PickupAnswer": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/PickupOutcome",
+            "description": "what happened"
+          },
+          "pickup": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup",
+            "description": "the pickup as the desk shows it (a ScheduledPickup), passed on unread"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At",
+            "description": "when the next attempt is due, while it is pending: the flow's timer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickupRefusal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "duplicate, refused, conflict: why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "PickupAnswer",
+        "description": "What a step or a command answers about one pickup."
+      },
+      "PickupOutcome": {
+        "type": "string",
+        "enum": [
+          "stored",
+          "duplicate",
+          "refused",
+          "conflict",
+          "cancelled",
+          "not_pending",
+          "in_progress",
+          "not_found",
+          "attempted",
+          "waiting",
+          "settled"
+        ],
+        "description": "What a step did about a pickup. An answer, never an error, so nothing retries a step that gave one.",
+        "x-enum-descriptions": [
+          "write: the row is in (this call's, or an earlier run of it)",
+          "write: that player already has a pending pickup on the team",
+          "write: the player to drop holds an active stream lane",
+          "write: the id is another pickup's, or one the table's sequence never handed out",
+          "cancel: it was pending, and now it is off",
+          "cancel: it had already ended",
+          "cancel: an attempt has its move out with no answer yet, so it can't be called back",
+          "cancel, attempt: no such pickup of this team's that the flow times",
+          "attempt: this call ran the attempt (the row says how it went)",
+          "attempt: not due yet, or another attempt holds it",
+          "attempt: it had already ended"
+        ]
+      },
+      "PickupRefusal": {
+        "properties": {
+          "error_code": {
+            "type": "string",
+            "title": "Error Code",
+            "description": "the API's code for it"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "the sentence the desk shows"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data",
+            "description": "what the desk needs to explain it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error_code",
+          "message"
+        ],
+        "title": "PickupRefusal",
+        "description": "Why a pickup wasn't stored, for the desk to show."
+      },
+      "PickupStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickupAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "PickupStepResp",
+        "description": "The envelope around a pickup step's answer."
+      },
+      "SchedulePickup": {
+        "properties": {
+          "user_id": {
+            "$ref": "#/components/schemas/UserId",
+            "description": "whose pickup it is"
+          },
+          "team_id": {
+            "$ref": "#/components/schemas/TeamId",
+            "description": "the team it is for"
+          },
+          "add_player_id": {
+            "$ref": "#/components/schemas/EspnPlayerId",
+            "description": "the free agent to add"
+          },
+          "drop_player_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EspnPlayerId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the player to release; none when a seat is open"
+          },
+          "add_name": {
+            "type": "string",
+            "title": "Add Name",
+            "description": "the add's name, for the emails and the desk"
+          },
+          "add_team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Add Team",
+            "description": "the add's NBA team, abbreviated"
+          },
+          "drop_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drop Name",
+            "description": "the drop's name"
+          },
+          "drop_team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drop Team",
+            "description": "the drop's NBA team, abbreviated"
+          },
+          "scoring_period_id": {
+            "$ref": "#/components/schemas/EspnDayId",
+            "description": "the day the pickup is for"
+          },
+          "nba_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Nba Date",
+            "description": "that day on the calendar"
+          },
+          "not_before_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Not Before At",
+            "description": "when the first attempt is made"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At",
+            "description": "the day's first tip, after which it has expired; none: until the day passes"
+          },
+          "made_by_autopilot": {
+            "type": "boolean",
+            "title": "Made By Autopilot",
+            "description": "whether Dime scheduled it",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "team_id",
+          "add_player_id",
+          "add_name",
+          "scoring_period_id",
+          "nba_date",
+          "not_before_at"
+        ],
+        "title": "SchedulePickup",
+        "description": "A pickup the backend has checked against the board and the pool, to store and to make at its time."
+      },
+      "TeamId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "a team someone saved in Court Vision (usr.teams.team_id), not an NBA team"
+      },
+      "UserId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "a Court Vision user (usr.users.id)"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
