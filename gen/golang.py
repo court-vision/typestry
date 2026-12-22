@@ -4,7 +4,7 @@ Go: go/<package>/<package>.go, one package per contract.
 A named id becomes a type of its own (`type TeamID int`), so one can't be passed for another. A set
 of words is a string type with a constant per word. A field that may be null is a pointer, left out
 when nil if it may be left out (`omitzero`, which keeps an empty list, where `omitempty` drops it). A
-`row` is json.RawMessage: passed on with the bytes it came with.
+`row` is json.RawMessage: passed on unread, every value as it came.
 """
 
 from __future__ import annotations

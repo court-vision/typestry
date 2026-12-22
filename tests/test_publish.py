@@ -20,7 +20,9 @@ def registry(tmp_path, monkeypatch):
     for key, value in {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_AUTHOR_NAME": "t",
                        "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}.items():
         monkeypatch.setenv(key, value)
-    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    # GIT_DIR and the like (a git hook sets them) would point every command here at the caller's own repository.
+    for key in ("GITHUB_STEP_SUMMARY", *run(tmp_path, "git", "rev-parse", "--local-env-vars").split()):
+        monkeypatch.delenv(key, raising=False)
     remote, seed = tmp_path / "registry.git", tmp_path / "seed"
     run(tmp_path, "git", "init", "-q", "--bare", "-b", "main", remote)
     run(tmp_path, "git", "init", "-q", "-b", "main", seed)

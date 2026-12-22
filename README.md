@@ -35,8 +35,8 @@ cmd := backend.SchedulePickup{TeamID: 24, AddPlayerID: 5104157, AddName: "Victor
 
 A `backend.TeamID` is not a `backend.ESPNPlayerID`, though both are integers on the wire, so passing one
 for the other doesn't compile. A field that may be null is a pointer. A field whose shape is its
-service's own business (`row` in the generator) is `json.RawMessage`, passed on with the bytes it came
-with.
+service's own business (`row` in the generator) is `json.RawMessage`, passed on unread: every value,
+every digit of a number and the order of the keys stay as they came.
 
 ## Changing a contract
 
@@ -78,9 +78,12 @@ What the generator needs from the document: a named schema per message, id and s
 `operationId` per route; and nothing it would have to guess at (it names the place when there is).
 `x-enum-descriptions` says what each word means.
 
-The key is this repo's deploy key, with write access, as an Actions secret. A run without it only checks:
-it passes when the registry already holds the contract, on any branch, and otherwise says how to
-publish by hand.
+The key is this repo's deploy key, with write access, as an Actions secret. A run without it only checks,
+and says what to do by hand when it fails:
+
+- On a pull request it passes when the registry holds the contract on any branch.
+- On the service's main it passes when the registry's `main` holds it, so the branch has to be merged
+  here first. Merge the service's pull request after that, or run its CI again.
 
 **A language** is one file in `gen/` with `path(contract)` and `write(contract)`, added to `WRITERS` in
 `gen/generate.py`. It works from `gen/contract.py`'s plain types, not from OpenAPI.
