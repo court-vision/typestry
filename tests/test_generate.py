@@ -1,6 +1,6 @@
 """
-From an OpenAPI document to Go: what each thing becomes, and that anything the registry can't write
-faithfully is named instead of guessed.
+From an OpenAPI document to each language: what each thing becomes, and that anything the registry can't
+write faithfully is named instead of guessed. What TypeScript makes of the types is in types.ts.
 """
 
 import json
@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from conftest import maybe, ref
 
-from gen import golang
+from gen import golang, typescript
 from gen.contract import ContractError, read
 from gen.generate import generate
 
@@ -20,6 +20,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def go(document):
     return golang.write(read("desk", document))
+
+
+def ts(document):
+    return typescript.write(read("desk", document))
 
 
 def test_the_registrys_own_files_match_their_schemas():
@@ -80,6 +84,30 @@ def test_what_a_contract_says_is_never_code(document, tmp_path):
     assert 'func OddPath(type_ string) string {\n\treturn "/a\\"b/" + type_\n}' in text
     (tmp_path / "desk.go").write_text(text)
     assert subprocess.run(["gofmt", "-l", tmp_path], capture_output=True, text=True, check=True).stdout == ""
+
+
+def test_typescript(document):
+    fields = document["components"]["schemas"]["CancelPickup"]["properties"]
+    fields["quiet"].update(deprecated=True, description="say nothing")
+    text = ts(document)
+    for piece in (
+        '/** a team someone saved */\nexport type TeamId = number & { readonly __is?: "TeamId" };\n',
+        '/** What happened */\nexport type Outcome =\n  /** it was pending */\n  | "cancelled"\n'
+        '  /** no such pickup */\n  | "not_found";\n',
+        "  /** the team the caller owns */\n  team_id: TeamId;\n  add_player_id?: EspnPlayerId | null;\n",
+        "  /** say nothing @deprecated It is going away. */\n  quiet?: boolean;\n",
+        "  pickup?: { [key: string]: unknown } | null;\n", "  /** (RFC 3339) */\n  due_at?: string | null;\n",
+        "  days: string[];\n", "  why?: Answer | null;\n",
+    ):
+        assert piece in text
+    assert "HTTPValidationError" not in text
+
+
+def test_what_a_contract_says_stays_in_its_comment(document):
+    document["components"]["schemas"]["Outcome"].update(
+        enum=['a"; import "os', "b"], **{"x-enum-descriptions": ["over */ export const x = 1", ""]})
+    text = ts(document)
+    assert '  /** over *\\/ export const x = 1 */\n  | "a\\"; import \\"os"\n  | "b";' in text
 
 
 def test_two_services_that_would_share_a_package(document, tmp_path):

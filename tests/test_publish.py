@@ -8,7 +8,7 @@ import subprocess
 
 import pytest
 
-from gen import publish
+from gen import generate, publish
 
 
 def run(cwd, *args):
@@ -83,6 +83,20 @@ def test_a_second_push_keeps_the_first_commit(registry, ci, document):
     run(registry, "git", "merge-base", "--is-ancestor", first, "desk/b")
 
 
+def test_a_branch_from_before_a_language_was_added(registry, ci, document, monkeypatch):
+    """It holds the contract, but a reader in the new language would pin a commit without its types."""
+    with monkeypatch.context() as before:
+        before.setattr(publish, "WRITERS", publish.WRITERS[:1])
+        before.setattr(generate, "WRITERS", generate.WRITERS[:1])
+        ci(document, "--branch", "b")
+    old = run(registry, "git", "rev-parse", "desk/b")
+    assert ci(document, "--branch", "b", "--check-only")[0] == 1                   # not published for everyone yet
+    code, out = ci(document, "--branch", "b")
+    new = run(registry, "git", "rev-parse", "desk/b")
+    assert code == 0 and f"{new}.tar.gz" in out and "TeamId" in run(registry, "git", "show", f"{new}:ts/desk.d.ts")
+    run(registry, "git", "merge-base", "--is-ancestor", old, new)                  # and the old pin stays
+
+
 def test_a_branch_that_moved_on_is_not_deleted(registry, ci, document, monkeypatch, tmp_path):
     """Another pull request may push to the branch while this run merges it: a reader may already pin that commit."""
     ci(document, "--branch", "b")
@@ -115,7 +129,7 @@ def test_the_commit_to_pin_is_the_one_this_run_pushed(registry, ci, document, mo
 
     monkeypatch.setattr(publish, "git", git)
     code, out = ci(document, "--branch", "b")
-    assert code == 0 and out.count(pushed[0]) == 2      # on its own, and in the go get line
+    assert code == 0 and out.count(pushed[0]) == 3      # on its own, and in each language's line
 
 
 def test_a_change_that_breaks_is_refused_and_not_pushed(registry, ci, document):
@@ -150,7 +164,9 @@ def test_main_takes_a_contract_no_branch_holds(registry, ci, document):
     assert held(registry, "main") == document
 
 
-def test_another_service_publishing_at_the_same_time(registry, ci, document, monkeypatch, tmp_path):
+@pytest.mark.parametrize("file, code", [("note", 0), ("gen/writer.py", 1)])
+def test_main_moving_at_the_same_time(registry, ci, document, monkeypatch, tmp_path, file, code):
+    """Another service's publish is no matter; a new generator is, since this run would write the old one's types."""
     real, moved = publish.git, []
 
     def git(*args, ok=False):
@@ -158,12 +174,14 @@ def test_another_service_publishing_at_the_same_time(registry, ci, document, mon
             moved.append(True)
             other = tmp_path / "other"
             run(tmp_path, "git", "clone", "-q", registry, other)
-            (other / "note").write_text("x")
+            (other / file).parent.mkdir(exist_ok=True)
+            (other / file).write_text("x")
             run(other, "git", "add", "-A")
             run(other, "git", "commit", "-q", "-m", "other")
             run(other, "git", "push", "-q", "origin", "main")
         return real(*args, ok=ok)
 
     monkeypatch.setattr(publish, "git", git)
-    assert ci(document)[0] == 0
-    assert held(registry, "main") == document and run(registry, "git", "show", "main:note") == "x"
+    got, out = ci(document)
+    assert got == code and run(registry, "git", "show", f"main:{file}") == "x"
+    assert held(registry, "main") == document if code == 0 else "Run it again" in out

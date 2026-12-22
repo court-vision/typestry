@@ -24,8 +24,9 @@ from typing import Any, Optional
 
 from gen.changes import breaks
 from gen.contract import read
-from gen.generate import generate
+from gen.generate import WRITERS, generate
 
+ARCHIVE = "https://github.com/court-vision/typestry/archive/{sha}.tar.gz"   # needs neither git nor GitHub's API
 TRIES = 5   # pushes to main: another service may have published in between
 
 
@@ -60,6 +61,10 @@ class Publish:
         refs = (git("for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/origin") or "").split()
         return [r for r in refs if r not in ("HEAD", "main") and self.on(f"origin/{r}") == self.document]
 
+    def whole(self, ref: str) -> bool:
+        """Whether a ref has the types in every language: a commit from before one was added lacks that file."""
+        return all(git("cat-file", "-e", f"{ref}:{writer.path(self.contract)}", ok=True) is not None for writer in WRITERS)
+
     def refused(self) -> bool:
         """Whether an older build couldn't take the change from what the registry's main holds now."""
         main = self.on("origin/main")
@@ -74,7 +79,7 @@ class Publish:
         (self.root / self.schema).parent.mkdir(exist_ok=True)
         (self.root / self.schema).write_text(json.dumps(self.document, indent=2, ensure_ascii=False) + "\n")
         generate(self.root)
-        git("add", "-A", "schemas", "go")
+        git("add", "-A", "schemas", *(writer.path(self.contract).split("/")[0] for writer in WRITERS))
         merging = git("rev-parse", "-q", "--verify", "MERGE_HEAD", ok=True)
         if merging or git("diff", "--cached", "--quiet", ok=True) is None:
             git("commit", "-q", "-m", message)
@@ -86,7 +91,7 @@ class Publish:
         if self.refused():
             return 1
         target = f"{self.service}/{branch}"
-        holders = self.holders()
+        holders = [b for b in self.holders() if self.whole(f"origin/{b}")]
         if holders:
             return self.pinned(holders[0], git("rev-parse", f"origin/{holders[0]}"))
         if not push:
@@ -105,10 +110,12 @@ class Publish:
     def pinned(self, branch: str, sha: str) -> int:
         """Say which commit to pin: the very one read or pushed here, since a branch may move on."""
         say(f"The {self.service} contract changed. The registry has it on `{branch}`; a reader pins\n\n    {sha}\n\n"
-            f"Go: `go get {(git('show', f'{sha}:go/go.mod') or '').split()[1]}@{sha} && go mod tidy`")
+            f"- Go: `go get {(git('show', f'{sha}:go/go.mod') or '').split()[1]}@{sha} && go mod tidy`\n"
+            f"- TypeScript: `bun add -d {ARCHIVE.format(sha=sha)}`")
         return 0
 
     def main(self, *, push: bool) -> int:
+        began = git("rev-parse", "origin/main")
         for _ in range(TRIES):
             if self.on("origin/main") == self.document:
                 say(f"The registry's main has the {self.service} contract.")
@@ -131,6 +138,9 @@ class Publish:
                 say(f"The registry's main has the new {self.service} contract.")
                 return 0
             git("fetch", "-q", "--prune", "origin")
+            if git("diff", "--quiet", began, "origin/main", "--", "gen", ok=True) is None:
+                say("The registry's generator changed while this ran, and this run would write the old one's types. Run it again.")
+                return 1
         say(f"The registry's main kept moving: {TRIES} pushes were refused. Run this again.")
         return 1
 
