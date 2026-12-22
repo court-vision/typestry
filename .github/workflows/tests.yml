@@ -1,0 +1,52 @@
+name: Registry Tests
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache: false
+
+      - name: Every language is up to date with its schemas
+        run: python -m gen --check
+
+      - name: The generator
+        run: |
+          pip install -q pytest
+          python -m pytest -q
+
+      - name: Go
+        working-directory: go
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          go vet ./...
+          go test -count=1 ./...
+
+      # The two ends of a message deploy at different times (gen/changes.py).
+      - name: Changes an older build can't take
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch -q --depth 1 origin "$BASE"
+          mkdir "$RUNNER_TEMP/base"
+          git archive "$BASE" | tar -x -C "$RUNNER_TEMP/base"
+          python -m gen breaks "$RUNNER_TEMP/base/schemas"

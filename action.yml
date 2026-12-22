@@ -1,0 +1,56 @@
+name: Publish a contract
+description: >-
+  Puts a service's contract (the OpenAPI document its code writes) in the type registry, and refuses
+  a change that an older build of the other side can't take. On a pull request it goes to a branch of
+  the registry, on the service's main to the registry's main.
+
+inputs:
+  service:
+    description: The service, as the registry files it (schemas/<service>.json)
+    required: true
+  document:
+    description: The contract, an OpenAPI 3.1 JSON file
+    required: true
+  key:
+    description: The registry's deploy key. Without one the action only checks.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Publish
+      shell: bash
+      env:
+        SERVICE: ${{ inputs.service }}
+        DOCUMENT: ${{ inputs.document }}
+        KEY: ${{ inputs.key }}
+        BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || '' }}
+        REGISTRY: court-vision/typestry
+      run: |
+        document=$(realpath "$DOCUMENT")
+        clone=$(mktemp -d)
+        git clone -q "https://github.com/$REGISTRY" "$clone"
+        cd "$clone"
+        git config user.name "type registry"
+        git config user.email "actions@users.noreply.github.com"
+
+        args=("$SERVICE" "$document")
+        [ -z "$BRANCH" ] || args+=(--branch "$BRANCH")
+        if [ -n "$KEY" ]; then
+          ssh=$(mktemp -d)
+          trap 'rm -rf "$ssh"' EXIT
+          printf '%s\n' "$KEY" > "$ssh/key"
+          chmod 600 "$ssh/key"
+          # GitHub's own host key, from https://api.github.com/meta
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh/known_hosts"
+          git remote set-url --push origin "git@github.com:$REGISTRY.git"
+          export GIT_SSH_COMMAND="ssh -i $ssh/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh/known_hosts"
+        else
+          args+=(--check-only)
+        fi
+
+        # The registry's own code is its main's, whichever commit the service pins this action at. A
+        # main that has none yet (its first contract) runs the action's.
+        code=$clone
+        [ -f "$code/gen/publish.py" ] || code=$GITHUB_ACTION_PATH
+        PYTHONPATH=$code python3 -m gen publish "${args[@]}"
