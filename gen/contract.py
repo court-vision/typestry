@@ -22,6 +22,11 @@ METHODS = ("get", "put", "post", "delete", "patch")
 SCALARS = {"string": "text", "integer": "int", "number": "number", "boolean": "bool"}
 FORMATS = {"date": "date", "date-time": "time"}   # a string in one of these forms
 
+# What a value has to satisfy beyond its type. No language here checks them; the change check does, so
+# that one end doesn't start refusing what the other has already sent.
+LIMITS = ("minimum", "exclusiveMinimum", "maximum", "exclusiveMaximum", "multipleOf", "minLength", "maxLength",
+          "pattern", "format", "minItems", "maxItems", "uniqueItems", "minProperties", "maxProperties")
+
 # What a field left out reads as in every language here, so the only defaults a contract may have.
 EMPTY: dict[str, Any] = {"text": "", "int": 0, "number": 0, "bool": False}
 
@@ -37,6 +42,7 @@ class Shape:
     kind: str                          # text, int, number, bool, date, time, row, list, named
     name: str = ""                     # named: which type
     of: Optional["Shape"] = None       # list: of what
+    limits: dict[str, Any] = field(default_factory=dict, compare=False)     # the LIMITS it has
 
 
 @dataclass(frozen=True)
@@ -128,6 +134,10 @@ def _says(schema: dict[str, Any]) -> str:
     return " ".join(str(schema.get("description") or "").split())
 
 
+def _limits(schema: dict[str, Any]) -> dict[str, Any]:
+    return {k: schema[k] for k in LIMITS if k in schema}
+
+
 class _Reader:
     def __init__(self, service: str, document: dict[str, Any]):
         info = document.get("info", {})
@@ -146,6 +156,8 @@ class _Reader:
                 raise ContractError(f"{where}: its operationId is {name!r}, not a lower_case name")
             if any(r.name == name for r in self.contract.routes):
                 raise ContractError(f"{where}: another route is called {name} too")
+            if loose := [p["name"] for p in op.get("parameters", ()) if p["in"] != "path"]:
+                raise ContractError(f"{where}: takes {', '.join(loose)} outside its path and body; put it in the body")
             self.contract.routes.append(Route(name, method.upper(), path, tuple(re.findall(r"\{([^}]+)\}", path)),
                                               *self._ends(where, op), _says(op), bool(op.get("deprecated"))))
 
@@ -176,7 +188,7 @@ class _Reader:
             if name not in self.schemas:
                 raise ContractError(f"{where}: {schema['$ref']} is not in the document")
             self._type(name)
-            return Shape("named", name), False
+            return Shape("named", name, limits=_limits(schema)), False
         if "anyOf" in schema:
             some = [s for s in schema["anyOf"] if s != {"type": "null"}]
             if len(some) != 1:
@@ -186,14 +198,14 @@ class _Reader:
         if kind == "string" and schema.get("format") in FORMATS:
             return Shape(FORMATS[schema["format"]]), False
         if kind in SCALARS and "enum" not in schema and "const" not in schema:
-            return Shape(SCALARS[kind]), False
+            return Shape(SCALARS[kind], limits=_limits(schema)), False
         if kind == "array" and "items" in schema:
             of, nullable = self._shape(f"{where}, an item", schema["items"])
             if nullable:
                 raise ContractError(f"{where}: an item may be null")
-            return Shape("list", of=of), False
+            return Shape("list", of=of, limits=_limits(schema)), False
         if kind == "object" and schema.get("additionalProperties", True) is True and "properties" not in schema:
-            return Shape("row"), False
+            return Shape("row", limits=_limits(schema)), False
         raise ContractError(f"{where}: can't write a type for {_brief(schema)}")
 
     def _type(self, name: str) -> None:

@@ -7,7 +7,7 @@ fresh clone of the registry's main:
 With --branch (a pull request) the contract goes to the registry's branch <service>/<name>, with the
 types generated from it, and the summary says which commit a reader pins. A change that an older
 build can't take is refused. Without --branch (the service's main) the contract goes to the registry's
-main: by merging the branch that holds it, so a pinned commit stays there for good.
+main, checked again: by merging the branch that holds it, so a pinned commit stays there for good.
 
 --check-only is for a run with no key to push with. It passes when the registry already holds the
 contract, on any branch, and otherwise says how to publish it by hand.
@@ -60,6 +60,15 @@ class Publish:
         refs = (git("for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/origin") or "").split()
         return [r for r in refs if r not in ("HEAD", "main") and self.on(f"origin/{r}") == self.document]
 
+    def refused(self) -> bool:
+        """Whether an older build couldn't take the change from what the registry's main holds now."""
+        main = self.on("origin/main")
+        found = breaks(read(self.service, main), self.contract) if main is not None else []
+        if found:
+            say(f"This changes the {self.service} contract in a way an older build can't take:\n\n"
+                + "\n".join(f"- {line}" for line in found))
+        return bool(found)
+
     def write(self, message: str) -> None:
         """Commit the contract and every type generated from it, over whatever is checked out."""
         (self.root / self.schema).parent.mkdir(exist_ok=True)
@@ -71,13 +80,10 @@ class Publish:
             git("commit", "-q", "-m", message)
 
     def pull_request(self, branch: str, *, push: bool) -> int:
-        main = self.on("origin/main")
-        if main == self.document:
+        if self.on("origin/main") == self.document:
             say(f"The {self.service} contract is as it is on the registry's main.")
             return 0
-        if main is not None and (found := breaks(read(self.service, main), self.contract)):
-            say(f"This changes the {self.service} contract in a way an older build can't take:\n\n"
-                + "\n".join(f"- {line}" for line in found))
+        if self.refused():
             return 1
         target = f"{self.service}/{branch}"
         holders = self.holders()
@@ -108,6 +114,8 @@ class Publish:
             if self.on("origin/main") == self.document:
                 say(f"The registry's main has the {self.service} contract.")
                 return 0
+            if self.refused():      # main may have moved since the pull request's check
+                return 1
             if not push:
                 say(f"The registry's main is behind the {self.service} contract, and there is no key here to push it with. "
                     f"Merge the branch that holds it ({', '.join(self.holders()) or 'none does yet'}).")

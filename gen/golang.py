@@ -3,7 +3,8 @@ Go: go/<package>/<package>.go, one package per contract.
 
 A named id becomes a type of its own (`type TeamID int`), so one can't be passed for another. A set
 of words is a string type with a constant per word. A field that may be null is a pointer, left out
-when nil if it may be left out. A `row` is json.RawMessage: passed on with the bytes it came with.
+when nil if it may be left out (`omitzero`, which keeps an empty list, where `omitempty` drops it). A
+`row` is json.RawMessage: passed on with the bytes it came with.
 """
 
 from __future__ import annotations
@@ -105,7 +106,7 @@ def _message(go: str, message: Message) -> list[str]:
         says = f.says + (" (YYYY-MM-DD)" if f.shape.kind == "date" else "")
         if f.deprecated:
             says = f"{_stop(says)} Deprecated: it is going away."
-        tag = f.name if f.required or not f.nullable else f"{f.name},omitempty"
+        tag = f.name if f.required or not f.nullable else f"{f.name},omitzero"
         blocks.append([*_comment(says.strip(), "\t"), f'\t{names(name(f.name), f"{message.name}.{f.name}")} {of} `json:"{tag}"`'])
     return [*_comment(_stop(f"{go}: {message.says}") if message.says else f"{go} is a message."),
             f"type {go} struct {{", *_spaced(blocks), "}", ""]

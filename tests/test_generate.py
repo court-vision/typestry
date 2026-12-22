@@ -3,6 +3,7 @@ From an OpenAPI document to Go: what each thing becomes, and that anything the r
 faithfully is named instead of guessed.
 """
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -29,7 +30,7 @@ def test_an_id_is_a_type_of_its_own(document):
     text = go(document)
     assert "// TeamID is a team someone saved.\ntype TeamID int\n" in text
     assert '\tTeamID TeamID `json:"team_id"`' in text
-    assert '\tAddPlayerID *ESPNPlayerID `json:"add_player_id,omitempty"`' in text
+    assert '\tAddPlayerID *ESPNPlayerID `json:"add_player_id,omitzero"`' in text
 
 
 def test_words_are_constants_with_what_they_mean(document):
@@ -41,8 +42,8 @@ def test_words_are_constants_with_what_they_mean(document):
 
 def test_each_kind_of_field(document):
     text = go(document)
-    for line in ('Pickup json.RawMessage `json:"pickup,omitempty"`', 'DueAt *time.Time `json:"due_at,omitempty"`',
-                 'Days []string `json:"days"`', 'Why *Answer `json:"why,omitempty"`', 'Quiet bool `json:"quiet"`'):
+    for line in ('Pickup json.RawMessage `json:"pickup,omitzero"`', 'DueAt *time.Time `json:"due_at,omitzero"`',
+                 'Days []string `json:"days"`', 'Why *Answer `json:"why,omitzero"`', 'Quiet bool `json:"quiet"`'):
         assert f"\t{line}\n" in text
 
 
@@ -69,6 +70,14 @@ def test_what_it_writes_is_gofmts_own(document, tmp_path):
     assert got.stdout == ""
 
 
+def test_two_services_that_would_share_a_package(document, tmp_path):
+    (tmp_path / "schemas").mkdir()
+    for service in ("desk", "de-sk"):
+        (tmp_path / "schemas" / f"{service}.json").write_text(json.dumps(document))
+    with pytest.raises(ContractError, match="desk and de-sk would both be written to go/desk/desk.go"):
+        generate(tmp_path)
+
+
 def schema(document, name):
     return document["components"]["schemas"][name]
 
@@ -77,6 +86,8 @@ def schema(document, name):
     (lambda d: d.update(openapi="3.0.3"), "not an OpenAPI 3.1 document"),
     (lambda d: d["webhooks"].update({"cancel": d["webhooks"].pop("Pickup/cancel")}), "named Object/handler"),
     (lambda d: d["paths"]["/pickups/{pickup_id}/cancel"]["post"].pop("operationId"), "its operationId is ''"),
+    (lambda d: d["paths"]["/pickups/{pickup_id}/cancel"]["post"].update(
+        parameters=[{"in": "path", "name": "pickup_id"}, {"in": "query", "name": "dry_run"}]), "takes dry_run outside"),
     (lambda d: d["paths"].update({"/other": d["paths"]["/pickups/{pickup_id}/cancel"]}), "another route is called"),
     (lambda d: schema(d, "CancelPickup")["properties"].update(team_id=ref("Nope")), "CancelPickup.team_id: #/comp"),
     (lambda d: schema(d, "CancelPickup")["properties"]["quiet"].update(default=True), "CancelPickup.quiet: may be left"),

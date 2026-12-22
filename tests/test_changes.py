@@ -39,6 +39,8 @@ def rename(d):
     lambda d: props(d, "CancelPickup").update(team_id={"type": "integer"}),                     # the id lost its name
     lambda d: d["paths"].update({"/new": {"get": {"operationId": "new", "responses": {}}}}),
     lambda d: d["paths"]["/pickups/{pickup_id}/cancel"]["post"].update(operationId="call_off"),
+    lambda d: d["components"]["schemas"]["TeamId"].update(exclusiveMinimum=-1),
+    lambda d: d["components"]["schemas"]["TeamId"].pop("exclusiveMinimum"),
 ])
 def test_a_change_it_can(document, edit):
     assert found(document, edit) == []
@@ -60,7 +62,19 @@ def test_a_change_it_can(document, edit):
      ["Answer.days: always there before, now may be left out", "Answer.days: never null before, now may be null"]),
     (lambda d: d["paths"].clear(), ["POST /pickups/{pickup_id}/cancel is gone"]),
     (lambda d: d["webhooks"].clear(), ["Pickup/cancel is gone"]),
-    (lambda d: d["paths"]["/pickups/{pickup_id}/cancel"]["post"].pop("requestBody"), ["takes was CancelPickup, now nothing"]),
+    (lambda d: d["paths"]["/pickups/{pickup_id}/cancel"]["post"].pop("requestBody"), ["takes was CancelPickup (a message), now nothing"]),
+    (lambda d: d["components"]["schemas"]["TeamId"].update(exclusiveMinimum=100),
+     ["CancelPickup.team_id: its exclusiveMinimum was 0, now 100"]),
+    (lambda d: d["components"]["schemas"]["TeamId"].update(maximum=9), ["team_id: its maximum was not set, now 9"]),
+    (lambda d: props(d, "CancelPickup").update(team_id={"type": "integer", "exclusiveMinimum": 5}), ["was 0, now 5"]),
+    (lambda d: props(d, "Answer")["days"].update(maxItems=7), ["Answer.days: its maxItems was not set, now 7"]),
+    (lambda d: props(d, "Answer")["days"]["items"].update(format="uuid"), ["was date, now text", "its format was not set"]),
+    # The same name, and another thing altogether.
+    (lambda d: d["components"]["schemas"].update(Outcome={"type": "object", "required": ["code"], "properties": {
+        "code": {"type": "string"}}}), ["Answer.outcome was Outcome (words), now Outcome (a message)"]),
+    (lambda d: d["components"]["schemas"].update(CancelPickup={"type": "string", "enum": ["now"]}),
+     ["Pickup/cancel takes was CancelPickup (a message), now CancelPickup (words)", "/cancel takes was CancelPickup"][::-1]),
+    (lambda d: props(d, "Answer").update(outcome={"type": "string"}), ["Answer.outcome was Outcome (words), now text"]),
 ])
 def test_a_change_it_cant(document, edit, says):
     lines = found(document, edit)

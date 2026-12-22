@@ -88,6 +88,16 @@ def test_a_change_that_breaks_is_refused_and_not_pushed(registry, ci, document):
     assert code == 1 and "- Pickup/cancel is gone" in out and branches(registry) == ["main"]
 
 
+def test_main_checks_again(registry, ci, document):
+    """What a pull request was checked against may not be what main holds by the time it merges."""
+    ci(document, "--branch", "b")
+    gained = json.loads(json.dumps(document))
+    gained["webhooks"]["Pickup/hold"] = gained["webhooks"]["Pickup/cancel"]
+    ci(gained)
+    code, out = ci(document)
+    assert code == 1 and "- Pickup/hold is gone" in out and held(registry, "main") == gained
+
+
 def test_without_a_key_it_only_checks(registry, ci, document):
     assert ci(document, "--branch", "b", "--check-only")[0] == 1                   # nobody has published it
     assert ci(document, "--check-only")[0] == 1

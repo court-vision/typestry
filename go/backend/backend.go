@@ -100,19 +100,19 @@ type SchedulePickup struct {
 	AddPlayerID ESPNPlayerID `json:"add_player_id"`
 
 	// the player to release; none when a seat is open
-	DropPlayerID *ESPNPlayerID `json:"drop_player_id,omitempty"`
+	DropPlayerID *ESPNPlayerID `json:"drop_player_id,omitzero"`
 
 	// the add's name, for the emails and the desk
 	AddName string `json:"add_name"`
 
 	// the add's NBA team, abbreviated
-	AddTeam *string `json:"add_team,omitempty"`
+	AddTeam *string `json:"add_team,omitzero"`
 
 	// the drop's name
-	DropName *string `json:"drop_name,omitempty"`
+	DropName *string `json:"drop_name,omitzero"`
 
 	// the drop's NBA team, abbreviated
-	DropTeam *string `json:"drop_team,omitempty"`
+	DropTeam *string `json:"drop_team,omitzero"`
 
 	// the day the pickup is for
 	ScoringPeriodID ESPNDayID `json:"scoring_period_id"`
@@ -124,7 +124,7 @@ type SchedulePickup struct {
 	NotBeforeAt time.Time `json:"not_before_at"`
 
 	// the day's first tip, after which it has expired; none: until the day passes
-	DeadlineAt *time.Time `json:"deadline_at,omitempty"`
+	DeadlineAt *time.Time `json:"deadline_at,omitzero"`
 
 	// whether Dime scheduled it
 	MadeByAutopilot bool `json:"made_by_autopilot"`
@@ -136,13 +136,13 @@ type PickupAnswer struct {
 	Outcome PickupOutcome `json:"outcome"`
 
 	// the pickup as the desk shows it (a ScheduledPickup), passed on unread
-	Pickup json.RawMessage `json:"pickup,omitempty"`
+	Pickup json.RawMessage `json:"pickup,omitzero"`
 
 	// when the next attempt is due, while it is pending: the flow's timer
-	DueAt *time.Time `json:"due_at,omitempty"`
+	DueAt *time.Time `json:"due_at,omitzero"`
 
 	// duplicate, refused, conflict: why
-	Error *PickupRefusal `json:"error,omitempty"`
+	Error *PickupRefusal `json:"error,omitzero"`
 }
 
 // PickupRefusal: Why a pickup wasn't stored, for the desk to show.
@@ -154,7 +154,7 @@ type PickupRefusal struct {
 	Message string `json:"message"`
 
 	// what the desk needs to explain it
-	Data json.RawMessage `json:"data,omitempty"`
+	Data json.RawMessage `json:"data,omitzero"`
 }
 
 // CancelPickup: Call a pickup off, if it is this team's and nothing is making it right now.
@@ -169,11 +169,11 @@ type PickupStepResp struct {
 
 	Message string `json:"message"`
 
-	Data *PickupAnswer `json:"data,omitempty"`
+	Data *PickupAnswer `json:"data,omitzero"`
 
-	ErrorCode *string `json:"error_code,omitempty"`
+	ErrorCode *string `json:"error_code,omitzero"`
 
-	Timestamp *string `json:"timestamp,omitempty"`
+	Timestamp *string `json:"timestamp,omitzero"`
 }
 
 // PickupObject is the Restate object that these commands go to.

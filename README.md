@@ -50,7 +50,8 @@ with.
 **A change has to suit a build that doesn't have it yet.** The two ends deploy at different times, and
 Restate keeps messages in its journal across a deploy. So:
 
-- A message only gains fields that may be left out, and a set of words only gains words.
+- A message only gains fields that may be left out, a set of words only gains words, and a limit on a value
+  (its least, its length, its pattern) only loosens.
 - Anything else is a new field, message or route beside the old one.
 - **Readers deploy first.** A Python model refuses a word it doesn't know, and a Go service that passes a
   message on drops the fields it doesn't know, so a new one arrives once every reader has it. For the

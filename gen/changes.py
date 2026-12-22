@@ -4,9 +4,9 @@ What a change to a contract would break for the side that doesn't have it yet.
 The two ends of a message deploy at different times, and Restate keeps commands and answers in its
 journal across a deploy. So at any moment either end may be reading what an older or a newer one
 wrote, whichever way the message travels. That holds up as long as a message only gains fields that
-may be left out, and a set of words only gains words. Anything else is a new field, message or route
-beside the old one. What is going away is marked `deprecated` first; once that is on the registry's
-main it may be deleted.
+may be left out, a set of words only gains words, and a limit on a value (its least, its pattern) only
+loosens. Anything else is a new field, message or route beside the old one. What is going away is marked
+`deprecated` first; once that is on the registry's main it may be deleted.
 
 oasdiff, the usual tool, doesn't look inside a field that may be null, which is where most of our
 messages sit, and it judges a request apart from an answer; here a journal holds both.
@@ -14,9 +14,14 @@ messages sit, and it judges a request apart from an answer; here a journal holds
 
 from __future__ import annotations
 
-from typing import Iterator, Optional
+import operator
+from typing import Any, Iterator, Optional
 
-from gen.contract import Contract, Message, Scalar, Shape, Words
+from gen.contract import Contract, Message, Scalar, Shape, Type, Words
+
+# A limit's new value against its old one, when it refuses nothing new. Any other limit has to stay as it is.
+LOOSER = {**dict.fromkeys(("minimum", "exclusiveMinimum", "minLength", "minItems", "minProperties"), operator.le),
+          **dict.fromkeys(("maximum", "exclusiveMaximum", "maxLength", "maxItems", "maxProperties"), operator.ge)}
 
 FIRST = "mark it deprecated first, and delete it once that is out"
 
@@ -62,8 +67,10 @@ class _Compare:
         elif isinstance(a, Scalar) or isinstance(b, Scalar):
             if (a.shape if isinstance(a, Scalar) else was) != (b.shape if isinstance(b, Scalar) else now):
                 yield f"{where} was {_name(was, a)}, now {_name(now, b)}"
-        elif was != now:
-            yield f"{where} was {_name(was)}, now {_name(now)}"
+        elif a or b or was != now:      # a set of words and a message under one name are two things
+            yield f"{where} was {_name(was, a)}, now {_name(now, b)}"
+        if was and now:
+            yield from _tighter(where, _limits(was, a), _limits(now, b))
 
     def _message(self, was: Message, now: Message) -> Iterator[str]:
         if (was.name, now.name) in self.seen:
@@ -85,9 +92,21 @@ class _Compare:
                 yield f"{now.name}.{name} is new and always there: what is already written doesn't have it"
 
 
-def _name(shape: Optional[Shape], named: object = None) -> str:
+def _limits(shape: Shape, named: Optional[Type]) -> dict[str, Any]:
+    return {**named.shape.limits, **shape.limits} if isinstance(named, Scalar) else shape.limits
+
+
+def _tighter(where: str, was: dict[str, Any], now: dict[str, Any]) -> Iterator[str]:
+    """The limits that would refuse a value `was` let through."""
+    for limit, value in now.items():
+        if limit not in was or not LOOSER.get(limit, operator.eq)(value, was[limit]):
+            yield f"{where}: its {limit} was {was.get(limit, 'not set')}, now {value}"
+
+
+def _name(shape: Optional[Shape], named: Optional[Type] = None) -> str:
     if shape is None:
         return "nothing"
-    if isinstance(named, Scalar):
-        return f"{named.name} ({named.shape.kind})"
+    if named:
+        what = named.shape.kind if isinstance(named, Scalar) else "a message" if isinstance(named, Message) else "words"
+        return f"{named.name} ({what})"
     return f"a list of {_name(shape.of)}" if shape.of else shape.name or shape.kind

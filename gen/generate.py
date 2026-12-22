@@ -9,7 +9,7 @@ from pathlib import Path
 
 from gen import golang
 from gen.changes import breaks
-from gen.contract import Contract, read
+from gen.contract import Contract, ContractError, read
 
 WRITERS = (golang,)   # one per language: path(contract) and write(contract)
 
@@ -20,13 +20,16 @@ def contracts(folder: Path) -> dict[str, Contract]:
 
 def generate(root: Path, *, check: bool = False) -> list[str]:
     """Write the files that are behind their schema, or with `check` only name them."""
-    behind = []
+    behind, taken = [], {}
     for contract in contracts(root / "schemas").values():
         for writer in WRITERS:
-            file, text = root / writer.path(contract), writer.write(contract)
+            path = writer.path(contract)
+            if taken.setdefault(path, contract.service) != contract.service:
+                raise ContractError(f"{contract.service} and {taken[path]} would both be written to {path}")
+            file, text = root / path, writer.write(contract)
             if file.exists() and file.read_text() == text:
                 continue
-            behind.append(writer.path(contract))
+            behind.append(path)
             if not check:
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text(text)
