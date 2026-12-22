@@ -24,7 +24,8 @@ runs:
         SERVICE: ${{ inputs.service }}
         DOCUMENT: ${{ inputs.document }}
         KEY: ${{ inputs.key }}
-        BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || '' }}
+        # Empty on the service's main only: a run by hand on another branch is that branch's.
+        BRANCH: ${{ github.head_ref || (github.ref_name != github.event.repository.default_branch && github.ref_name) || '' }}
         REGISTRY: court-vision/typestry
       run: |
         document=$(realpath "$DOCUMENT")
