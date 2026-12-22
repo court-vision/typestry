@@ -45,7 +45,7 @@ every digit of a number and the order of the keys stay as they came.
 ### TypeScript
 
 ```bash
-bun add https://github.com/court-vision/typestry/archive/<commit>.tar.gz
+bun add -d https://github.com/court-vision/typestry/archive/<commit>.tar.gz
 ```
 
 ```ts

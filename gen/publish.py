@@ -107,7 +107,7 @@ class Publish:
         """Say which commit to pin: the very one read or pushed here, since a branch may move on."""
         say(f"The {self.service} contract changed. The registry has it on `{branch}`; a reader pins\n\n    {sha}\n\n"
             f"- Go: `go get {(git('show', f'{sha}:go/go.mod') or '').split()[1]}@{sha} && go mod tidy`\n"
-            f"- TypeScript: `bun add {ARCHIVE.format(sha=sha)}`")
+            f"- TypeScript: `bun add -d {ARCHIVE.format(sha=sha)}`")
         return 0
 
     def main(self, *, push: bool) -> int:
