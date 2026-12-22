@@ -24,8 +24,9 @@ from typing import Any, Optional
 
 from gen.changes import breaks
 from gen.contract import read
-from gen.generate import generate
+from gen.generate import WRITERS, generate
 
+ARCHIVE = "https://github.com/court-vision/typestry/archive/{sha}.tar.gz"   # needs neither git nor GitHub's API
 TRIES = 5   # pushes to main: another service may have published in between
 
 
@@ -74,7 +75,7 @@ class Publish:
         (self.root / self.schema).parent.mkdir(exist_ok=True)
         (self.root / self.schema).write_text(json.dumps(self.document, indent=2, ensure_ascii=False) + "\n")
         generate(self.root)
-        git("add", "-A", "schemas", "go")
+        git("add", "-A", "schemas", *(writer.path(self.contract).split("/")[0] for writer in WRITERS))
         merging = git("rev-parse", "-q", "--verify", "MERGE_HEAD", ok=True)
         if merging or git("diff", "--cached", "--quiet", ok=True) is None:
             git("commit", "-q", "-m", message)
@@ -105,7 +106,8 @@ class Publish:
     def pinned(self, branch: str, sha: str) -> int:
         """Say which commit to pin: the very one read or pushed here, since a branch may move on."""
         say(f"The {self.service} contract changed. The registry has it on `{branch}`; a reader pins\n\n    {sha}\n\n"
-            f"Go: `go get {(git('show', f'{sha}:go/go.mod') or '').split()[1]}@{sha} && go mod tidy`")
+            f"- Go: `go get {(git('show', f'{sha}:go/go.mod') or '').split()[1]}@{sha} && go mod tidy`\n"
+            f"- TypeScript: `bun add {ARCHIVE.format(sha=sha)}`")
         return 0
 
     def main(self, *, push: bool) -> int:

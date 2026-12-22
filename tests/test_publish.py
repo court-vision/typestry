@@ -115,7 +115,7 @@ def test_the_commit_to_pin_is_the_one_this_run_pushed(registry, ci, document, mo
 
     monkeypatch.setattr(publish, "git", git)
     code, out = ci(document, "--branch", "b")
-    assert code == 0 and out.count(pushed[0]) == 2      # on its own, and in the go get line
+    assert code == 0 and out.count(pushed[0]) == 3      # on its own, and in each language's line
 
 
 def test_a_change_that_breaks_is_refused_and_not_pushed(registry, ci, document):

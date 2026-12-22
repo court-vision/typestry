@@ -1,0 +1,12 @@
+{
+  "name": "typestry",
+  "version": "0.0.0",
+  "description": "The shape of every message that crosses a Court Vision service. Pinned by commit, never published.",
+  "private": true,
+  "repository": "github:court-vision/typestry",
+  "exports": {
+    "./*": {
+      "types": "./ts/*.d.ts"
+    }
+  }
+}

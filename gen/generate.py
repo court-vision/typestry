@@ -7,11 +7,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from gen import golang
+from gen import golang, typescript
 from gen.changes import breaks
 from gen.contract import Contract, ContractError, read
 
-WRITERS = (golang,)   # one per language: path(contract) and write(contract)
+WRITERS = (golang, typescript)   # one per language: path(contract) and write(contract)
 
 
 def contracts(folder: Path) -> dict[str, Contract]:

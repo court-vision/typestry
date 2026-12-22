@@ -43,6 +43,10 @@ jobs:
           go vet ./...
           go test -count=1 ./...
 
+      # tests/types.ts imports the generated modules as a reader does.
+      - name: TypeScript
+        run: npx -y -p typescript@5.9.3 tsc -p tests
+
       # The two ends of a message deploy at different times (gen/changes.py).
       - name: Changes an older build can't take
         if: github.event_name == 'pull_request'
