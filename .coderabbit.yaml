@@ -14,3 +14,7 @@ reviews:
   auto_review:
     enabled: true
     auto_incremental_review: false
+  # gen/ is this repo's own code, not generated files, which CodeRabbit skips under that name. Exactly
+  # its own pattern lifts the rule; any other would limit reviews to what it matches.
+  path_filters:
+    - "**/gen/**"
