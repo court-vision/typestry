@@ -61,6 +61,10 @@ class Publish:
         refs = (git("for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/origin") or "").split()
         return [r for r in refs if r not in ("HEAD", "main") and self.on(f"origin/{r}") == self.document]
 
+    def whole(self, ref: str) -> bool:
+        """Whether a ref has the types in every language: a commit from before one was added lacks that file."""
+        return all(git("cat-file", "-e", f"{ref}:{writer.path(self.contract)}", ok=True) is not None for writer in WRITERS)
+
     def refused(self) -> bool:
         """Whether an older build couldn't take the change from what the registry's main holds now."""
         main = self.on("origin/main")
@@ -87,7 +91,7 @@ class Publish:
         if self.refused():
             return 1
         target = f"{self.service}/{branch}"
-        holders = self.holders()
+        holders = [b for b in self.holders() if self.whole(f"origin/{b}")]
         if holders:
             return self.pinned(holders[0], git("rev-parse", f"origin/{holders[0]}"))
         if not push:
@@ -111,6 +115,7 @@ class Publish:
         return 0
 
     def main(self, *, push: bool) -> int:
+        began = git("rev-parse", "origin/main")
         for _ in range(TRIES):
             if self.on("origin/main") == self.document:
                 say(f"The registry's main has the {self.service} contract.")
@@ -133,6 +138,9 @@ class Publish:
                 say(f"The registry's main has the new {self.service} contract.")
                 return 0
             git("fetch", "-q", "--prune", "origin")
+            if git("diff", "--quiet", began, "origin/main", "--", "gen", ok=True) is None:
+                say("The registry's generator changed while this ran, and this run would write the old one's types. Run it again.")
+                return 1
         say(f"The registry's main kept moving: {TRIES} pushes were refused. Run this again.")
         return 1
 
