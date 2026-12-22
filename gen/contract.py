@@ -156,6 +156,8 @@ class _Reader:
                 raise ContractError(f"{where}: its operationId is {name!r}, not a lower_case name")
             if any(r.name == name for r in self.contract.routes):
                 raise ContractError(f"{where}: another route is called {name} too")
+            if odd := [p for p in re.findall(r"\{([^}]*)\}", path) if not re.fullmatch(r"[a-z][a-z0-9_]*", p)]:
+                raise ContractError(f"{where}: {odd[0]!r} in its path is not a lower_case name")
             if loose := [p["name"] for p in op.get("parameters", ()) if p["in"] != "path"]:
                 raise ContractError(f"{where}: takes {', '.join(loose)} outside its path and body; put it in the body")
             self.contract.routes.append(Route(name, method.upper(), path, tuple(re.findall(r"\{([^}]+)\}", path)),

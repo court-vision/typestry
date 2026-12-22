@@ -9,6 +9,7 @@ when nil if it may be left out (`omitzero`, which keeps an empty list, where `om
 
 from __future__ import annotations
 
+import json
 import re
 import textwrap
 from typing import Iterable, Union
@@ -18,6 +19,8 @@ from gen.contract import Command, Contract, ContractError, Message, Route, Scala
 INITIALISMS = {"id": "ID", "nba": "NBA", "espn": "ESPN", "api": "API", "url": "URL", "http": "HTTP", "json": "JSON"}
 KINDS = {"text": "string", "int": "int", "number": "float64", "bool": "bool", "date": "string", "time": "time.Time",
          "row": "json.RawMessage"}
+KEYWORDS = ("break case chan const continue default defer else fallthrough for func go goto if import interface map "
+            "package range return select struct switch type var").split()
 
 
 def path(contract: Contract) -> str:
@@ -37,7 +40,13 @@ def name(source: str) -> str:
 def _param(source: str) -> str:
     go = name(source)
     first = next((up for up in INITIALISMS.values() if go.startswith(up)), go[0])
-    return first.lower() + go[len(first):]
+    param = first.lower() + go[len(first):]
+    return f"{param}_" if param in KEYWORDS else param
+
+
+def _string(text: str) -> str:
+    """A string literal. JSON's escapes are Go's too."""
+    return json.dumps(text, ensure_ascii=False)
 
 
 def _comment(text: str, indent: str = "") -> list[str]:
@@ -75,7 +84,7 @@ def write(contract: Contract) -> str:
         go = top(name(t.name), t.name)
         body += [*_comment(_stop(f"{go}: {t.says}") if t.says else f"{go} is one of these words."),
                  f"type {go} string", "", "const ("]
-        body += _spaced([*_comment(says, "\t"), f'\t{top(go + name(word), f"{t.name} {word}")} {go} = "{word}"']
+        body += _spaced([*_comment(says, "\t"), f'\t{top(go + name(word), f"{t.name} {word}")} {go} = {_string(word)}']
                         for word, says in t.words.items())
         body += [")", ""]
     for t in contract.all(Message):
@@ -147,7 +156,7 @@ def _routes(contract: Contract, top: _Names) -> list[str]:
     for r in contract.routes:
         go = top(f"{name(r.name)}Path", f"route {r.name}")
         pieces = re.split(r"\{([^}]+)\}", r.path)      # text, param, text, ...
-        call = " + ".join(_param(p) if i % 2 else f'"{p}"' for i, p in enumerate(pieces) if p)
+        call = " + ".join(_param(p) if i % 2 else _string(p) for i, p in enumerate(pieces) if p)
         params = f"{', '.join(map(_param, r.params))} string" if r.params else ""
         lines += [*_comment(f"{go} is where {name(r.name)} is served ({r.method}). {_stop(r.says)} {_ends(r)}".strip()),
                   *(["//", "// Deprecated: it is going away."] if r.deprecated else []),

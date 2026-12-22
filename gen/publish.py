@@ -88,7 +88,7 @@ class Publish:
         target = f"{self.service}/{branch}"
         holders = self.holders()
         if holders:
-            return self.pinned(holders[0])
+            return self.pinned(holders[0], git("rev-parse", f"origin/{holders[0]}"))
         if not push:
             say(f"The {self.service} contract changed, and the registry doesn't have it. There is no key here to push it "
                 f"with, so publish it by hand: in a clone of the registry, `python -m gen publish {self.service} "
@@ -100,11 +100,10 @@ class Publish:
             git("merge", "-q", "--no-edit", "-X", "theirs", "origin/main")
         self.write(f"{self.service}: the contract on {branch}")
         git("push", "-q", "origin", f"HEAD:refs/heads/{target}")
-        git("fetch", "-q", "origin")
-        return self.pinned(target)
+        return self.pinned(target, git("rev-parse", "HEAD"))
 
-    def pinned(self, branch: str) -> int:
-        sha = git("rev-parse", f"origin/{branch}")
+    def pinned(self, branch: str, sha: str) -> int:
+        """Say which commit to pin: the very one read or pushed here, since a branch may move on."""
         say(f"The {self.service} contract changed. The registry has it on `{branch}`; a reader pins\n\n    {sha}\n\n"
             f"Go: `go get {(git('show', f'{sha}:go/go.mod') or '').split()[1]}@{sha} && go mod tidy`")
         return 0
@@ -126,8 +125,9 @@ class Publish:
                 git("merge", "-q", "--no-ff", "--no-commit", "-X", "theirs", f"origin/{held[0]}")
             self.write(f"{self.service}: the contract on main")
             if git("push", "-q", "origin", "HEAD:refs/heads/main", ok=True) is not None:
-                for branch in held[:1]:   # merged, so its commits are on main
-                    git("push", "-q", "origin", "--delete", branch, ok=True)
+                for branch in held[:1]:   # its commits are on main now, unless it gained one since: then it stays
+                    git("push", "-q", f"--force-with-lease={branch}:{git('rev-parse', f'origin/{branch}')}", "origin",
+                        f":refs/heads/{branch}", ok=True)
                 say(f"The registry's main has the new {self.service} contract.")
                 return 0
             git("fetch", "-q", "--prune", "origin")

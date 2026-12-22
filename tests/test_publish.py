@@ -83,6 +83,41 @@ def test_a_second_push_keeps_the_first_commit(registry, ci, document):
     run(registry, "git", "merge-base", "--is-ancestor", first, "desk/b")
 
 
+def test_a_branch_that_moved_on_is_not_deleted(registry, ci, document, monkeypatch, tmp_path):
+    """Another pull request may push to the branch while this run merges it: a reader may already pin that commit."""
+    ci(document, "--branch", "b")
+    real, newer = publish.git, []
+
+    def git(*args, ok=False):
+        done = real(*args, ok=ok)
+        if args[0] == "push" and not newer:
+            other = tmp_path / "other"
+            run(tmp_path, "git", "clone", "-q", "-b", "desk/b", registry, other)
+            run(other, "git", "commit", "-q", "--allow-empty", "-m", "newer")
+            run(other, "git", "push", "-q", "origin", "desk/b")
+            newer.append(run(other, "git", "rev-parse", "HEAD"))
+        return done
+
+    monkeypatch.setattr(publish, "git", git)
+    assert ci(document)[0] == 0
+    assert held(registry, "main") == document and run(registry, "git", "rev-parse", "desk/b") == newer[0]
+
+
+def test_the_commit_to_pin_is_the_one_this_run_pushed(registry, ci, document, monkeypatch):
+    real, pushed = publish.git, []
+
+    def git(*args, ok=False):
+        done = real(*args, ok=ok)
+        if args[0] == "push":      # and someone moves the branch before this run says what to pin
+            pushed.append(real("rev-parse", "HEAD"))
+            run(registry, "git", "update-ref", "refs/heads/desk/b", "main")
+        return done
+
+    monkeypatch.setattr(publish, "git", git)
+    code, out = ci(document, "--branch", "b")
+    assert code == 0 and out.count(pushed[0]) == 2      # on its own, and in the go get line
+
+
 def test_a_change_that_breaks_is_refused_and_not_pushed(registry, ci, document):
     ci(document)
     document["webhooks"].clear()

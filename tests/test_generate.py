@@ -70,6 +70,18 @@ def test_what_it_writes_is_gofmts_own(document, tmp_path):
     assert got.stdout == ""
 
 
+@pytest.mark.skipif(not shutil.which("gofmt"), reason="needs Go")
+def test_what_a_contract_says_is_never_code(document, tmp_path):
+    odd = 'a"; import "os'
+    document["components"]["schemas"]["Outcome"].update(enum=[odd, "b\\n"], **{"x-enum-descriptions": ["one\nimport", "é"]})
+    document["paths"]['/a"b/{type}'] = {"get": {"operationId": "odd", "responses": {}}}
+    text = go(document)
+    assert '= "a\\"; import \\"os"' in text and '= "b\\\\n"' in text
+    assert 'func OddPath(type_ string) string {\n\treturn "/a\\"b/" + type_\n}' in text
+    (tmp_path / "desk.go").write_text(text)
+    assert subprocess.run(["gofmt", "-l", tmp_path], capture_output=True, text=True, check=True).stdout == ""
+
+
 def test_two_services_that_would_share_a_package(document, tmp_path):
     (tmp_path / "schemas").mkdir()
     for service in ("desk", "de-sk"):
@@ -88,6 +100,7 @@ def schema(document, name):
     (lambda d: d["paths"]["/pickups/{pickup_id}/cancel"]["post"].pop("operationId"), "its operationId is ''"),
     (lambda d: d["paths"]["/pickups/{pickup_id}/cancel"]["post"].update(
         parameters=[{"in": "path", "name": "pickup_id"}, {"in": "query", "name": "dry_run"}]), "takes dry_run outside"),
+    (lambda d: d["paths"].update({"/x/{a b}": {"get": {"operationId": "x", "responses": {}}}}), "'a b' in its path"),
     (lambda d: d["paths"].update({"/other": d["paths"]["/pickups/{pickup_id}/cancel"]}), "another route is called"),
     (lambda d: schema(d, "CancelPickup")["properties"].update(team_id=ref("Nope")), "CancelPickup.team_id: #/comp"),
     (lambda d: schema(d, "CancelPickup")["properties"]["quiet"].update(default=True), "CancelPickup.quiet: may be left"),
