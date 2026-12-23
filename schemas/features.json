@@ -19662,6 +19662,32 @@
               "fa"
             ],
             "description": "A free agent picked up, into an open spot (`drop` none) or in place of one of yours; on a later\nday the prompt is in, a pickup scheduled for that day."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "set"
+              },
+              "moves": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "moves"
+            ],
+            "description": "Each `[player, slot]` into that slot on the day, as one lineup write: a lineup Dime proposed\n(a chip), checked as ESPN checks any lineup."
           }
         ],
         "description": "A write, its players by ESPN id."
