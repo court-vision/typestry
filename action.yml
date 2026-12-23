@@ -1,10 +1,10 @@
 name: Publish a contract
 description: >-
   Puts a service's contract (the OpenAPI document its code writes) in the type registry, and refuses
-  a change that an older build of the other side can't take, or that takes away what a reader still uses. On a pull request it goes to a branch of
-  the registry, which a pull request there merges; on the service's main it makes sure that was done. A
-  document that nobody pins (gen/documents.py) is only checked on a pull request, and goes to its branch
-  from the service's main.
+  a change that an older build of the other side can't take, or that takes away what a reader still
+  uses. On a pull request it goes to a branch of the registry, which a pull request there merges; on
+  the service's main it makes sure that was done. A document that nobody pins (typestry.toml) is
+  only checked on a pull request, and goes to its branch from the service's main.
 
 inputs:
   service:
@@ -16,6 +16,9 @@ inputs:
   key:
     description: The registry's deploy key. Without one the action only checks.
     default: ""
+  registry:
+    description: The registry's repo on GitHub, as owner/name, when it isn't the one this action is from
+    default: ""
 
 runs:
   using: composite
@@ -26,34 +29,12 @@ runs:
         SERVICE: ${{ inputs.service }}
         DOCUMENT: ${{ inputs.document }}
         KEY: ${{ inputs.key }}
+        REGISTRY: ${{ inputs.registry }}
         # Empty on the service's main only: a run by hand on another branch is that branch's.
         BRANCH: ${{ github.head_ref || (github.ref_name != github.event.repository.default_branch && github.ref_name) || '' }}
-        REGISTRY: court-vision/typestry
       run: |
-        document=$(realpath "$DOCUMENT")
-        clone=$(mktemp -d)
-        git clone -q "https://github.com/$REGISTRY" "$clone"
-        cd "$clone"
-        git config user.name "type registry"
-        git config user.email "actions@users.noreply.github.com"
-
-        args=("$SERVICE" "$document")
+        args=("$SERVICE" "$(realpath "$DOCUMENT")")
         [ -z "$BRANCH" ] || args+=(--branch "$BRANCH")
-        if [ -n "$KEY" ]; then
-          ssh=$(mktemp -d)
-          trap 'rm -rf "$ssh"' EXIT
-          printf '%s\n' "$KEY" > "$ssh/key"
-          chmod 600 "$ssh/key"
-          # GitHub's own host key, from https://api.github.com/meta
-          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh/known_hosts"
-          git remote set-url --push origin "git@github.com:$REGISTRY.git"
-          export GIT_SSH_COMMAND="ssh -i $ssh/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh/known_hosts"
-        else
-          args+=(--check-only)
-        fi
-
-        # The registry's own code is its main's, whichever commit the service pins this action at. A
-        # main that has none yet (its first contract) runs the action's.
-        code=$clone
-        [ -f "$code/gen/publish.py" ] || code=$GITHUB_ACTION_PATH
-        PYTHONPATH=$code python3 -m gen publish "${args[@]}"
+        [ -n "$KEY" ] || args+=(--check-only)
+        source "$GITHUB_ACTION_PATH/registry.sh"
+        python3 -m gen publish "${args[@]}"

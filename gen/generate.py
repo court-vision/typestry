@@ -1,6 +1,6 @@
 """
-From schemas/<service>.json to the files of every language its readers use (documents.py), and to what the page
-that shows them reads (catalog.py).
+From schemas/<service>.json to the files of every language its readers use (documents.py), to what makes each language's
+a package (package.py), and to what the page that shows them reads (catalog.py).
 """
 
 from __future__ import annotations
@@ -8,10 +8,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from gen import catalog, golang, python, typescript
+from gen import catalog, golang, package, python, typescript
 from gen.changes import breaks
 from gen.contract import Contract, ContractError, read
-from gen.documents import about
+from gen.documents import NAME, about
 
 WRITERS = {"go": golang, "typescript": typescript, "python": python}     # each has path, write and names
 
@@ -26,21 +26,21 @@ def paths(contract: Contract) -> list[str]:
 
 
 def generate(root: Path, *, check: bool = False) -> list[str]:
-    """Write the files that are behind their schema, and remove those of a language the document isn't written in,
-    and the catalog of a document that is gone.
+    """Write the files that are behind their schema or the registry's settings, and remove those of a language the
+    document isn't written in, and the catalog of a document that is gone.
     With `check`, only name them."""
-    want, owner = {}, {}
-    everything = contracts(root / "schemas").values()
+    want, owner = package.files(), {}
+    everything = list(contracts(root / "schemas").values())
     for contract in everything:
         if contract.commands and not about(contract.service).kept:
-            raise ContractError(f"{contract.service} sends commands, which Restate keeps: gen/documents.py has it as live")
+            raise ContractError(f"{contract.service} sends commands, which Restate keeps: {NAME} has it as live")
         for language in about(contract.service).languages:
             path = WRITERS[language].path(contract)
             if owner.setdefault(path, contract.service) != contract.service:
                 raise ContractError(f"{contract.service} and {owner[path]} would both be written to {path}")
             want[path] = WRITERS[language].write(contract)
         want[catalog.path(contract.service)] = catalog.write(contract)
-    want[catalog.INDEX] = catalog.index()
+    want |= {catalog.INDEX: catalog.index(), catalog.README: catalog.readme(everything)}
     behind = [path for path, text in want.items() if not (root / path).exists() or (root / path).read_text() != text]
     others = dict.fromkeys(writer.path(contract) for contract in everything for writer in WRITERS.values())
     shown = [f"catalog/{file.name}" for file in sorted((root / "catalog").glob("*.json"))]

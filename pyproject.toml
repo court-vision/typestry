@@ -1,3 +1,4 @@
+# Generated from typestry.toml by python -m gen. Do not edit.
 # The Python reader's package: python/typestry, and nothing else of the repo.
 [build-system]
 requires = ["setuptools>=68"]
@@ -16,14 +17,3 @@ packages = ["typestry"]
 
 [tool.setuptools.package-data]
 typestry = ["py.typed"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = [".", "python"]
-
-# tests/test_shapes.py runs it on reader.py, in a folder of its own.
-[tool.pyright]
-include = ["reader.py"]
-pythonVersion = "3.12"
-typeCheckingMode = "basic"
-reportUnnecessaryTypeIgnoreComment = "error"

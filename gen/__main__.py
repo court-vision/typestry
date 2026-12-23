@@ -1,5 +1,6 @@
 """
-    python -m gen                     write every language's types from schemas/
+    python -m gen                     write every language's types from schemas/, for the registry that typestry.toml
+                                      says this is (documents.py)
     python -m gen --check             exit 1 if one is behind its schema (CI)
     python -m gen breaks <folder>     exit 1 and a line for each change since the schemas in <folder>
                                       that an older build can't take (CI, against the pull request's base)
@@ -20,20 +21,18 @@ from pathlib import Path
 
 from gen import publish, typescript, uses
 from gen.contract import ContractError, read
-from gen.documents import about
+from gen.documents import HOME as ROOT, NAME, about
 from gen.generate import generate, since
-
-ROOT = Path(__file__).resolve().parent.parent
 
 
 def types(argv: list[str]) -> int:
     args = argparse.ArgumentParser(prog="python -m gen types")
     args.add_argument("document", type=Path)
-    args.add_argument("--service", help="which of gen/documents.py's it is, if it is one")
+    args.add_argument("--service", help=f"which of {NAME}'s documents it is, if it is one")
     args.add_argument("--to", type=Path, required=True)
     got = args.parse_args(argv)
     if got.service and "typescript" not in about(got.service).languages:
-        raise ContractError(f"{got.service} has no readers in TypeScript (gen/documents.py)")
+        raise ContractError(f"{got.service} has no readers in TypeScript, by {NAME}")
     document = json.loads(got.document.read_text(encoding="utf-8"))
     got.to.write_text(typescript.drop_in(read(got.service or "api", document), shared=bool(got.service)), encoding="utf-8")
     return 0

@@ -8,7 +8,7 @@ from typing import assert_type
 
 import shapes
 
-from typestry import Route
+from contracts import Route
 
 
 def call[Takes, Answers](route: Route[Takes, Answers], body: Takes) -> Answers:

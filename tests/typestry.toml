@@ -1,0 +1,34 @@
+# The registry that the tests are of. No name in it is one of the registry's that this copy holds, so a test that passes
+# here says that nothing in gen/ knows whose it is.
+
+repo = "acme/contracts"
+package = "contracts"
+about = "What Acme's services say to each other"
+initialisms = ["NBA", "ESPN"]
+
+[documents.desk]
+readers = { a = "go", b = "typescript", c = "python" }
+kept = true
+why = "Restate journals it."
+
+[documents.de-sk]
+readers = { a = "go", b = "typescript", c = "python" }
+kept = true
+why = "Its name is the desk's in Go."
+
+[documents.scout]
+readers = { a = "go", b = "typescript", c = "python" }
+kept = true
+why = "Another, beside the desk's."
+
+[documents.flows]
+readers = { a = "go" }
+kept = true
+why = "Nobody has it in TypeScript."
+
+[documents.site-api]
+readers = { site = "typescript" }
+kept = false
+pinned = false
+service = "server"
+why = "Only a page calls it."

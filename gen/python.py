@@ -1,5 +1,5 @@
 """
-Python: python/typestry/<service>.py, one module per contract, for a service that calls the one it describes.
+Python: python/<package>/<service>.py, one module per contract, for a service that calls the one it describes.
 
 A message is a TypedDict: the plain dict that the JSON reads as, so nothing converts it and a type checker still
 knows its keys. A field that may be left out is `NotRequired`, one that may be null is `| None`. A set of words
@@ -7,8 +7,8 @@ is a Literal, and a choice between messages a union of them. A named id is anoth
 doesn't tell two kinds apart, as it would have to be converted at every step. Dates and times are the text
 that travels, and so are a map's keys, whole numbers included. A `row` is a dict, and it and `any` are unread.
 
-A route is a constant that holds its path and both its messages (python/typestry/__init__.py, the one file
-here that isn't generated). Commands aren't written: nothing in Python takes one through the registry.
+A route is a constant that holds its path and both its messages (route.py). Commands aren't written: nothing in
+Python takes one through the registry.
 """
 
 from __future__ import annotations
@@ -18,19 +18,20 @@ import keyword
 import textwrap
 
 from gen.contract import Choice, Contract, Field, Message, Names, Route, Scalar, Shape, Words, sayable
+from gen.documents import REGISTRY
 
 KINDS = {"text": "str", "int": "int", "number": "float", "bool": "bool", "date": "str", "time": "str",
          "row": "dict[str, Any]", "any": "Any"}
 FORMS = {"date": "YYYY-MM-DD", "time": "RFC 3339"}
 TYPING = ("Any", "Literal", "NotRequired", "TypedDict")
 TAKEN = {**dict.fromkeys(keyword.kwlist, "a word of Python's own"), **{name: f"typing's {name}" for name in TYPING},
-         "Route": "typestry's Route"}
+         "Route": "the package's Route"}
 UNFIT = {*keyword.kwlist, "str", "int", "float", "bool", "dict", "list", "tuple"}   # as the name of a class's field
 WIDTH = 110
 
 
 def path(contract: Contract) -> str:
-    return f"python/typestry/{contract.service.replace('-', '_')}.py"
+    return f"python/{REGISTRY.package}/{contract.service.replace('-', '_')}.py"
 
 
 def _comment(text: str, indent: str = "") -> list[str]:
@@ -91,7 +92,7 @@ def write(contract: Contract) -> str:
     uses = _uses(contract)
     imports = [f"from typing import {', '.join(uses)}"] if uses else []
     if contract.routes:
-        imports += ["", "from typestry import Route"] if uses else ["from typestry import Route"]
+        imports += [*([""] if uses else []), f"from {REGISTRY.package} import Route"]
     alias, message, route = ("\n\n".join(map("\n".join, aliases)), "\n\n\n".join(map("\n".join, messages)),
                              "\n\n".join(map("\n".join, routes)))
     head = "\n\n".join(filter(None, ("\n".join(about), "from __future__ import annotations", "\n".join(imports), alias)))

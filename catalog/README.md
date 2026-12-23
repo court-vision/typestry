@@ -1,0 +1,12 @@
+<!-- Generated from typestry.toml and schemas/ by python -m gen. Do not edit. -->
+# Who reads what
+
+The shape of every message that crosses a Court Vision service. Kept messages outlive the call, in a journal or passed on to others, so either end may meet
+what an older or a newer build wrote. Live ones are asked and answered at once.
+
+| Document | What it is | Served by | Read by | Its messages |
+| --- | --- | --- | --- | --- |
+| [`backend`](backend.json) | What the backend serves other services, and the commands it sends the durable flows. | backend | gofer (Go) | kept. Steps and commands of the durable flows: Restate journals each one, and may replay it to a later build. |
+| [`data-platform`](data-platform.json) | What the data platform answers the services that call it, and what the live wire sends the browser. | data-platform | gofer (Go), frontend (TypeScript) | kept. The live-stats answer holds the night's sheet, which the live wire passes on to every open tab. |
+| [`features`](features.json) | The league math, the optimizers and the pricing engine. | features | backend (Python), data-platform (Python) | live. A projection, a lineup or a plan: the backend and data-platform ask and use the answer there and then. |
+| `backend-api` | Its newest is on the branch `backend-api/main`. | backend | frontend (TypeScript) | live. The whole API, which only a page calls. The frontend writes its own file from it (python -m gen types). |

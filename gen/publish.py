@@ -25,14 +25,16 @@ import subprocess
 from pathlib import Path
 from typing import Any, Optional
 
+from gen import catalog, package
 from gen.changes import breaks
 from gen.contract import read
-from gen.documents import about
+from gen.documents import REGISTRY, about
 from gen.generate import WRITERS, generate, paths
 from gen.readers import still_used
 
-ARCHIVE = "https://github.com/court-vision/typestry/archive/{sha}.tar.gz"   # needs neither git nor GitHub's API
-MERGE = "https://github.com/court-vision/typestry/compare/main...{branch}?expand=1"
+REPO = f"https://github.com/{REGISTRY.repo}"
+ARCHIVE = REPO + "/archive/{sha}.tar.gz"      # needs neither git nor GitHub's API
+MERGE = REPO + "/compare/main...{branch}?expand=1"
 
 
 def git(*args: str, ok: bool = False) -> Optional[str]:
@@ -102,8 +104,9 @@ class Publish:
         (self.root / self.schema).parent.mkdir(exist_ok=True)
         (self.root / self.schema).write_text(json.dumps(self.document, indent=2, ensure_ascii=False) + "\n")
         generate(self.root)
-        folders = ["catalog", *(writer.path(self.contract).split("/")[0] for writer in WRITERS.values())]
-        git("add", "-A", "schemas", *(f for f in folders if (self.root / f).exists() or git("ls-files", f)))
+        written = (catalog.INDEX, *package.files(), *(writer.path(self.contract) for writer in WRITERS.values()))
+        tops = dict.fromkeys(path.split("/")[0] for path in written)
+        git("add", "-A", "schemas", *(top for top in tops if (self.root / top).exists() or git("ls-files", top)))
         merging = git("rev-parse", "-q", "--verify", "MERGE_HEAD", ok=True)
         if merging or git("diff", "--cached", "--quiet", ok=True) is None:
             git("commit", "-q", "-m", message)
@@ -151,9 +154,9 @@ class Publish:
 
     def pinned(self, branch: str, sha: str) -> int:
         """Say which commit to pin: the very one read or pushed here, since a branch may move on."""
-        how = {"go": f"Go: `go get {(git('show', f'{sha}:go/go.mod') or '').split()[1]}@{sha} && go mod tidy`",
+        how = {"go": f"Go: `go get github.com/{REGISTRY.repo}/go@{sha} && go mod tidy`",
                "typescript": f"TypeScript: `bun add -d {ARCHIVE.format(sha=sha)}`",
-               "python": f"Python: `typestry @ {ARCHIVE.format(sha=sha)}` in its requirements"}
+               "python": f"Python: `{REGISTRY.package} @ {ARCHIVE.format(sha=sha)}` in its requirements"}
         say(f"The {self.service} contract changed. The registry has it on `{branch}`; a reader pins\n\n    {sha}\n\n"
             + "\n".join(f"- {how[language]}" for language in self.about.languages)
             + f"\n\nMerge it into the registry's main with a merge commit, before this one: {MERGE.format(branch=branch)}")

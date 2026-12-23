@@ -28,11 +28,11 @@ jobs:
           go-version-file: go/go.mod
           cache: false
 
-      - name: Every language is up to date with its schemas
+      - name: Every language is up to date with its schemas, and every package with typestry.toml
         run: python -m gen --check
 
-      # With Go, pyright and TypeScript there, the tests also run what each makes of the types (tests/reader.py), and
-      # what it finds in a reader's code (tests/test_fields.py).
+      # On a registry of their own (tests/typestry.toml). With Go, pyright and TypeScript there, the tests also run what each
+      # makes of the types (tests/reader.py, tests/types.ts), and what it finds in a reader's code (tests/test_fields.py).
       - name: The generator
         run: |
           npm install --no-save --no-package-lock --silent typescript@5.9.3
@@ -46,17 +46,24 @@ jobs:
           go vet ./...
           go test -count=1 ./...
 
-      # tests/types.ts imports the generated modules as a reader does.
       - name: TypeScript
-        run: npx -y -p typescript@5.9.3 tsc -p tests
+        run: npx tsc --noEmit --strict ts/*.d.ts
 
       # The package as a reader has it: installed from an archive, with nothing else of the repo beside it.
       - name: Python
         run: |
+          package=$(python -c "from gen.documents import REGISTRY; print(REGISTRY.package)")
           python -m venv "$RUNNER_TEMP/reader"
           "$RUNNER_TEMP/reader/bin/pip" install -q .
           cd "$RUNNER_TEMP"
-          reader/bin/python -c "import pkgutil, typestry; [__import__(f'typestry.{m.name}') for m in pkgutil.iter_modules(typestry.__path__)]"
+          reader/bin/python -c "import pkgutil, $package; [__import__(f'$package.{m.name}') for m in pkgutil.iter_modules($package.__path__)]"
+
+      # tests/test_actions.py runs the shell of both actions. This is that GitHub gives it what it goes by.
+      - name: The action, as a service's CI runs it
+        uses: ./
+        with:
+          service: backend
+          document: schemas/backend.json
 
       # The two ends of a message deploy at different times (gen/changes.py).
       - name: Changes an older build can't take

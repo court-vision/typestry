@@ -66,7 +66,7 @@ def test_python(repo):
     root = repo({
         "app/reads.py": '''
 from typing import Literal, Optional, TypedDict
-from typestry import weeks
+from contracts import weeks
 
 
 class Mine(TypedDict):
@@ -104,7 +104,7 @@ def writes(day: weeks.Day, score: weeks.Score, field: Literal["unread"]) -> None
     score[field] = ""
 ''',
         "app/sends.py": '''
-from typestry import weeks
+from contracts import weeks
 from .reads import Told, reads
 
 

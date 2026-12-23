@@ -22,9 +22,11 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Iterable, Iterator, NamedTuple, Optional
 
+from gen import package
+from gen.documents import REGISTRY
+
 PYRIGHT = "pyright==1.1.414"
 OURS = "Typestry__"          # how a message's name starts in the copy, where the repo may have one of its own by that name
-PACKAGE = Path(__file__).resolve().parents[2] / "python" / "typestry" / "__init__.py"
 METHODS = {"get": ("read",), "pop": ("read",), "setdefault": ("read", "sent")}
 EMPTY = {"TypedDict", "BaseModel", "NamedTuple", "Protocol", "Generic", "ABC", "Enum", "object"}       # to build on, with no field
 
@@ -56,9 +58,9 @@ def fields(root: Path, sources: list[Path], modules: dict[str, Module]) -> dict:
             _write(copy / path.relative_to(root), asking(path.read_text(encoding="utf-8"), known))
         if (root / "typings").is_dir():
             shutil.copytree(root / "typings", copy / "typings")
-        shutil.copy(PACKAGE, _folder(copy / "typestry"))
+        _write(copy / REGISTRY.package / "__init__.py", package.python(REGISTRY))
         for name, module in modules.items():
-            _write(copy / "typestry" / f"{name}.py", marked(name, module))
+            _write(copy / REGISTRY.package / f"{name}.py", marked(name, module))
         answers = ask(copy, tool)
     own = written(ast.parse(path.read_text(encoding="utf-8")) for path in sources)
     for (why, names), types in answers.items():
@@ -98,13 +100,9 @@ def written(trees: Iterable[ast.Module]) -> dict[str, Optional[set[str]]]:
     return {name: set().union(*(fields[one] for one in all_of)) if all_of <= fields.keys() else None for name, all_of in lines.items()}
 
 
-def _folder(path: Path) -> Path:
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
-
 def _write(path: Path, text: str) -> None:
-    (_folder(path.parent) / path.name).write_text(text, encoding="utf-8")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
 
 
 def marked(name: str, module: Module) -> str:

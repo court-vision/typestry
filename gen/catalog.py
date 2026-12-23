@@ -1,7 +1,7 @@
 """
-What the page that shows every message reads: catalog/index.json, the table of documents as documents.py has it,
-and catalog/<document>.json, a contract's calls and types with their words. The page (Messages, in the ops
-dashboard) asks GitHub for them as they are on `main`, so it is as new as the registry and holds no copy.
+What a page that shows every message reads: catalog/index.json, the table of documents as typestry.toml has it, and
+catalog/<document>.json, a contract's calls and types with their words. Such a page can ask GitHub for them as they are
+on `main`, and then it is as new as the registry and holds no copy. catalog/README.md is the table for whoever has no page.
 
 A type is said here in no language's words: `text`, `int`, `Player[]`, `{text: Player}`, `Player | null`. A name
 in it is another type of the same document.
@@ -13,9 +13,9 @@ import json
 from typing import Any, Iterable, Optional
 
 from gen.contract import Choice, Contract, Field, Message, Scalar, Shape, Words
-from gen.documents import DOCUMENTS
+from gen.documents import DOCUMENTS, LANGUAGES, NAME, REGISTRY
 
-INDEX = "catalog/index.json"
+INDEX, README = "catalog/index.json", "catalog/README.md"
 KINDS = {"row": "object", "any": "anything", "stream": "events"}     # the rest are called what they are
 
 
@@ -29,6 +29,21 @@ def index() -> str:
     return _lines({"documents": [
         {"name": name, "service": about.service or name, "readers": about.readers, "kept": about.kept, "why": about.why,
          "branch": about.branch(name)} for name, about in DOCUMENTS.items()]})
+
+
+def readme(contracts: Iterable[Contract]) -> str:
+    """The same table to read, with what each contract says of itself."""
+    says = {contract.service: contract.says for contract in contracts}
+    table = [["Document", "What it is", "Served by", "Read by", "Its messages"], ["---"] * 5]
+    for name, about in DOCUMENTS.items():
+        lacks = "Not published yet." if about.pinned else f"Its newest is on the branch `{about.branch(name)}`."
+        table.append([f"[`{name}`]({name}.json)" if name in says else f"`{name}`", says.get(name, lacks), about.service or name,
+                      ", ".join(f"{reader} ({LANGUAGES[language]})" for reader, language in about.readers.items()),
+                      f"{'kept' if about.kept else 'live'}. {about.why}"])
+    return "\n".join([f"<!-- Generated from {NAME} and schemas/ by python -m gen. Do not edit. -->", "# Who reads what", "",
+                      f"{REGISTRY.about}. Kept messages outlive the call, in a journal or passed on to others, so either end may meet",
+                      "what an older or a newer build wrote. Live ones are asked and answered at once.", "",
+                      *(f"| {' | '.join(' '.join(cell.split()).replace('|', chr(92) + '|') for cell in row)} |" for row in table), ""])
 
 
 def write(contract: Contract) -> str:

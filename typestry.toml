@@ -1,0 +1,29 @@
+# This registry: whose repo it is, what its packages are called, and who reads what. Everything else here is either
+# generated or the same for any registry (README.md, "A registry of your own").
+
+repo = "court-vision/typestry"
+package = "typestry"
+about = "The shape of every message that crosses a Court Vision service"
+initialisms = ["NBA", "ESPN"]
+
+[documents.backend]
+readers = { gofer = "go" }
+kept = true
+why = "Steps and commands of the durable flows: Restate journals each one, and may replay it to a later build."
+
+[documents.data-platform]
+readers = { gofer = "go", frontend = "typescript" }
+kept = true
+why = "The live-stats answer holds the night's sheet, which the live wire passes on to every open tab."
+
+[documents.features]
+readers = { backend = "python", data-platform = "python" }
+kept = false
+why = "A projection, a lineup or a plan: the backend and data-platform ask and use the answer there and then."
+
+[documents.backend-api]
+readers = { frontend = "typescript" }
+kept = false
+pinned = false
+service = "backend"
+why = "The whole API, which only a page calls. The frontend writes its own file from it (python -m gen types)."
