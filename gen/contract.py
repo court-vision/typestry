@@ -160,6 +160,10 @@ class Command:
     says: str
     deprecated: bool
 
+    @property
+    def called(self) -> str:
+        return f"{self.object}/{self.handler}"
+
 
 @dataclass
 class Contract:

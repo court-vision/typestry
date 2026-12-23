@@ -12,10 +12,12 @@ CI publishes the schema its code gives, and the types each reader uses are gener
 | `go/<service>` | The Go types: a struct per message, a type per kind of id, constants for the words and commands, a function per route's path |
 | `ts/<service>.d.ts` | The TypeScript types: an interface per message, a type per kind of id, a union per set of words. Types only: nothing of it reaches a browser |
 | `python/typestry/<service>.py` | The Python types: a `TypedDict` per message, a `Literal` per set of words, and a `Route` per route, which knows its path, what it takes and what it answers |
-| `gen/` | The generator, the change check and the publish step. Standard library only |
+| `catalog/` | The same contracts for [the page that shows them](#seeing-every-message), and the table of documents |
+| `gen/` | The generator, the change check, the publish step and the search for what a reader uses. Standard library only |
 | `action.yml` | What a service's CI runs to publish |
+| `uses/action.yml` | What a reader's CI runs to say which messages it uses |
 
-The documents, which `gen/documents.py` lists with the languages each is written in and whether its messages
+The documents, which `gen/documents.py` lists with who reads each, in which language, and whether its messages
 are kept or live ([Changing a contract](#changing-a-contract)):
 
 | Document | Publishes from | Read by | Messages |
@@ -111,6 +113,26 @@ An id is a plain `int` here, whatever its kind: a `TeamId` says which number it 
 another. The package's version is made from its contents, since pip keeps the copy it has when another
 commit's calls itself the same version.
 
+## Seeing every message
+
+The ops dashboard's Messages page shows every message here: its fields, the call that carries it, who sends it, who reads it,
+and how far behind a reader's pin is. It keeps nothing of its own. It reads `catalog/` as `main` has it, so a contract is on it
+minutes after it is merged.
+
+Who uses which message isn't written down by anyone either. A reader's CI looks for it in the reader's own code and puts
+it on the branch `uses/<reader>` here, which holds that one file:
+
+```yaml
+- uses: court-vision/typestry/uses@<commit>
+  with:
+    reader: gofer
+    key: ${{ secrets.TYPESTRY_DEPLOY_KEY }}
+```
+
+It writes down the contract's own names and the commit that is pinned. This repo is public and the readers aren't, so
+no file's name and no code of theirs is in it. Without the key, or on a pull request, it only says what it found, and the page
+says that the reader hasn't reported. To see it from a clone of a reader: `python -m gen uses gofer ../gofer --check-only`.
+
 ## Changing a contract
 
 1. Change the model or the route in the service that owns it. That is the only place it is written.
@@ -179,7 +201,7 @@ isn't asked for any of this, since nothing in it refuses a word, and Go passes o
     key: ${{ secrets.TYPESTRY_DEPLOY_KEY }}
 ```
 
-It also gets a line in `gen/documents.py`: the languages its readers are in, whether its messages are kept, and why.
+It also gets a line in `gen/documents.py`: who reads it and in which language, whether its messages are kept, and why.
 Until then the action refuses it. A service may have several documents, as the backend does.
 
 What the generator needs from the document: a named schema per message, id and set of words; an

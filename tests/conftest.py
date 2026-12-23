@@ -4,8 +4,9 @@ import pytest
 
 from gen.documents import DOCUMENTS, Document
 
-KEPT, LIVE = Document(("go", "typescript"), kept=True), Document(("python",), kept=False)
-EVERY = Document(("go", "typescript", "python"), kept=True)      # in every language
+KEPT, LIVE = Document({"a": "go", "b": "typescript"}, kept=True), Document({"c": "python"}, kept=False)
+MADE_UP = ("desk", "de-sk", "scout")      # the tests' own services
+EVERY = Document({"a": "go", "b": "typescript", "c": "python"}, kept=True)      # in every language
 
 
 def ref(name, **more):
@@ -58,6 +59,6 @@ def document():
 @pytest.fixture(autouse=True)
 def table(monkeypatch):
     """The registry's table of documents, with the services the tests make up."""
-    for service in ("desk", "de-sk", "scout"):
+    for service in MADE_UP:
         monkeypatch.setitem(DOCUMENTS, service, EVERY)
     return lambda service, document: monkeypatch.setitem(DOCUMENTS, service, document)

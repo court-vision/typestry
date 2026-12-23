@@ -111,6 +111,16 @@ def write(contract: Contract) -> str:
                       *about, f"package {package}", "", *imports, text, ""])
 
 
+def names(contract: Contract) -> dict[str, list[str]]:
+    """What each name of the package stands for: a type of the contract, or its calls (uses.py)."""
+    found = {name(t.name): [t.name] for t in contract.types.values()}
+    found |= {name(t.name) + name(word): [t.name] for t in contract.all(Words) for word in t.words}
+    for c in contract.commands:
+        found[f"{name(c.object)}{name(c.handler)}Command"] = [c.called]
+        found.setdefault(f"{name(c.object)}Commands", []).append(c.called)
+    return found | {f"{name(r.name)}Path": [r.name] for r in contract.routes}
+
+
 def _spaced(blocks: Iterable[list[str]]) -> list[str]:
     """Blocks of lines with a blank one between (gofmt lines up neighbours, and leaves these alone)."""
     return [line for i, block in enumerate(blocks) for line in (["", *block] if i else block)]

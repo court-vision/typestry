@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import EVERY, LIVE, maybe, ref
+from conftest import EVERY, LIVE, MADE_UP, maybe, ref
 
 from gen import golang, typescript
 from gen.contract import ContractError, read
@@ -28,7 +28,9 @@ def ts(document):
     return typescript.write(read("desk", document))
 
 
-def test_the_registrys_own_files_match_their_schemas():
+def test_the_registrys_own_files_match_their_schemas(monkeypatch):
+    for service in MADE_UP:
+        monkeypatch.delitem(DOCUMENTS, service)
     assert generate(ROOT, check=True) == []
 
 
@@ -122,9 +124,10 @@ def registry(folder, **documents):
 
 def test_a_document_is_written_in_its_own_languages(document, tmp_path, table):
     root = registry(tmp_path, desk=document)
-    assert sorted(generate(root)) == ["go/desk/desk.go", "python/typestry/desk.py", "ts/desk.d.ts"]
-    table("desk", Document(("go",), kept=True))
-    assert generate(root, check=True) == ["ts/desk.d.ts", "python/typestry/desk.py"]      # what is left of the others
+    assert sorted(generate(root)) == ["catalog/desk.json", "catalog/index.json", "go/desk/desk.go", "python/typestry/desk.py",
+                                      "ts/desk.d.ts"]
+    table("desk", Document({"scout": "go"}, kept=True))
+    assert generate(root, check=True) == ["catalog/index.json", "ts/desk.d.ts", "python/typestry/desk.py"]     # the others' are left
     generate(root)
     assert generate(root, check=True) == []
     assert (root / "go/desk/desk.go").exists() and not (root / "ts/desk.d.ts").exists()
