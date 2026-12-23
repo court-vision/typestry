@@ -14,7 +14,9 @@ inputs:
     description: The contract, an OpenAPI 3.1 JSON file
     required: true
   key:
-    description: The registry's deploy key. Without one the action only checks.
+    description: >-
+      The registry's deploy key. Without one the action only checks. It goes in a job that has no checkout and is handed the
+      document: a package that the service installs could take the key from any job that it runs in.
     default: ""
   registry:
     description: The registry's repo on GitHub, as owner/name, when it isn't the one this action is from

@@ -1,6 +1,6 @@
 """
 Which messages a reader uses, and which of their fields, from its own code. The reader's CI runs it through
-uses/action.yml, from a fresh clone of the registry:
+uses/action.yml, which finds them, and tell/action.yml, which puts them in the registry, each from a fresh clone of that:
 
     python -m gen uses <reader> <its checkout> [--check-only | --to <file>]
     python -m gen uses <reader> --put <file>
@@ -21,9 +21,9 @@ when the code was committed, and never a file's name or a line of code. Tests do
 folder of its own, so what each may read is told apart, by the packages it is built from; any other repo is one program,
 by the reader's name.
 
---check-only, for a pull request or a run with no key, only says what it found, and looks for no fields. --to writes the
-report to a file, and --put puts that in the registry: the type checker is the reader's own, so whoever runs both does the
-first where the registry's key isn't.
+--check-only, for a pull request, only says what it found, and looks for no fields. --to writes the report to a file, and
+--put puts that in the registry. The type checker is the reader's own, and so is what it installed, which could take the
+registry's key from any job that it runs in: so the two are jobs of their own, and only the second has the key.
 """
 
 from __future__ import annotations

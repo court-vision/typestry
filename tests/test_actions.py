@@ -1,6 +1,6 @@
 """
-A registry of somebody else's, from an empty repo to a removal that is refused: only a typestry.toml of its own, with the two
-actions as a service's CI and a reader's run them. GitHub is a folder here.
+A registry of somebody else's, from an empty repo to a removal that is refused: only a typestry.toml of its own, with the
+actions as a service's CI and a reader's run them. GitHub is a folder here, and so is each job's machine.
 """
 
 import json
@@ -61,34 +61,74 @@ def github(tmp_path, monkeypatch):
     return folder
 
 
-def action(path, cwd, **inputs):
-    """Run an action's steps as GitHub does, each with what its own env names and no more. Gives the exit code of the last
-    one that ran, and what they all said."""
-    asks = {"GITHUB_ACTION_PATH": str(REPO / path), "GITHUB_STEP_SUMMARY": "/dev/null", "GITHUB_OUTPUT": str(cwd / "output"),
-            "KEY": "a key", "KEYED": "true", "REGISTRY": "crumb/contracts", **inputs}
-    said = ""
+def steps(path):
+    return (REPO / path / "action.yml").read_text().split("    - name: ")[1:]
+
+
+def action(path, cwd, main=True, event="push", **inputs):
+    """Run an action's steps as GitHub does, each with what its own env names and no more. `cwd` is the job's workspace, and
+    what a job leaves for another is in `cwd`'s parent. Gives the exit code of the last step that ran, and what they all said."""
+    knows = {f"inputs.{name}": value for name, value in {"source": ".", "registry": "crumb/contracts", "key": "a key", **inputs}.items()}
+    knows |= {"runner.temp": str(cwd / "temp"), "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)": main,
+              "!startsWith(github.event_name, 'pull_request')": not event.startswith("pull_request"),
+              "github.head_ref || (github.ref_name != github.event.repository.default_branch && github.ref_name) || ''": inputs.get("branch", "")}
+    own = {"GITHUB_ACTION_PATH": str(REPO / path), "GITHUB_STEP_SUMMARY": "/dev/null", "GITHUB_OUTPUT": str(cwd / "output"),
+           "GITHUB_WORKSPACE": str(cwd)}
     (cwd / "output").write_text("")
-    for step in (REPO / path / "action.yml").read_text().split("    - name: ")[1:]:
-        found = dict(line.split("=", 1) for line in (cwd / "output").read_text().splitlines())
-        if (needs := re.search(r"if: steps\.uses\.outputs\.(\w+) != ''", step)) and needs[1] not in found:
+    (cwd / "temp").mkdir(exist_ok=True)
+    said = ""
+
+    def holds(condition):
+        return all(bool(knows.get(part.removesuffix(" != ''"))) if part.endswith(" != ''") else knows[part] for part in condition.split(" && "))
+
+    def value(text):
+        return re.sub(r"\$\{\{ (.*?) \}\}", lambda found: knows[found[1]] if found[1] in knows else str(holds(found[1])).lower(), text)
+
+    for step in steps(path):
+        knows |= {f"steps.uses.outputs.{name}": value for name, value in
+                  (line.split("=", 1) for line in (cwd / "output").read_text().splitlines())}
+        if (when := re.search(r"^      if: (.*)$", step, re.M)) and not holds(when[1]):
             continue
-        names = {"GITHUB_ACTION_PATH", "GITHUB_STEP_SUMMARY", "GITHUB_OUTPUT", *re.findall(r"^        (\w+): ", step, re.M)}
-        env = {**os.environ, **{name: value for name, value in {**asks, "FOUND": found.get("found", "")}.items() if name in names}}
-        done = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", textwrap.dedent(step.split("      run: |\n")[1])],
-                              cwd=cwd, env=env, capture_output=True, text=True)
-        said += done.stdout + done.stderr
-        if done.returncode:
-            return done.returncode, said
+        given = {name: value(text) for name, text in re.findall(r"^        ([\w-]+): (.*)$", step, re.M)}
+        if "uses: actions/upload-artifact@" in step:
+            (cwd.parent / "artifacts" / given["name"]).mkdir(parents=True, exist_ok=True)
+            shutil.copy(given["path"], cwd.parent / "artifacts" / given["name"])
+        elif "uses: actions/download-artifact@" in step:
+            shutil.copytree(cwd.parent / "artifacts" / given["name"], given["path"], dirs_exist_ok=True)
+        else:
+            script = textwrap.dedent(step.split("      run: |\n")[1])
+            done = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script], cwd=cwd,
+                                  env={**os.environ, **own, **given}, capture_output=True, text=True)
+            said += done.stdout + done.stderr
+            if done.returncode:
+                return done.returncode, said
     return 0, said
 
 
-def test_the_key_is_not_where_the_readers_own_code_runs():
-    finds, tells = (REPO / "uses" / "action.yml").read_text().split("    - name: ")[1:]
-    assert "        KEY: " not in finds and "        KEY: " in tells and "$SOURCE" not in tells
+@pytest.fixture
+def clean(tmp_path):
+    """The workspace of a job that has checked nothing out."""
+    (tmp_path / "clean").mkdir()
+    return tmp_path / "clean"
+
+
+def test_the_action_that_runs_a_readers_own_code_cannot_be_given_the_key():
+    assert not re.search(r"\bkey:|\bKEY\b", (REPO / "uses" / "action.yml").read_text())
+    assert "source" not in re.findall(r"^  ([\w-]+):$", (REPO / "tell" / "action.yml").read_text(), re.M)
+
+
+@pytest.mark.parametrize("path", [".", "tell"])
+@pytest.mark.parametrize("where", [".", "app", "repos/of/ours"])
+def test_the_key_is_refused_beside_a_checkout(github, clean, path, where):
+    (clean / where / ".git").mkdir(parents=True)
+    (clean.parent / "artifacts" / "uses-books").mkdir(parents=True)
+    (clean / "orders.json").write_text("{}")
+    code, out = action(path, clean, reader="books", service="orders", document="orders.json")
+    assert code == 1 and "in a job that has a checkout" in out
 
 
 @pytest.mark.skipif(not shutil.which("pyright"), reason="needs pyright")
-def test_a_registry_of_somebody_elses(github, tmp_path):
+def test_a_registry_of_somebody_elses(github, tmp_path, clean):
     # An empty repo, its settings, and `python -m gen` from a clone of this one
     remote, home = github / "crumb" / "contracts.git", tmp_path / "contracts"
     run(tmp_path, "git", "init", "-q", "--bare", remote)
@@ -101,8 +141,8 @@ def test_a_registry_of_somebody_elses(github, tmp_path):
     run(home, "git", "push", "-q", remote, "main")
 
     def published(document, branch):
-        (tmp_path / "orders.json").write_text(json.dumps(document))
-        return action(".", tmp_path, SERVICE="orders", DOCUMENT="orders.json", BRANCH=branch)
+        (clean / "orders.json").write_text(json.dumps(document))
+        return action(".", clean, service="orders", document="orders.json", branch=branch)
 
     # A service's pull request puts its contract there, and its main waits until that is merged
     code, first = published(ORDERS, "first")
@@ -133,7 +173,18 @@ def test_a_registry_of_somebody_elses(github, tmp_path):
         run(tmp_path / reader, "git", "init", "-q")
         run(tmp_path / reader, "git", "add", "-A")
         run(tmp_path / reader, "git", "commit", "-q", "-m", "all of it")
-        code, out = action("uses", tmp_path / reader, READER=reader, SOURCE=".", MAIN="true")
+        # On a pull request there is nothing to tell. On main one job finds it, and another has the key
+        assert action("uses", tmp_path / reader, main=False, reader=reader)[0] == 0 and not (tmp_path / "artifacts" / f"uses-{reader}").exists()
+        assert action("tell", clean, main=False, reader=reader) == (0, "")
+        # nor when one is merged, though GitHub says that this happens on main
+        assert action("uses", tmp_path / reader, event="pull_request", reader=reader)[0] == 0 and not (tmp_path / "artifacts" / f"uses-{reader}").exists()
+        assert action("tell", clean, event="pull_request", reader=reader) == (0, "")
+        # Without a key it doesn't look for what was found
+        code, out = action("tell", clean, reader=reader, key="")
+        assert code == 0 and "There is no key here" in out, out
+        code, out = action("uses", tmp_path / reader, reader=reader)
+        assert code == 0 and "The registry" not in out, out
+        code, out = action("tell", clean, reader=reader)
         assert code == 0 and f"The registry has it now, on `uses/{reader}`" in out, out
     code, refused = published(less, "less")
     assert code == 1 and "- books reads `Order.vat_rate`, as of" in refused and "kitchen" not in refused
@@ -144,7 +195,7 @@ def test_a_registry_of_somebody_elses(github, tmp_path):
     assert len(files) > 10 and not re.search("typestry|court|vision|nba|espn", everything, re.I)
 
 
-def test_the_registry_that_the_action_is_from(github, tmp_path):
+def test_the_registry_that_the_action_is_from(github, tmp_path, clean):
     """The one a workflow means when it doesn't name another. It has a generator of its own, so that is the one that runs."""
     ours = settings((REPO / "typestry.toml").read_text()).repo
     run(tmp_path, "git", "init", "-q", tmp_path / "seed")
@@ -153,6 +204,6 @@ def test_the_registry_that_the_action_is_from(github, tmp_path):
     run(tmp_path / "seed", "git", "add", "-A")
     run(tmp_path / "seed", "git", "commit", "-q", "-m", "start")
     run(tmp_path, "git", "clone", "-q", "--bare", tmp_path / "seed", github / f"{ours}.git")
-    (tmp_path / "a.json").write_text("{}")
-    code, out = action(".", tmp_path, SERVICE="a", DOCUMENT="a.json", BRANCH="b", REGISTRY="", KEY="")
-    assert code == 0 and out.startswith(f"its own publish a {tmp_path / 'a.json'} --branch b --check-only /")
+    (clean / "a.json").write_text("{}")
+    code, out = action(".", clean, service="a", document="a.json", branch="b", registry="", key="")
+    assert code == 0 and out.startswith(f"its own publish a {clean / 'a.json'} --branch b --check-only /")

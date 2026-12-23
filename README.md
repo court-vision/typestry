@@ -6,7 +6,7 @@ Nobody writes a message down here. The service that serves it has it in its own 
 its code gives, and the types each reader uses are generated from it. A change that somebody couldn't take is refused
 before it merges, by name: which field, and which reader still uses it.
 
-It is a repo and two GitHub Actions. There is nothing to host, and nothing to publish to a package index.
+It is a repo and three GitHub Actions. There is nothing to host, and nothing to publish to a package index.
 
 **This copy is Court Vision's.** Whose it is, what its packages are called and who reads what are all in
 [`typestry.toml`](typestry.toml), the one file that is written by hand, and [`catalog/`](catalog/README.md) lists its
@@ -23,7 +23,8 @@ code with another `typestry.toml`.
 | `catalog/` | The same contracts for [a page that shows them](#seeing-every-message), and the table of documents |
 | `gen/` | The generator, the change check, the publish step and the search for what a reader uses. Standard library only, but for the readers' own type checkers in `gen/fields/` |
 | `action.yml` | What a service's CI runs to publish |
-| `uses/action.yml` | What a reader's CI runs to say which messages it uses, and which of their fields |
+| `uses/action.yml` | What a reader's CI runs to find which messages it uses, and which of their fields |
+| `tell/action.yml` | What puts that in the registry, from [a job of its own](#the-keys-own-job) |
 
 `package.json`, `pyproject.toml`, `setup.py` and `go/go.mod` are generated too: they are what makes the types something to
 install.
@@ -58,10 +59,11 @@ It needs a public repo on GitHub, and a service that can write an OpenAPI 3.1 do
    ```
 
 3. Give it a [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) with
-   write access, and put the private half in each service's and reader's repo as an Actions secret.
+   write access, and put the private half in each service's and reader's repo as an Actions secret. It only ever goes in
+   [a job of its own](#the-keys-own-job).
 
-4. In [the service's CI](#adding-a-service-or-a-language) and [each reader's](#seeing-every-message), run the two actions
-   with `registry: acme/contracts`.
+4. In [the service's CI](#adding-a-service-or-a-language) and [each reader's](#seeing-every-message), run the actions with
+   `registry: acme/contracts`.
 
 5. In the registry's own CI, hold a pull request to the same rules:
 
@@ -181,19 +183,35 @@ carries it, who sends it and who reads it. It can read them from GitHub as `main
 own, and has a contract minutes after it is merged. Court Vision's is a page of its ops dashboard.
 
 Who uses which message isn't written down by anyone either. A reader's CI looks for it in the reader's own code and puts
-it on the branch `uses/<reader>` here, which holds that one file:
+it on the branch `uses/<reader>` here, which holds that one file. One job finds it and [another](#the-keys-own-job) tells the
+registry:
 
 ```yaml
-- uses: court-vision/typestry/uses@<commit>
-  with:
-    registry: acme/contracts
-    reader: orders
-    key: ${{ secrets.TYPESTRY_DEPLOY_KEY }}
+jobs:
+  messages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # whatever the reader's own type check needs installed
+      - uses: court-vision/typestry/uses@<commit>
+        with:
+          registry: acme/contracts
+          reader: orders
+
+  registry:
+    needs: messages
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: court-vision/typestry/tell@<commit>
+        with:
+          registry: acme/contracts
+          reader: orders
+          key: ${{ secrets.TYPESTRY_DEPLOY_KEY }}
 ```
 
 It writes down the contract's own names, the commit that is pinned and when the code was committed. The registry is public and
-the readers may not be, so no file's name and no code of theirs is in it. Without the key, or on a pull request, it only says
-what it found. To see it from a clone of a reader: `python -m gen uses orders ../orders --check-only`.
+the readers may not be, so no file's name and no code of theirs is in it. On a pull request it only says what it found. To see it from a clone of a reader: `python -m gen uses orders ../orders --check-only`.
 
 On the reader's main it also finds each field that the code reads or fills in, which
 [holds a field in place](#taking-something-away) for as long as it is used. A search for a field's name would be no good,
@@ -293,17 +311,38 @@ isn't asked for any of this, since nothing in it refuses a word, and Go passes o
 
 ## Adding a service, or a language
 
-**A service** writes its OpenAPI document in CI and hands it to the action:
+**A service** writes its OpenAPI document in one job of its CI, and hands it to [another](#the-keys-own-job) that publishes it:
 
 ```yaml
-- run: python scripts/export_contract.py > "$RUNNER_TEMP/billing.json"
-- uses: court-vision/typestry@<commit>
-  with:
-    registry: acme/contracts
-    service: billing
-    document: ${{ runner.temp }}/billing.json
-    key: ${{ secrets.TYPESTRY_DEPLOY_KEY }}
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -r requirements.txt
+      - run: python scripts/export_contract.py > "$RUNNER_TEMP/billing.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: contract
+          path: ${{ runner.temp }}/billing.json
+          overwrite: true
+
+  registry:
+    needs: contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: contract
+      - uses: court-vision/typestry@<commit>
+        with:
+          registry: acme/contracts
+          service: billing
+          document: billing.json
+          key: ${{ secrets.TYPESTRY_DEPLOY_KEY }}
 ```
+
+A service that reads others' messages too runs `uses` in the first job and `tell` in the second.
 
 It also gets a table in `typestry.toml`: who reads it and in which language, whether its messages are kept, and why.
 Until then the action refuses it. A service may have several documents: each is published under a name of its own, and
@@ -340,6 +379,20 @@ and says what to do by hand when it fails:
 **A language** is one file in `gen/` with `path(contract)` and `write(contract)`, added to `WRITERS` in
 `gen/generate.py`, to `LANGUAGES` in `gen/documents.py`, and to the documents it is for in `typestry.toml`. A document that stops being written in one has
 that file removed. A writer works from `gen/contract.py`'s plain types, not from OpenAPI.
+
+### The key's own job
+
+Whoever has the key can write to any branch here but `main`, and the services install commits of those branches. So the key
+never goes where a repo's own code has run, or what that installed: a bad package could take it from there, since whatever a
+job has run can change its later steps.
+
+That is why there are two jobs above. The first runs the repo's code and has no key. The second has the key, on a machine of
+its own: it checks nothing out, installs nothing, and is handed files that it only reads. The actions refuse a key in a job
+that has a checkout, `uses` takes no key at all, and nothing that a document says can come out as code
+(`tests/test_doctored.py`).
+
+What is left to a bad package is to lie: a document with something false in it, which shows in the registry's pull request, or
+a report that holds up a removal or lets one through.
 
 ## Working on the generator
 
