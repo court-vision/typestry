@@ -5932,7 +5932,7 @@ export interface TerminalVerdict {
 export interface TerminalPlanReq {
   /** The day the prompt is in, by index in the week; default today */
   day?: number | null;
-  op: OpAdd | OpOne | OpSwap;
+  op: OpAdd | OpAuto | OpOne | OpCancel | OpSwap;
   /** IANA time zone for tip times (America/Chicago); default ET */
   tz?: string | null;
 }
@@ -5946,11 +5946,25 @@ export interface OpAdd {
   kind: "add";
 }
 
-/** Start one of your players, bench him or drop him. */
+/** The best lineup, as the Week desk's autoslot plans it. */
+export interface OpAuto {
+  kind: "auto";
+  /** Every day left in the week; false: the day alone */
+  week?: boolean;
+}
+
+/** Start one of your players, bench him, drop him or put him on IR. */
 export interface OpOne {
-  kind: "start" | "bench" | "drop";
+  kind: "start" | "bench" | "drop" | "ir";
   /** ESPN player id */
   p: number;
+}
+
+/** Call off a pickup scheduled for a later day. */
+export interface OpCancel {
+  kind: "cancel";
+  /** The scheduled pickup's id */
+  pickup: number;
 }
 
 /** Swap two of your players' slots. */
@@ -7104,7 +7118,7 @@ export interface SampleWeekData {
 
 export interface SampleBase {
   /** What was sent in the demo so far, oldest first */
-  sent?: (SentCancel | SentLane | SentLineup | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
+  sent?: (SentCancel | SentLane | SentLineup | SentLineups | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
 }
 
 export interface SentCancel {
@@ -7131,6 +7145,22 @@ export interface SentLineup {
   do: "lineup";
   /** [player id, slot id] pairs */
   moves: [number, number][];
+}
+
+/**
+ * Several days' lineups, made in turn, soonest first: each as the moves that make it once those before
+ * it are carried into its day.
+ */
+export interface SentLineups {
+  days: SentDay[];
+  do: "lineups";
+}
+
+/** A day's whole lineup, [player id, slot id] each. */
+export interface SentDay {
+  day: number;
+  /** [player id, slot id] pairs */
+  lineup: [number, number][];
 }
 
 /** A pickup scheduled for a later day. Its id is its place in the list, from 1. */
@@ -7185,7 +7215,7 @@ export interface SampleDeskReq {
   /** Today's moves on screen */
   rows?: WeekRow[];
   /** What was sent in the demo so far, oldest first */
-  sent?: (SentCancel | SentLane | SentLineup | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
+  sent?: (SentCancel | SentLane | SentLineup | SentLineups | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
 }
 
 export interface SampleDeskResp {
@@ -7243,14 +7273,14 @@ export interface SampleMarketReq {
   /** The `pool_id` the browser holds: the same free agents aren't sent again */
   pool?: string | null;
   /** What was sent in the demo so far, oldest first */
-  sent?: (SentCancel | SentLane | SentLineup | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
+  sent?: (SentCancel | SentLane | SentLineup | SentLineups | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
 }
 
 export interface SampleLaneReq {
   /** The player whose spot to stream */
   player_id: number;
   /** What was sent in the demo so far, oldest first */
-  sent?: (SentCancel | SentLane | SentLineup | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
+  sent?: (SentCancel | SentLane | SentLineup | SentLineups | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
 }
 
 export interface SampleTerminalMacroReq {
@@ -7259,7 +7289,7 @@ export interface SampleTerminalMacroReq {
   /** How many `@fa` names; default 10 */
   n?: number | null;
   /** What was sent in the demo so far, oldest first */
-  sent?: (SentCancel | SentLane | SentLineup | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
+  sent?: (SentCancel | SentLane | SentLineup | SentLineups | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
   /** IANA time zone for tip times (America/Chicago); default ET */
   tz?: string | null;
 }
@@ -7268,9 +7298,9 @@ export interface SampleTerminalMacroReq {
 export interface SampleTerminalPlanReq {
   /** The day the prompt is in, by index in the week; default today */
   day?: number | null;
-  op: OpAdd | OpOne | OpSwap;
+  op: OpAdd | OpAuto | OpOne | OpCancel | OpSwap;
   /** What was sent in the demo so far, oldest first */
-  sent?: (SentCancel | SentLane | SentLineup | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
+  sent?: (SentCancel | SentLane | SentLineup | SentLineups | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
   /** IANA time zone for tip times (America/Chicago); default ET */
   tz?: string | null;
 }
@@ -7286,7 +7316,7 @@ export interface SampleTerminalPlanResp {
 export interface SampleTerminalPlanData {
   /** What the write does, as the shell prints it (`Plan`), without an id: the sample keeps no plans */
   plan: { [key: string]: unknown };
-  /** What a `y` adds to `sent`: a lineup, roster or pickup send */
+  /** What a `y` adds to `sent`: a lineup, lineups, roster, pickup or cancel_pickup send */
   sent: { [key: string]: unknown };
 }
 
@@ -7294,7 +7324,7 @@ export interface SampleTerminalWeekReq {
   /** Also name the sample's free agents */
   market?: boolean;
   /** What was sent in the demo so far, oldest first */
-  sent?: (SentCancel | SentLane | SentLineup | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
+  sent?: (SentCancel | SentLane | SentLineup | SentLineups | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
   /** IANA time zone for tip times (America/Chicago); default ET */
   tz?: string | null;
 }
@@ -7305,7 +7335,7 @@ export interface SampleReadReq {
   n?: number | null;
   pos?: string | null;
   /** What was sent in the demo so far, oldest first */
-  sent?: (SentCancel | SentLane | SentLineup | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
+  sent?: (SentCancel | SentLane | SentLineup | SentLineups | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
   status?: "waivers" | "free" | null;
   them?: boolean;
   tz?: string | null;

@@ -24055,14 +24055,58 @@
         "title": "OpAdd",
         "type": "object"
       },
+      "OpAuto": {
+        "description": "The best lineup, as the Week desk's autoslot plans it.",
+        "properties": {
+          "kind": {
+            "const": "auto",
+            "title": "Kind",
+            "type": "string"
+          },
+          "week": {
+            "default": false,
+            "description": "Every day left in the week; false: the day alone",
+            "title": "Week",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "OpAuto",
+        "type": "object"
+      },
+      "OpCancel": {
+        "description": "Call off a pickup scheduled for a later day.",
+        "properties": {
+          "kind": {
+            "const": "cancel",
+            "title": "Kind",
+            "type": "string"
+          },
+          "pickup": {
+            "description": "The scheduled pickup's id",
+            "exclusiveMinimum": 0.0,
+            "title": "Pickup",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "pickup"
+        ],
+        "title": "OpCancel",
+        "type": "object"
+      },
       "OpOne": {
-        "description": "Start one of your players, bench him or drop him.",
+        "description": "Start one of your players, bench him, drop him or put him on IR.",
         "properties": {
           "kind": {
             "enum": [
               "start",
               "bench",
-              "drop"
+              "drop",
+              "ir"
             ],
             "title": "Kind",
             "type": "string"
@@ -29637,6 +29681,7 @@
                   "cancel_pickup": "#/components/schemas/SentCancel",
                   "lane": "#/components/schemas/SentLane",
                   "lineup": "#/components/schemas/SentLineup",
+                  "lineups": "#/components/schemas/SentLineups",
                   "pickup": "#/components/schemas/SentPickup",
                   "protect": "#/components/schemas/SentProtect",
                   "roster": "#/components/schemas/SentRoster",
@@ -29649,6 +29694,9 @@
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/SentLineup"
+                },
+                {
+                  "$ref": "#/components/schemas/SentLineups"
                 },
                 {
                   "$ref": "#/components/schemas/SentRoster"
@@ -29948,6 +29996,7 @@
                   "cancel_pickup": "#/components/schemas/SentCancel",
                   "lane": "#/components/schemas/SentLane",
                   "lineup": "#/components/schemas/SentLineup",
+                  "lineups": "#/components/schemas/SentLineups",
                   "pickup": "#/components/schemas/SentPickup",
                   "protect": "#/components/schemas/SentProtect",
                   "roster": "#/components/schemas/SentRoster",
@@ -29960,6 +30009,9 @@
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/SentLineup"
+                },
+                {
+                  "$ref": "#/components/schemas/SentLineups"
                 },
                 {
                   "$ref": "#/components/schemas/SentRoster"
@@ -30060,6 +30112,7 @@
                   "cancel_pickup": "#/components/schemas/SentCancel",
                   "lane": "#/components/schemas/SentLane",
                   "lineup": "#/components/schemas/SentLineup",
+                  "lineups": "#/components/schemas/SentLineups",
                   "pickup": "#/components/schemas/SentPickup",
                   "protect": "#/components/schemas/SentProtect",
                   "roster": "#/components/schemas/SentRoster",
@@ -30072,6 +30125,9 @@
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/SentLineup"
+                },
+                {
+                  "$ref": "#/components/schemas/SentLineups"
                 },
                 {
                   "$ref": "#/components/schemas/SentRoster"
@@ -30194,6 +30250,7 @@
                   "cancel_pickup": "#/components/schemas/SentCancel",
                   "lane": "#/components/schemas/SentLane",
                   "lineup": "#/components/schemas/SentLineup",
+                  "lineups": "#/components/schemas/SentLineups",
                   "pickup": "#/components/schemas/SentPickup",
                   "protect": "#/components/schemas/SentProtect",
                   "roster": "#/components/schemas/SentRoster",
@@ -30206,6 +30263,9 @@
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/SentLineup"
+                },
+                {
+                  "$ref": "#/components/schemas/SentLineups"
                 },
                 {
                   "$ref": "#/components/schemas/SentRoster"
@@ -30287,6 +30347,7 @@
                   "cancel_pickup": "#/components/schemas/SentCancel",
                   "lane": "#/components/schemas/SentLane",
                   "lineup": "#/components/schemas/SentLineup",
+                  "lineups": "#/components/schemas/SentLineups",
                   "pickup": "#/components/schemas/SentPickup",
                   "protect": "#/components/schemas/SentProtect",
                   "roster": "#/components/schemas/SentRoster",
@@ -30299,6 +30360,9 @@
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/SentLineup"
+                },
+                {
+                  "$ref": "#/components/schemas/SentLineups"
                 },
                 {
                   "$ref": "#/components/schemas/SentRoster"
@@ -30413,6 +30477,7 @@
                   "cancel_pickup": "#/components/schemas/SentCancel",
                   "lane": "#/components/schemas/SentLane",
                   "lineup": "#/components/schemas/SentLineup",
+                  "lineups": "#/components/schemas/SentLineups",
                   "pickup": "#/components/schemas/SentPickup",
                   "protect": "#/components/schemas/SentProtect",
                   "roster": "#/components/schemas/SentRoster",
@@ -30425,6 +30490,9 @@
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/SentLineup"
+                },
+                {
+                  "$ref": "#/components/schemas/SentLineups"
                 },
                 {
                   "$ref": "#/components/schemas/SentRoster"
@@ -30480,7 +30548,7 @@
           },
           "sent": {
             "additionalProperties": true,
-            "description": "What a `y` adds to `sent`: a lineup, roster or pickup send",
+            "description": "What a `y` adds to `sent`: a lineup, lineups, roster, pickup or cancel_pickup send",
             "title": "Sent",
             "type": "object"
           }
@@ -30513,8 +30581,11 @@
             "discriminator": {
               "mapping": {
                 "add": "#/components/schemas/OpAdd",
+                "auto": "#/components/schemas/OpAuto",
                 "bench": "#/components/schemas/OpOne",
+                "cancel": "#/components/schemas/OpCancel",
                 "drop": "#/components/schemas/OpOne",
+                "ir": "#/components/schemas/OpOne",
                 "start": "#/components/schemas/OpOne",
                 "swap": "#/components/schemas/OpSwap"
               },
@@ -30529,6 +30600,12 @@
               },
               {
                 "$ref": "#/components/schemas/OpAdd"
+              },
+              {
+                "$ref": "#/components/schemas/OpAuto"
+              },
+              {
+                "$ref": "#/components/schemas/OpCancel"
               }
             ],
             "title": "Op"
@@ -30541,6 +30618,7 @@
                   "cancel_pickup": "#/components/schemas/SentCancel",
                   "lane": "#/components/schemas/SentLane",
                   "lineup": "#/components/schemas/SentLineup",
+                  "lineups": "#/components/schemas/SentLineups",
                   "pickup": "#/components/schemas/SentPickup",
                   "protect": "#/components/schemas/SentProtect",
                   "roster": "#/components/schemas/SentRoster",
@@ -30553,6 +30631,9 @@
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/SentLineup"
+                },
+                {
+                  "$ref": "#/components/schemas/SentLineups"
                 },
                 {
                   "$ref": "#/components/schemas/SentRoster"
@@ -30669,6 +30750,7 @@
                   "cancel_pickup": "#/components/schemas/SentCancel",
                   "lane": "#/components/schemas/SentLane",
                   "lineup": "#/components/schemas/SentLineup",
+                  "lineups": "#/components/schemas/SentLineups",
                   "pickup": "#/components/schemas/SentPickup",
                   "protect": "#/components/schemas/SentProtect",
                   "roster": "#/components/schemas/SentRoster",
@@ -30681,6 +30763,9 @@
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/SentLineup"
+                },
+                {
+                  "$ref": "#/components/schemas/SentLineups"
                 },
                 {
                   "$ref": "#/components/schemas/SentRoster"
@@ -31772,6 +31857,42 @@
         "title": "SentCancel",
         "type": "object"
       },
+      "SentDay": {
+        "description": "A day's whole lineup, [player id, slot id] each.",
+        "properties": {
+          "day": {
+            "exclusiveMaximum": 7.0,
+            "minimum": 0.0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "lineup": {
+            "description": "[player id, slot id] pairs",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 40,
+            "title": "Lineup",
+            "type": "array"
+          }
+        },
+        "required": [
+          "day",
+          "lineup"
+        ],
+        "title": "SentDay",
+        "type": "object"
+      },
       "SentLane": {
         "description": "A stream lane started on the plan shown for it. Its id is its place in the list, from 1.",
         "properties": {
@@ -31916,6 +32037,31 @@
           "moves"
         ],
         "title": "SentLineup",
+        "type": "object"
+      },
+      "SentLineups": {
+        "description": "Several days' lineups, made in turn, soonest first: each as the moves that make it once those\nbefore it are carried into its day.",
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/SentDay"
+            },
+            "maxItems": 14,
+            "minItems": 1,
+            "title": "Days",
+            "type": "array"
+          },
+          "do": {
+            "const": "lineups",
+            "title": "Do",
+            "type": "string"
+          }
+        },
+        "required": [
+          "do",
+          "days"
+        ],
+        "title": "SentLineups",
         "type": "object"
       },
       "SentPickup": {
@@ -35141,8 +35287,11 @@
             "discriminator": {
               "mapping": {
                 "add": "#/components/schemas/OpAdd",
+                "auto": "#/components/schemas/OpAuto",
                 "bench": "#/components/schemas/OpOne",
+                "cancel": "#/components/schemas/OpCancel",
                 "drop": "#/components/schemas/OpOne",
+                "ir": "#/components/schemas/OpOne",
                 "start": "#/components/schemas/OpOne",
                 "swap": "#/components/schemas/OpSwap"
               },
@@ -35157,6 +35306,12 @@
               },
               {
                 "$ref": "#/components/schemas/OpAdd"
+              },
+              {
+                "$ref": "#/components/schemas/OpAuto"
+              },
+              {
+                "$ref": "#/components/schemas/OpCancel"
               }
             ],
             "title": "Op"
@@ -46031,7 +46186,7 @@
     },
     "/v1/internal/terminal/{team_id}/plans": {
       "post": {
-        "description": "What one of the terminal's writes would do on the team's week as ESPN holds it, as the shell\nprints it above `Send to ESPN? [y/N]`: `swap` two players' slots, `start` or `bench` one on\nthe day, `drop` one, `add` a free agent (for an open spot or in place of one of yours; on a\nlater day the prompt is in, a pickup scheduled for that day). Nothing is sent: the plan is\nkept for 15 minutes under its `id` for the send. Reads today's lineup from ESPN again; `add`\nreads the market's search too. A write the week can't take is a 400 TERMINAL_PLAN_REFUSED\nwith the reason as the message; a day the week doesn't have a 400 WEEK_BAD_ASK, a time zone\nthat isn't one a 400 TZ_INVALID.",
+        "description": "What one of the terminal's writes would do on the team's week as ESPN holds it, as the shell\nprints it above `Send to ESPN? [y/N]`: `swap` two players' slots, `start` or `bench` one on\nthe day, `drop` one, `add` a free agent (for an open spot or in place of one of yours; on a\nlater day the prompt is in, a pickup scheduled for that day), `ir` an injured player to an IR\nspot, `auto` the best lineup for the day or for every day left in the week, `cancel` a pickup\nstill to be made. Nothing is sent: the plan is kept for 15 minutes under its `id` for the\nsend. Reads today's lineup from ESPN again; `add` reads the market's search too. A write the week can't take is a 400 TERMINAL_PLAN_REFUSED\nwith the reason as the message; a day the week doesn't have a 400 WEEK_BAD_ASK, a time zone\nthat isn't one a 400 TZ_INVALID.",
         "operationId": "post_terminal_plan_v1_internal_terminal__team_id__plans_post",
         "parameters": [
           {
