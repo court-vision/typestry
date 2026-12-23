@@ -6,7 +6,7 @@
    "reads": [
     {
      "document": "features",
-     "pinned": "4a046d22aa953d4308e78b883e7e103f8f26111b",
+     "pinned": "960545f7a54ce2b6d985cb7db088d1f097a54a40",
      "names": [
       "Benchmark",
       "Benchmarks",
@@ -93,6 +93,7 @@
       "WeekFacts",
       "WeekRequest",
       "WhatifMove",
+      "WriteAsk",
       "WriteOp",
       "WritePlan",
       "WritePlanAnswer",
