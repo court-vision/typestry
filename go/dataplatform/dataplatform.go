@@ -20,6 +20,12 @@ type ESPNPlayerID int
 // GamePlayID is a play within its game: the NBA's action number.
 type GamePlayID int
 
+// TeamID is a team someone saved in Court Vision (usr.teams.team_id), not an NBA team.
+type TeamID int
+
+// NewsItemID is a stored news item (nba.news_items.id).
+type NewsItemID int
+
 // APIStatus: Standard API response statuses.
 type APIStatus string
 
@@ -59,6 +65,41 @@ const (
 
 	// a job of the calendar, by its name
 	TimedObjectCalendar TimedObject = "Calendar"
+
+	// an outside source, by its name: read on the clock's beat
+	TimedObjectSource TimedObject = "Source"
+
+	// what the stored news says about a player's next game, read by a model. The key is `nba`
+	TimedObjectNewsReader TimedObject = "NewsReader"
+
+	// a team Dime runs, by its id: its check-ins (the backend's steps)
+	TimedObjectTeam TimedObject = "Team"
+)
+
+// Verdict: Whether a player plays, as every source together has it.
+type Verdict string
+
+const (
+	// he doesn't play
+	VerdictOut Verdict = "out"
+
+	// he most likely doesn't
+	VerdictDoubtful Verdict = "doubtful"
+
+	// it is open
+	VerdictQuestionable Verdict = "questionable"
+
+	// he is hurt, and nobody has said more about the game
+	VerdictDayToDay Verdict = "day_to_day"
+
+	// he most likely plays
+	VerdictProbable Verdict = "probable"
+
+	// he plays, or nothing says he doesn't
+	VerdictAvailable Verdict = "available"
+
+	// the sources don't settle it
+	VerdictUnknown Verdict = "unknown"
 )
 
 // NightState: Where a game night stands, as live stats has it. It is a state and not a change: gofer's
@@ -79,6 +120,12 @@ type NightState struct {
 type Taken struct {
 	// when it acts on it; none when it had nothing to do about it
 	DueAt *time.Time `json:"due_at,omitzero"`
+}
+
+// Tick: The clock's beat for a source: read it now.
+type Tick struct {
+	// when the beat was
+	At time.Time `json:"at"`
 }
 
 // Poke: Something the pricing engine reads has changed: it prices again.
@@ -329,6 +376,9 @@ type Look struct {
 
 	// a Night's memory
 	Night *NightMemory `json:"night,omitzero"`
+
+	// the object's mark, as its last answer gave it; none: it has none yet
+	Mark *string `json:"mark,omitzero"`
 }
 
 // NightMemory: What a Night object keeps of its night between looks: each answer carries the whole of
@@ -342,6 +392,10 @@ type NightMemory struct {
 
 	// the record (nba.pipeline_batches) of the stretch of pipelines now running, while one is
 	Batch *string `json:"batch,omitzero"`
+
+	// what the games ahead read as when the last look answered (a fingerprint), so that a change is
+	// passed on
+	Schedule *string `json:"schedule,omitzero"`
 }
 
 // LookStepResp: The envelope around a look's answer.
@@ -375,6 +429,18 @@ type LookAnswer struct {
 
 	// a Night's memory from here on
 	Night *NightMemory `json:"night,omitzero"`
+
+	// what the next look has to know of this one, for the object to keep and send back, unread; none:
+	// what it keeps stands. A Source's says how far it has passed on what it stored: an answer carries
+	// everything since the mark it was sent, so one that is lost loses nothing
+	Mark *string `json:"mark,omitzero"`
+
+	// the verdict changes teams may want a swap for, oldest first: each goes to its LateScratch object.
+	// Left out, it reads as [].
+	LateScratches []LateScratch `json:"late_scratches,omitzero"`
+
+	// what Dime hears, by team: each goes to its Team object. Left out, it reads as [].
+	Heard []Heard `json:"heard,omitzero"`
 }
 
 // Timer: When an object has to look next.
@@ -387,6 +453,53 @@ type Timer struct {
 
 	// when it is due
 	DueAt time.Time `json:"due_at"`
+}
+
+// LateScratch: A player's verdict for a game not yet tipped has changed, and teams that have him may
+// want a swap.
+type LateScratch struct {
+	// who
+	PlayerID NBAPlayerID `json:"player_id"`
+
+	// the night of his game, an Eastern date (YYYY-MM-DD)
+	GameDate string `json:"game_date"`
+
+	// what it is now: out, doubtful or available
+	Verdict Verdict `json:"verdict"`
+
+	// what it was; none: he had no verdict before
+	PreviousVerdict *Verdict `json:"previous_verdict,omitzero"`
+
+	// the injury, as the source words it
+	Reason *string `json:"reason,omitzero"`
+
+	// which source decided it (nba.player_availability.decided_by)
+	Source *string `json:"source,omitzero"`
+
+	// when it changed: with the player and the night, which change this is
+	ChangedAt time.Time `json:"changed_at"`
+}
+
+// Heard: What has come in about the players on a team Dime listens for.
+type Heard struct {
+	// which team
+	TeamID TeamID `json:"team_id"`
+
+	// the players whose verdict changed
+	Verdicts []VerdictKey `json:"verdicts"`
+
+	// the news items about its players
+	News []NewsItemID `json:"news"`
+}
+
+// VerdictKey: A player's verdict for one night, by its key: the reader reads the rest from the
+// database.
+type VerdictKey struct {
+	// who
+	PlayerID NBAPlayerID `json:"player_id"`
+
+	// the night, an Eastern date (YYYY-MM-DD)
+	GameDate string `json:"game_date"`
 }
 
 // TimersStepResp: The envelope around the timers.
@@ -447,6 +560,19 @@ const (
 // NightCommands is every one of them, for the service that serves Night to check itself against.
 var NightCommands = []string{NightStateCommand}
 
+// SourceObject is the Restate object that these commands go to.
+const SourceObject = "Source"
+
+// The commands the Court Vision data platform sends to Source, by the handler that takes each.
+const (
+	// Read the source now, and pass on what has changed since it was last passed on. The key is the
+	// source's name. Sent by gofer's clock. Takes a Tick, answers a Taken.
+	SourceTickCommand = "tick"
+)
+
+// SourceCommands is every one of them, for the service that serves Source to check itself against.
+var SourceCommands = []string{SourceTickCommand}
+
 // EngineObject is the Restate object that these commands go to.
 const EngineObject = "Engine"
 
@@ -502,6 +628,20 @@ func LookAtMorningPath(day string) string {
 // has come, and say when it comes round next. Takes a Look, answers a LookStepResp.
 func LookAtCalendarPath(job string) string {
 	return "/v1/internal/flows/calendar/" + job + "/look"
+}
+
+// LookAtSourcePath is where LookAtSource is served (POST). Read an outside source if one of its feeds
+// is due, store it, and pass on everything stored since the mark: what the engine reads, the late
+// scratches, and what Dime hears. Takes a Look, answers a LookStepResp.
+func LookAtSourcePath(source string) string {
+	return "/v1/internal/flows/sources/" + source + "/look"
+}
+
+// LookAtUnreadNewsPath is where LookAtUnreadNews is served (POST). Ask the model what the unread news
+// says about each player's next game, and store what it is sure of. Takes a Look, answers a
+// LookStepResp.
+func LookAtUnreadNewsPath() string {
+	return "/v1/internal/flows/news-reader/look"
 }
 
 // ReadTimersPath is where ReadTimers is served (POST). Every time that is set, for the flows service
