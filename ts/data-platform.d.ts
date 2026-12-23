@@ -2,7 +2,7 @@
 
 /**
  * The contract of the Court Vision data platform. What the data platform answers the services that
- * call it, and the live sheet the browser gets.
+ * call it, and what the live wire sends the browser.
  */
 
 /** a game in the NBA's numbering (nba.games.game_id) */
@@ -13,6 +13,9 @@ export type NbaPlayerId = number & { readonly __is?: "NbaPlayerId" };
 
 /** a player in ESPN's numbering, not the NBA's */
 export type EspnPlayerId = number & { readonly __is?: "EspnPlayerId" };
+
+/** a play within its game: the NBA's action number */
+export type GamePlayId = number & { readonly __is?: "GamePlayId" };
 
 /** Standard API response statuses */
 export type ApiStatus =
@@ -53,6 +56,12 @@ export interface LiveStatsData {
   quiet?: boolean;
   /** the night as this run left it; null when nothing ran, or when it could not be read back */
   sheet?: LiveSheet | null;
+  /**
+   * The games whose plays are to be read now: those in play, and those just over until their plays
+   * have been read to the end. gofer asks POST /v1/internal/live-plays for them, beside this call's
+   * own beat, so a slow read of the plays holds up no stat line. Null when there are none.
+   */
+  plays_due?: NbaGameId[] | null;
 }
 
 /** The night as a live run left it, or the part of it that changed. */
@@ -113,4 +122,87 @@ export interface LiveSheetLine {
   fta: number;
   /** when the line was written, which every run does: UTC, written without an offset */
   last_updated: string | null;
+}
+
+/** Which games to read the plays of. */
+export interface LivePlaysRequest {
+  /** the night, an Eastern date (YYYY-MM-DD) */
+  game_date: string;
+  games: NbaGameId[];
+}
+
+/** The answer of a live-plays call. */
+export interface LivePlaysResponse {
+  status: ApiStatus;
+  message: string;
+  data: LivePlaysData;
+}
+
+/** What one call for the plays did. */
+export interface LivePlaysData {
+  /** a game whose plays did not change is not here */
+  changes: PlaysChange[];
+  /** asked for, and the NBA's file could not be read. The next live-stats answer names them again */
+  unread: NbaGameId[];
+}
+
+/** What changed in one game's plays, from the revision before `rev`. */
+export interface PlaysChange {
+  game_id: NbaGameId;
+  /** the night, an Eastern date (YYYY-MM-DD) */
+  game_date: string;
+  /**
+   * Each change adds one. A subscriber at `rev` - 1 lays this over what it has; one further back has
+   * missed a change and reads the game again. The first is 1, on no plays.
+   */
+  rev: number;
+  /** the game is over */
+  final: boolean;
+  /** new, or changed: each replaces the play with its `play_id` */
+  plays: GamePlay[];
+  /** taken back by the NBA */
+  gone: GamePlayId[];
+}
+
+/**
+ * One play, in Court Vision's words: the fields of the backend's GET /v1/games/{date}/{game_id}/plays,
+ * so a screen can lay it over the answer it holds, and when it happened.
+ */
+export interface GamePlay {
+  play_id: GamePlayId;
+  /**
+   * its place in the game: plays sorted by this are in order. A late entry gets the place it belongs
+   * in
+   */
+  position: number;
+  /** 1-4, then 5 and up for overtimes */
+  period: number;
+  /** time left in the period, an ISO 8601 duration as the NBA writes it (PT07M23.00S) */
+  clock: string;
+  /**
+   * the NBA's word: 2pt, 3pt, heave, freethrow, rebound, steal, block, turnover, foul, violation,
+   * substitution, timeout, jumpball, period, game; others can appear
+   */
+  kind: string;
+  /** whose play it is; null for the game's own, such as a period's end */
+  team: string | null;
+  /** null for a team's play */
+  player_id: NbaPlayerId | null;
+  /** his name as the NBA shortens it (V. Wembanyama) */
+  player: string | null;
+  /** what happened, without the player's name */
+  words: string;
+  /** what goes beside it: the assist, his points so far */
+  note: string | null;
+  /** whether a shot or a free throw went in; null for any other play */
+  made: boolean | null;
+  /** points it scored */
+  points: number;
+  /** after it */
+  home_score: number;
+  away_score: number;
+  /** everyone in it: whose play it is, the assister, the fouled */
+  players: NbaPlayerId[];
+  /** (RFC 3339) */
+  happened_at: string | null;
 }
