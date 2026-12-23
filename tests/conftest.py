@@ -2,6 +2,11 @@ import copy
 
 import pytest
 
+from gen.documents import DOCUMENTS, Document
+
+KEPT, LIVE = Document(("go", "typescript"), kept=True), Document(("python",), kept=False)
+EVERY = Document(("go", "typescript", "python"), kept=True)      # in every language
+
 
 def ref(name, **more):
     return {"$ref": f"#/components/schemas/{name}", **more}
@@ -48,3 +53,11 @@ DOCUMENT = {
 @pytest.fixture
 def document():
     return copy.deepcopy(DOCUMENT)
+
+
+@pytest.fixture(autouse=True)
+def table(monkeypatch):
+    """The registry's table of documents, with the services the tests make up."""
+    for service in ("desk", "de-sk", "scout"):
+        monkeypatch.setitem(DOCUMENTS, service, EVERY)
+    return lambda service, document: monkeypatch.setitem(DOCUMENTS, service, document)

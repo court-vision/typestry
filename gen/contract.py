@@ -38,6 +38,9 @@ WHOLE = (r"^-?\d+$", r"^\d+$")
 # What a field left out reads as in every language here. Any other default has to be told to a reader.
 EMPTY: dict[str, Any] = {"text": "", "int": 0, "number": 0, "bool": False}
 
+# How a service marks a new word, or a new case of a choice, that its readers have before it sends it (changes.py).
+FIRST = "x-readers-first"
+
 UNSAID: Any = object()    # the default of a field whose service doesn't say what it reads as, left out
 
 
@@ -104,6 +107,7 @@ class Words:
     name: str
     says: str
     words: dict[str, str]
+    first: frozenset[str] = frozenset()    # the ones marked FIRST
 
 
 @dataclass(frozen=True)
@@ -111,6 +115,7 @@ class Message:
     name: str
     says: str
     fields: dict[str, Field]
+    closed: bool = False               # its service refuses a field it doesn't know
 
 
 @dataclass(frozen=True)
@@ -121,6 +126,7 @@ class Choice:
     says: str
     tag: str                           # that field
     cases: dict[str, str]              # its word -> the message's name
+    first: frozenset[str] = frozenset()    # the words of the cases marked FIRST
 
 
 Type = Union[Scalar, Words, Message, Choice]
@@ -314,7 +320,7 @@ class _Reader:
         if "properties" in schema:
             self._message(name, schema)
         elif (words := _words(schema)) is not None:
-            types[name] = Words(name, _says(schema), words)
+            types[name] = Words(name, _says(schema), words, frozenset(_first(schema)))
         elif "enum" in schema:
             raise ContractError(f"{name}: is not a set of words, or doesn't say what each of them means")
         elif len(some := schema.get("oneOf") or schema.get("anyOf") or ()) > 1 and {"type": "null"} not in some:
@@ -328,7 +334,7 @@ class _Reader:
     def _message(self, name: str, schema: dict[str, Any]) -> None:
         if isinstance(schema.get("additionalProperties"), dict) or "patternProperties" in schema:
             raise ContractError(f"{name}: holds a map beside its own fields; put the map in a field")
-        message = Message(name, _says(schema), {})
+        message = Message(name, _says(schema), {}, closed=schema.get("additionalProperties") is False)
         self.contract.types[name] = message               # in before its fields: one may hold it again
         for key, part in schema["properties"].items():
             message.fields[key] = self._field(f"{name}.{key}", key, part, key in schema.get("required", ()))
@@ -343,7 +349,8 @@ class _Reader:
             raise ContractError(f"{name}: is one of {len(some)} shapes; they need a field, always there, whose word "
                                 "says which")
         cases: dict[str, str] = {}
-        self.contract.types[name] = Choice(name, _says(schema), tag, cases)
+        first = frozenset(_word(case, tag) for case in whole if case.get(FIRST))
+        self.contract.types[name] = Choice(name, _says(schema), tag, cases, first)
         for case, read in zip(some, whole):
             word = _word(read, tag)
             if word in cases:
@@ -403,6 +410,16 @@ def _words(schema: dict[str, Any]) -> Optional[dict[str, str]]:
             return None
         found.update(words)
     return found or None
+
+
+def _first(schema: dict[str, Any]) -> list[str]:
+    """The words of a set that are marked FIRST: one with a const of its own is marked there, and beside an enum the
+    mark is a list of them."""
+    if "enum" in schema:
+        return list(schema.get(FIRST, ()))
+    if "const" in schema:
+        return [schema["const"]] if schema.get(FIRST) else []
+    return [word for part in schema.get("oneOf") or schema.get("anyOf") or () for word in _first(part)]
 
 
 def _brief(schema: dict[str, Any]) -> str:

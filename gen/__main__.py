@@ -24,7 +24,7 @@ def main(args: list[str]) -> int:
             return publish.main(args[1:])
         if args == []:
             for file in generate(ROOT):
-                print(f"wrote {file}")
+                print(f"{'wrote' if (ROOT / file).exists() else 'removed'} {file}")
             return 0
         if args == ["--check"]:
             behind = generate(ROOT, check=True)

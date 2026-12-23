@@ -12,7 +12,7 @@ import types
 from pathlib import Path
 
 import pytest
-from conftest import ref
+from conftest import KEPT, ref
 
 from gen import golang, python, typescript
 from gen.changes import breaks
@@ -156,6 +156,18 @@ def test_go_passes_it_on_and_leaves_out_what_isnt_set(shapes, tmp_path):
     assert done.returncode == 0, done.stdout + done.stderr
 
 
+@pytest.mark.skipif(not shutil.which("pyright"), reason="needs pyright")
+def test_a_type_checker_holds_a_reader_to_it(shapes, tmp_path):
+    last = {k: v for k, v in shapes["paths"]["/v1/board"]["post"].items() if k != "requestBody"}
+    shapes["paths"]["/v1/last"] = {"get": {**last, "operationId": "last"}}       # a route that takes nothing
+    (tmp_path / "shapes.py").write_text(python.write(read("shapes", shapes)))
+    for file in (ROOT / "reader.py", ROOT.parent / "pyproject.toml"):
+        shutil.copy(file, tmp_path)
+    (tmp_path / "typestry").symlink_to(ROOT.parent / "python" / "typestry")
+    done = subprocess.run(["pyright", "--pythonpath", sys.executable], cwd=tmp_path, capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
 # pydantic says some of it in other words.
 
 def fields(document, **properties):
@@ -237,5 +249,5 @@ def case(word, **more):
 def test_what_an_older_build_can_take(shapes, edit, says):
     old = read("shapes", shapes)
     edit(shapes["components"]["schemas"])
-    found = breaks(old, read("shapes", shapes))
+    found = breaks(old, read("shapes", shapes), KEPT)
     assert len(found) == len(says) and all(s in line for s, line in zip(says, found)), found

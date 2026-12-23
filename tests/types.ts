@@ -1,10 +1,11 @@
 // What TypeScript makes of the generated types: tsc -p tests, which fails on a mistake here, and on a line
 // marked as one that isn't. The modules are imported as a reader does, through package.json.
-import type { EspnPlayerId, PickupOutcome, SchedulePickup, TeamId } from "typestry/backend";
-import type { EspnPlayerId as LiveEspnPlayerId, LiveSheet, LiveSheetLine, NbaPlayerId } from "typestry/data-platform";
+import type { ApiStatus, EspnPlayerId, LiveSheet, LiveSheetLine, NbaGameId, NbaPlayerId } from "typestry/data-platform";
 
 declare const line: LiveSheetLine;
 declare const wemby: NbaPlayerId;
+// As another service's module would have it.
+declare const another: number & { readonly __is?: "EspnPlayerId" };
 
 // A plain number may be an id, and an id is a number.
 const plain: number = 5104157;
@@ -12,16 +13,16 @@ const espn: EspnPlayerId = plain;
 const sum: number = wemby + 1;
 
 // The same kind of id is the same type in every service's module; another kind isn't.
-const same: EspnPlayerId = null as unknown as LiveEspnPlayerId;
+const same: EspnPlayerId = another;
 // @ts-expect-error a player's NBA id where ESPN's goes
 const other: EspnPlayerId = line.player_id;
-// @ts-expect-error a player's id where a team's goes
-const team: TeamId = espn;
+// @ts-expect-error a player's id where a game's goes
+const game: NbaGameId = espn;
 
 // A set of words, and nothing else.
-const stored: PickupOutcome = "stored";
+const good: ApiStatus = "success";
 // @ts-expect-error not one of the words
-const lost: PickupOutcome = "lost";
+const lost: ApiStatus = "lost";
 
 // What may be null has to be looked at first, and what is always there has to be given.
 const sheet: LiveSheet = { game_date: "2026-12-22", written_at: null, games: [], lines: [line] };
@@ -30,5 +31,5 @@ const length: number = sheet.written_at.length;
 // @ts-expect-error no lines
 const short: LiveSheet = { game_date: "2026-12-22", written_at: null, games: [] };
 
-export type Read = [typeof plain, typeof sum, typeof same, typeof other, typeof team, typeof stored, typeof lost,
-  typeof length, typeof short, SchedulePickup];
+export type Read = [typeof plain, typeof sum, typeof same, typeof other, typeof game, typeof good, typeof lost,
+  typeof length, typeof short];

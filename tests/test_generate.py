@@ -10,11 +10,12 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import maybe, ref
+from conftest import EVERY, LIVE, maybe, ref
 
 from gen import golang, typescript
 from gen.contract import ContractError, read
-from gen.generate import generate
+from gen.documents import DOCUMENTS, Document
+from gen.generate import WRITERS, generate, since
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -111,10 +112,50 @@ def test_what_a_contract_says_stays_in_its_comment(document):
     assert '  /** over *\\/ export const x = 1 */\n  | "a\\"; import \\"os"\n  | "b";' in text
 
 
+def registry(folder, **documents):
+    """A registry in a folder, with the schemas given."""
+    (folder / "schemas").mkdir(parents=True)
+    for service, document in documents.items():
+        (folder / "schemas" / f"{service}.json").write_text(json.dumps(document))
+    return folder
+
+
+def test_a_document_is_written_in_its_own_languages(document, tmp_path, table):
+    root = registry(tmp_path, desk=document)
+    assert sorted(generate(root)) == ["go/desk/desk.go", "python/typestry/desk.py", "ts/desk.d.ts"]
+    table("desk", Document(("go",), kept=True))
+    assert generate(root, check=True) == ["ts/desk.d.ts", "python/typestry/desk.py"]      # what is left of the others
+    generate(root)
+    assert generate(root, check=True) == []
+    assert (root / "go/desk/desk.go").exists() and not (root / "ts/desk.d.ts").exists()
+
+
+def test_the_table(document, tmp_path, table, monkeypatch):
+    assert all(set(d.languages) <= set(WRITERS) and d.languages for d in DOCUMENTS.values())
+    root = registry(tmp_path, desk=document)
+    table("desk", LIVE)
+    with pytest.raises(ContractError, match="desk sends commands, which Restate keeps"):
+        generate(root)
+    monkeypatch.delitem(DOCUMENTS, "desk")
+    with pytest.raises(ContractError, match="desk is not in the registry's table of documents. Add it to gen/documents.py"):
+        generate(root)
+
+
+def test_each_document_is_held_to_its_own_rule(document, tmp_path, table):
+    """What this repo's own CI asks of a pull request (python -m gen breaks)."""
+    del document["webhooks"]
+    before = registry(tmp_path / "before", desk=document, scout=document)
+    document["components"]["schemas"]["Answer"]["properties"]["at"] = {"type": "string"}
+    document["components"]["schemas"]["Answer"]["required"].append("at")
+    after = registry(tmp_path / "after", desk=document, scout=document)
+    table("desk", LIVE)
+    table("scout", EVERY)
+    assert since(before / "schemas", after) == [
+        "scout: Answer.at is new and always there: what an older build wrote doesn't have it"]
+
+
 def test_two_services_that_would_share_a_package(document, tmp_path):
-    (tmp_path / "schemas").mkdir()
-    for service in ("desk", "de-sk"):
-        (tmp_path / "schemas" / f"{service}.json").write_text(json.dumps(document))
+    registry(tmp_path, **{"desk": document, "de-sk": document})
     with pytest.raises(ContractError, match="desk and de-sk would both be written to go/desk/desk.go"):
         generate(tmp_path)
 

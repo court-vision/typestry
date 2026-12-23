@@ -8,7 +8,10 @@ import subprocess
 
 import pytest
 
-from gen import generate, publish
+from conftest import EVERY
+
+from gen import publish
+from gen.documents import Document
 
 
 def run(cwd, *args):
@@ -85,18 +88,38 @@ def test_a_second_push_keeps_the_first_commit(registry, ci, document):
     run(registry, "git", "merge-base", "--is-ancestor", first, "desk/b")
 
 
-def test_a_branch_from_before_a_language_was_added(registry, ci, document, monkeypatch):
+def test_a_branch_from_before_a_language_was_added(registry, ci, document, table):
     """It holds the contract, but a reader in the new language would pin a commit without its types."""
-    with monkeypatch.context() as before:
-        before.setattr(publish, "WRITERS", publish.WRITERS[:1])
-        before.setattr(generate, "WRITERS", generate.WRITERS[:1])
-        ci(document, "--branch", "b")
+    table("desk", Document(("go",), kept=True))
+    code, out = ci(document, "--branch", "b")
+    assert code == 0 and "- Go: " in out and "- TypeScript: " not in out           # only what it is written in
+    table("desk", EVERY)
     old = run(registry, "git", "rev-parse", "desk/b")
     assert ci(document, "--branch", "b", "--check-only")[0] == 1                   # not published for everyone yet
     code, out = ci(document, "--branch", "b")
     new = run(registry, "git", "rev-parse", "desk/b")
     assert code == 0 and f"{new}.tar.gz" in out and "TeamId" in run(registry, "git", "show", f"{new}:ts/desk.d.ts")
     run(registry, "git", "merge-base", "--is-ancestor", old, new)                  # and the old pin stays
+
+
+@pytest.mark.parametrize("merged", [False, True])
+def test_a_branch_from_before_a_language_was_dropped(registry, ci, document, table, merged):
+    """It changed a file that main has removed since, which git leaves to someone to settle."""
+    ci(document)
+    ci(document, service="scout")
+    document["info"]["description"] = "Changed"
+    ci(document, "--branch", "b")
+    pinned = run(registry, "git", "rev-parse", "desk/b")
+    table("desk", Document(("go",), kept=True))
+    ci(document, service="scout")                                                  # main's next publish removes it
+    if not merged:
+        document["info"]["description"] = "Changed again"
+    assert ci(document, *([] if merged else ["--branch", "b"]))[0] == 0
+    ref = "main" if merged else "desk/b"
+    assert held(registry, ref) == document and "TeamID" in run(registry, "git", "show", f"{ref}:go/desk/desk.go")
+    files = run(registry, "git", "ls-tree", "-r", "--name-only", ref).split()
+    assert "ts/desk.d.ts" not in files and "ts/scout.d.ts" in files
+    run(registry, "git", "merge-base", "--is-ancestor", pinned, ref)
 
 
 def test_a_branch_that_moved_on_is_not_deleted(registry, ci, document, monkeypatch, tmp_path):

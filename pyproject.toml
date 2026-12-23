@@ -21,9 +21,9 @@ typestry = ["py.typed"]
 testpaths = ["tests"]
 pythonpath = [".", "python"]
 
-# Against the installed package, as a reader has it: `pip install .` first.
+# tests/test_shapes.py runs it on reader.py, in a folder of its own.
 [tool.pyright]
-include = ["tests/reader.py"]
+include = ["reader.py"]
 pythonVersion = "3.12"
 typeCheckingMode = "basic"
 reportUnnecessaryTypeIgnoreComment = "error"

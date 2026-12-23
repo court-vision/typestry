@@ -24,7 +24,8 @@ from typing import Any, Optional
 
 from gen.changes import breaks
 from gen.contract import read
-from gen.generate import WRITERS, generate
+from gen.documents import about
+from gen.generate import WRITERS, generate, paths
 
 ARCHIVE = "https://github.com/court-vision/typestry/archive/{sha}.tar.gz"   # needs neither git nor GitHub's API
 TRIES = 5   # pushes to main: another service may have published in between
@@ -49,6 +50,7 @@ class Publish:
     def __init__(self, service: str, document: dict[str, Any], root: Path):
         self.service, self.document, self.root = service, document, root
         self.schema = f"schemas/{service}.json"
+        self.about = about(service)
         self.contract = read(service, document)     # refuses what can't be written, before anything moves
 
     def on(self, ref: str) -> Optional[dict[str, Any]]:
@@ -62,13 +64,13 @@ class Publish:
         return [r for r in refs if r not in ("HEAD", "main") and self.on(f"origin/{r}") == self.document]
 
     def whole(self, ref: str) -> bool:
-        """Whether a ref has the types in every language: a commit from before one was added lacks that file."""
-        return all(git("cat-file", "-e", f"{ref}:{writer.path(self.contract)}", ok=True) is not None for writer in WRITERS)
+        """Whether a ref has the types in each of its languages: a commit from before one was added lacks that file."""
+        return all(git("cat-file", "-e", f"{ref}:{path}", ok=True) is not None for path in paths(self.contract))
 
     def refused(self) -> bool:
         """Whether an older build couldn't take the change from what the registry's main holds now."""
         main = self.on("origin/main")
-        found = breaks(read(self.service, main), self.contract) if main is not None else []
+        found = breaks(read(self.service, main), self.contract, self.about) if main is not None else []
         if found:
             say(f"This changes the {self.service} contract in a way an older build can't take:\n\n"
                 + "\n".join(f"- {line}" for line in found))
@@ -79,10 +81,18 @@ class Publish:
         (self.root / self.schema).parent.mkdir(exist_ok=True)
         (self.root / self.schema).write_text(json.dumps(self.document, indent=2, ensure_ascii=False) + "\n")
         generate(self.root)
-        git("add", "-A", "schemas", *(writer.path(self.contract).split("/")[0] for writer in WRITERS))
+        folders = [writer.path(self.contract).split("/")[0] for writer in WRITERS.values()]
+        git("add", "-A", "schemas", *(f for f in folders if (self.root / f).exists() or git("ls-files", f)))
         merging = git("rev-parse", "-q", "--verify", "MERGE_HEAD", ok=True)
         if merging or git("diff", "--cached", "--quiet", ok=True) is None:
             git("commit", "-q", "-m", message)
+
+    def merge(self, ref: str, *how: str) -> None:
+        """Merge a ref, where the two differ as it has it. A file it changed and the other side removed (the types in a
+        language the document isn't written in any more) stops git; `write` settles those, as it does every other."""
+        if git("merge", "-q", *how, "-X", "theirs", ref, ok=True) is None \
+                and git("rev-parse", "-q", "--verify", "MERGE_HEAD", ok=True) is None:
+            raise SystemExit(f"git can't merge {ref}")
 
     def pull_request(self, branch: str, *, push: bool) -> int:
         if self.on("origin/main") == self.document:
@@ -102,17 +112,18 @@ class Publish:
         there = git("rev-parse", "-q", "--verify", f"origin/{target}", ok=True)
         git("checkout", "-q", "-B", target, f"origin/{target}" if there else "origin/main")
         if there:   # keep what is pinned, and take what main has gained since
-            git("merge", "-q", "--no-edit", "-X", "theirs", "origin/main")
+            self.merge("origin/main", "--no-edit")
         self.write(f"{self.service}: the contract on {branch}")
         git("push", "-q", "origin", f"HEAD:refs/heads/{target}")
         return self.pinned(target, git("rev-parse", "HEAD"))
 
     def pinned(self, branch: str, sha: str) -> int:
         """Say which commit to pin: the very one read or pushed here, since a branch may move on."""
+        how = {"go": f"Go: `go get {(git('show', f'{sha}:go/go.mod') or '').split()[1]}@{sha} && go mod tidy`",
+               "typescript": f"TypeScript: `bun add -d {ARCHIVE.format(sha=sha)}`",
+               "python": f"Python: `typestry @ {ARCHIVE.format(sha=sha)}` in its requirements"}
         say(f"The {self.service} contract changed. The registry has it on `{branch}`; a reader pins\n\n    {sha}\n\n"
-            f"- Go: `go get {(git('show', f'{sha}:go/go.mod') or '').split()[1]}@{sha} && go mod tidy`\n"
-            f"- TypeScript: `bun add -d {ARCHIVE.format(sha=sha)}`\n"
-            f"- Python: `typestry @ {ARCHIVE.format(sha=sha)}` in its requirements")
+            + "\n".join(f"- {how[language]}" for language in self.about.languages))
         return 0
 
     def main(self, *, push: bool) -> int:
@@ -130,7 +141,7 @@ class Publish:
             git("checkout", "-q", "-B", "main", "origin/main")
             held = [b for b in self.holders() if b.startswith(f"{self.service}/")]
             if held:
-                git("merge", "-q", "--no-ff", "--no-commit", "-X", "theirs", f"origin/{held[0]}")
+                self.merge(f"origin/{held[0]}", "--no-ff", "--no-commit")
             self.write(f"{self.service}: the contract on main")
             if git("push", "-q", "origin", "HEAD:refs/heads/main", ok=True) is not None:
                 for branch in held[:1]:   # its commits are on main now, unless it gained one since: then it stays

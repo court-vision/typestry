@@ -1,13 +1,14 @@
 """
-What a Python type checker makes of the generated types, imported as a reader does, from the installed package:
-`pyright`, which fails on a mistake here, and on a line marked as one that isn't. Never run; what the types do
-at run time is in test_shapes.py. (types.py is a name Python has taken.)
+What a Python type checker makes of the generated types, written as a reader would: `pyright`, which fails on a
+mistake here, and on a line marked as one that isn't. test_shapes.py puts the shapes' module beside it and runs
+the checker; this is never run. (types.py is a name Python has taken.)
 """
 
 from typing import assert_type
 
-from typestry import Route, backend, data_platform
-from typestry.data_platform import LiveSheet, LiveSheetLine
+import shapes
+
+from typestry import Route
 
 
 def call[Takes, Answers](route: Route[Takes, Answers], body: Takes) -> Answers:
@@ -16,31 +17,37 @@ def call[Takes, Answers](route: Route[Takes, Answers], body: Takes) -> Answers:
     return route.read(b"")
 
 
-def lines(sheet: LiveSheet) -> list[LiveSheetLine]:
-    return sheet["lines"]
+def players(board: shapes.BoardAnswer) -> list[shapes.Player]:
+    return board["players"]
 
 
-wemby: backend.SchedulePickup = {
-    "user_id": 1, "team_id": 24, "add_player_id": 5104157, "add_name": "Victor Wembanyama",
-    "scoring_period_id": 64, "nba_date": "2026-12-23", "not_before_at": "2026-12-23T17:00:00Z",
+ask: shapes.Ask = {
+    "named": [("Victor Wembanyama", 1641705)], "presses": [{"do": "place", "player_id": 5104157, "slot": 11}],
+    "slot_counts": [(11, 1)], "teams": ["SAS"], "timeline": None, "today": "2026-12-23", "weights": {"pts": 1},
 }
 
 # A route takes its own message and gives its own answer.
-answer = call(backend.WRITE_PICKUP, wemby)
-assert_type(answer, backend.PickupStepResp)
-live = call(data_platform.TRIGGER_LIVE_STATS, None)
-assert_type(live, data_platform.LiveStatsResponse)
+answer = call(shapes.BOARD, ask)
+assert_type(answer, shapes.BoardAnswer)
+assert_type(call(shapes.LAST, None), shapes.BoardAnswer)
 
-call(backend.WRITE_PICKUP, None)  # pyright: ignore[reportArgumentType]  # no message
-call(backend.WRITE_PICKUP, {"team_id": 24})  # pyright: ignore[reportArgumentType]  # most of it is missing
-call(backend.WRITE_PICKUP, {**wemby, "team_id": "24"})  # pyright: ignore[reportArgumentType]  # text for a number
-call(data_platform.TRIGGER_LIVE_STATS, wemby)  # pyright: ignore[reportArgumentType]  # it takes none
+call(shapes.BOARD, None)  # pyright: ignore[reportArgumentType]  # no message
+call(shapes.BOARD, {"today": "2026-12-23"})  # pyright: ignore[reportArgumentType]  # most of it is missing
+call(shapes.BOARD, {**ask, "teams": "SAS"})  # pyright: ignore[reportArgumentType]  # text for a list
+call(shapes.LAST, ask)  # pyright: ignore[reportArgumentType]  # it takes none
 
 # A field that isn't there, a word that isn't one, and what may be null and wasn't looked at.
-live["dta"]  # pyright: ignore[reportGeneralTypeIssues]
-stored: backend.PickupOutcome = "stored"
-lost: backend.PickupOutcome = "lost"  # pyright: ignore[reportAssignmentType]
+answer["plyers"]  # pyright: ignore[reportGeneralTypeIssues]
+final: shapes.Status = "final"
+over: shapes.Status = "over"  # pyright: ignore[reportAssignmentType]
 
 
-def written(sheet: LiveSheet) -> int:
-    return len(sheet["written_at"])  # pyright: ignore[reportArgumentType]
+def ahead(board: shapes.BoardAnswer) -> bool:
+    return board["rank"] < 3  # pyright: ignore[reportOptionalOperand]
+
+
+def slot(press: shapes.Press) -> int | None:
+    """The word in the field they all have says which message it is."""
+    if press["do"] == "place":
+        return press.get("slot")
+    return press["slot"]  # pyright: ignore[reportGeneralTypeIssues]
