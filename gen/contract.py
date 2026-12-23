@@ -1,21 +1,25 @@
 """
 Reads a service's contract, the OpenAPI 3.1 document its CI publishes to schemas/, into the few things
-every language needs: types, routes and commands. Each writer (golang.py) and the change check
-(changes.py) work from what this returns, so only this file knows OpenAPI.
+every language needs: types, routes and commands. Each writer (golang.py and its neighbours) and the
+change check (changes.py) work from what this returns, so only this file knows OpenAPI.
 
-    components/schemas   ids, sets of words and messages, each under its own name
+It reads what pydantic writes for Python (FastAPI's document) and what schemars writes for Rust. Where the
+two say the same thing in different words, the types that come out are the same.
+
+    components/schemas   ids, sets of words, messages and choices between messages, each under its own name
     paths                routes the service serves, named by operationId
     webhooks             commands the service sends, named {object}/{handler}
 
-Only what a route's or command's body or answer holds is read; the rest of the document (FastAPI's
-validation errors, say) is nobody's contract. Anything the writers couldn't write faithfully is a
-ContractError that names the place, never a guess.
+Only what a route or command takes and answers is read; the rest of the document (FastAPI's validation
+errors, say) is nobody's contract. Anything that couldn't be written faithfully is a ContractError that
+names the place, never a guess: here when no language could, in `sayable` when only TypeScript can.
 """
 
 from __future__ import annotations
 
+import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Iterator, Optional, Union
 
 METHODS = ("get", "put", "post", "delete", "patch")
@@ -25,10 +29,19 @@ FORMATS = {"date": "date", "date-time": "time"}   # a string in one of these for
 # What a value has to satisfy beyond its type. No language here checks them; the change check does, so
 # that one end doesn't start refusing what the other has already sent.
 LIMITS = ("minimum", "exclusiveMinimum", "maximum", "exclusiveMaximum", "multipleOf", "minLength", "maxLength",
-          "pattern", "format", "minItems", "maxItems", "uniqueItems", "minProperties", "maxProperties")
+          "pattern", "format", "minItems", "maxItems", "uniqueItems", "minProperties", "maxProperties",
+          "propertyNames")
 
-# What a field left out reads as in every language here, so the only defaults a contract may have.
+# The whole numbers schemars allows as a map's keys, which JSON writes as text.
+WHOLE = (r"^-?\d+$", r"^\d+$")
+
+# What a field left out reads as in every language here. Any other default has to be told to a reader.
 EMPTY: dict[str, Any] = {"text": "", "int": 0, "number": 0, "bool": False}
+
+# How a service marks a new word, or a new case of a choice, that its readers have before it sends it (changes.py).
+FIRST = "x-readers-first"
+
+UNSAID: Any = object()    # the default of a field whose service doesn't say what it reads as, left out
 
 
 class ContractError(ValueError):
@@ -37,12 +50,22 @@ class ContractError(ValueError):
 
 @dataclass(frozen=True)
 class Shape:
-    """What a value looks like. `row` is an object passed on unread, in its service's own words."""
+    """What a value looks like. `row` is an object and `any` is anything (null too), passed on unread, in its
+    service's own words. `words` is one of a few values, or always the one, and `union` one of several shapes, where
+    neither has a name of its own. `stream` is an answer that isn't JSON but server-sent events."""
 
-    kind: str                          # text, int, number, bool, date, time, row, list, named
-    name: str = ""                     # named: which type
-    of: Optional["Shape"] = None       # list: of what
+    kind: str          # text, int, number, bool, date, time, row, any, words, list, map, tuple, union, stream, named
+    name: str = ""                     # named: which type. union: the field that tells its messages apart, if one does
+    of: Optional["Shape"] = None       # list, map: of what
+    parts: tuple["Shape", ...] = ()    # tuple: of what, in order. union: which shapes
+    words: tuple[Any, ...] = ()        # words: which. union: the word in that field, for each of its messages
+    whole: bool = False                # map: its keys are whole numbers, which JSON writes as text
+    nullable: bool = False             # an item of a list, map or tuple may be null, or a body. A field says so itself
     limits: dict[str, Any] = field(default_factory=dict, compare=False)     # the LIMITS it has
+
+    def inside(self) -> tuple["Shape", ...]:
+        """The shapes it is made of, one level down."""
+        return self.parts or ((self.of,) if self.of else ())
 
 
 @dataclass(frozen=True)
@@ -53,6 +76,21 @@ class Field:
     required: bool                     # always there
     nullable: bool                     # may be null
     deprecated: bool
+    default: Any = None                # what it reads as when left out: null, a value, or UNSAID
+
+    @property
+    def left_out(self) -> str:
+        """What a reader is told of a field left out, when that isn't null or its type's empty value."""
+        if self.required or self.default is None or self.default is UNSAID or self.reads_empty:
+            return ""
+        return f"Left out, it reads as {json.dumps(self.default, ensure_ascii=False)}."
+
+    @property
+    def reads_empty(self) -> bool:
+        """Whether, left out, it reads as what every language here has for its type with nothing in it."""
+        empty = EMPTY.get(self.shape.kind)
+        return (not self.required and not self.nullable and empty is not None and self.default == empty
+                and isinstance(self.default, bool) == isinstance(empty, bool))      # to Python, False is 0
 
 
 @dataclass(frozen=True)
@@ -71,6 +109,7 @@ class Words:
     name: str
     says: str
     words: dict[str, str]
+    first: frozenset[str] = frozenset()    # the ones marked FIRST
 
 
 @dataclass(frozen=True)
@@ -78,9 +117,21 @@ class Message:
     name: str
     says: str
     fields: dict[str, Field]
+    closed: bool = False               # its service refuses a field it doesn't know
 
 
-Type = Union[Scalar, Words, Message]
+@dataclass(frozen=True)
+class Choice:
+    """One of several messages, told apart by the word in the field they all have."""
+
+    name: str
+    says: str
+    tag: str                           # that field
+    cases: dict[str, str]              # its word -> the message's name
+    first: frozenset[str] = frozenset()    # the words of the cases marked FIRST
+
+
+Type = Union[Scalar, Words, Message, Choice]
 
 
 @dataclass(frozen=True)
@@ -91,6 +142,7 @@ class Route:
     method: str
     path: str
     params: tuple[str, ...]            # the ones in the path, in order
+    query: dict[str, Field]            # the ones after the ?
     takes: Optional[Shape]
     answers: Optional[Shape]
     says: str
@@ -115,11 +167,58 @@ class Contract:
     title: str
     says: str
     types: dict[str, Type] = field(default_factory=dict)    # in the order they are first used
+    called: dict[str, str] = field(default_factory=dict)    # the document's name for one -> its name here
     routes: list[Route] = field(default_factory=list)
     commands: list[Command] = field(default_factory=list)
 
     def all(self, kind: type) -> Iterator[Any]:
         return (t for t in self.types.values() if isinstance(t, kind))
+
+
+class Names:
+    """Two names in a contract may come out as one in a language (team_id and TeamId): say so, don't write it."""
+
+    def __init__(self, language: str, taken: Optional[dict[str, str]] = None) -> None:
+        self.language, self.taken = language, dict(taken or {})
+
+    def __call__(self, name: str, what: str) -> str:
+        if self.taken.setdefault(name, what) != what:
+            raise ContractError(f"{self.language}: {what} and {self.taken[name]} would both be {name}")
+        return name
+
+
+def sayable(contract: Contract, language: str) -> None:
+    """Refuse what only TypeScript can say as it is. Go has no type for a value of several kinds and can't tell a field
+    left out from null; in Go and Python both, a set of words is worth a name, and a route is its path and a body."""
+    def refuse(where: str, why: str) -> None:
+        raise ContractError(f"{language}: {where} {why}")
+
+    def look(where: str, shape: Optional[Shape]) -> None:
+        for part in shape.inside() if shape else ():
+            look(where, part)
+        if shape and shape.kind == "union":
+            refuse(where, f"is one of {len(shape.parts)} shapes; a message has one; a choice gets a name of its own")
+        if shape and shape.kind == "words" and (len(shape.words) > 1 or not isinstance(shape.words[0], str)):
+            refuse(where, f"is one of {len(shape.words)} values; a set of words gets a name of its own")
+        if shape and shape.kind == "stream":
+            refuse(where, "with a stream of events; a contract is of messages")
+
+    for call in (*contract.routes, *contract.commands):
+        where = f"{call.method} {call.path}" if isinstance(call, Route) else f"command {call.object}/{call.handler}"
+        if isinstance(call, Route) and call.query:
+            refuse(where, f"takes {', '.join(call.query)} outside its path and body; put it in the body")
+        for end, shape in (("takes", call.takes), ("answers", call.answers)):
+            look(f"{where} {end}", shape)
+            if shape and shape.nullable:
+                refuse(f"{where} {end}", "what may be null or left out; say it is required, or put it in a message")
+    for message in contract.all(Message):
+        for f in message.fields.values():
+            if not re.fullmatch(r"[a-z][A-Za-z0-9_]*", f.name):
+                refuse(f"{message.name}.{f.name}", "is not a lower_case or camelCase name")
+            look(f"{message.name}.{f.name}", f.shape)
+            if f.nullable and not f.required and f.default is not None:
+                # Leaving it out and sending null would be two things.
+                refuse(f"{message.name}.{f.name}", f"defaults to {f.default!r}, which a reader takes for null")
 
 
 def read(service: str, document: dict[str, Any]) -> Contract:
@@ -158,9 +257,14 @@ class _Reader:
                 raise ContractError(f"{where}: another route is called {name} too")
             if odd := [p for p in re.findall(r"\{([^}]*)\}", path) if not re.fullmatch(r"[a-z][a-z0-9_]*", p)]:
                 raise ContractError(f"{where}: {odd[0]!r} in its path is not a lower_case name")
-            if loose := [p["name"] for p in op.get("parameters", ()) if p["in"] != "path"]:
-                raise ContractError(f"{where}: takes {', '.join(loose)} outside its path and body; put it in the body")
-            self.contract.routes.append(Route(name, method.upper(), path, tuple(re.findall(r"\{([^}]+)\}", path)),
+            query: dict[str, Field] = {}
+            for p in op.get("parameters", ()):
+                if p["in"] == "query":
+                    about = {**p.get("schema", {}), **{k: p[k] for k in ("description", "deprecated") if k in p}}
+                    query[p["name"]] = self._field(f"{where} ?{p['name']}", p["name"], about, bool(p.get("required")))
+                elif p["in"] != "path":
+                    raise ContractError(f"{where}: takes {p['name']} in its {p['in']}; put it in the body")
+            self.contract.routes.append(Route(name, method.upper(), path, tuple(re.findall(r"\{([^}]+)\}", path)), query,
                                               *self._ends(where, op), _says(op), bool(op.get("deprecated"))))
 
     @staticmethod
@@ -172,80 +276,223 @@ class _Reader:
         good = [r for status, r in op.get("responses", {}).items() if status.startswith("2")]
         if len(good) > 1:
             raise ContractError(f"{where}: has {len(good)} good answers; one message says which happened")
-        return self._body(f"{where} takes", op.get("requestBody")), self._body(f"{where} answers", *good)
+        asked = op.get("requestBody") or {}
+        takes = self._body(f"{where} takes", asked)
+        if takes and takes.nullable and asked.get("required"):
+            raise ContractError(f"{where} takes: has to be there and may be null; let it be left out")
+        if takes and not asked.get("required"):
+            takes = replace(takes, nullable=True)
+        return takes, self._body(f"{where} answers", *good)
 
     def _body(self, where: str, part: Optional[dict[str, Any]] = None) -> Optional[Shape]:
-        schema = (part or {}).get("content", {}).get("application/json", {}).get("schema")
-        if not schema:
+        content = (part or {}).get("content")
+        if not content:
             return None
-        shape, nullable = self._shape(where, schema)
-        if nullable:
-            raise ContractError(f"{where}: may be null; put it in a message")
-        return shape
+        if "text/event-stream" in content:
+            return Shape("stream")
+        if "application/json" not in content:
+            raise ContractError(f"{where}: {', '.join(content)}, which isn't JSON")
+        return self._item(where, content["application/json"].get("schema", True))
 
-    def _shape(self, where: str, schema: dict[str, Any]) -> tuple[Shape, bool]:
+    def _shape(self, where: str, schema: Any) -> tuple[Shape, bool]:
         """The shape of a schema, and whether it may be null."""
+        if schema is True or isinstance(schema, dict) and not schema.keys() - {"title", "description", "default", "deprecated"}:
+            return Shape("any"), False
+        if not isinstance(schema, dict):
+            raise ContractError(f"{where}: can't write a type for {schema!r}")
         if "$ref" in schema:
-            name = schema["$ref"].removeprefix("#/components/schemas/")
-            if name not in self.schemas:
-                raise ContractError(f"{where}: {schema['$ref']} is not in the document")
-            self._type(name)
-            return Shape("named", name, limits=_limits(schema)), False
-        if "anyOf" in schema:
-            some = [s for s in schema["anyOf"] if s != {"type": "null"}]
-            if len(some) != 1:
-                raise ContractError(f"{where}: is one of {len(some)} shapes; a message has one")
-            return self._shape(where, some[0])[0], len(some) < len(schema["anyOf"])
+            return Shape("named", self._type(self._ref(where, schema)), limits=_limits(schema)), False
+        for union in ("anyOf", "oneOf"):
+            if union in schema:
+                return self._union(where, schema[union], schema.get("discriminator", {}))
+        if "const" in schema or "enum" in schema:
+            values = [schema["const"]] if "const" in schema else schema["enum"]
+            words = tuple(v for v in values if v is not None)
+            if not words or any(isinstance(v, (dict, list)) for v in words):
+                raise ContractError(f"{where}: can't write a type for {_brief(schema)}")
+            return Shape("words", words=words), None in values
         kind = schema.get("type")
+        if isinstance(kind, list):      # ["integer", "null"], as schemars writes it
+            return self._union(where, [{**schema, "type": k} if k != "null" else {"type": k} for k in kind], {})
         if kind == "string" and schema.get("format") in FORMATS:
             return Shape(FORMATS[schema["format"]]), False
-        if kind in SCALARS and "enum" not in schema and "const" not in schema:
+        if kind in SCALARS:
             return Shape(SCALARS[kind], limits=_limits(schema)), False
-        if kind == "array" and "items" in schema:
-            of, nullable = self._shape(f"{where}, an item", schema["items"])
-            if nullable:
-                raise ContractError(f"{where}: an item may be null")
-            return Shape("list", of=of, limits=_limits(schema)), False
-        if kind == "object" and schema.get("additionalProperties", True) is True and "properties" not in schema:
-            return Shape("row", limits=_limits(schema)), False
+        if kind == "array" and "prefixItems" in schema:
+            parts = schema["prefixItems"]
+            most = len(parts) if schema.get("items") is False else schema.get("maxItems")
+            if not parts or not schema.get("minItems") == most == len(parts):
+                raise ContractError(f"{where}: is a list whose first {len(parts)} items differ; a tuple has all of them, "
+                                    "and no more")
+            return Shape("tuple", parts=tuple(self._item(f"{where}, part {i}", s) for i, s in enumerate(parts, 1)),
+                         limits={k: v for k, v in _limits(schema).items() if k not in ("minItems", "maxItems")}), False
+        if kind == "array":
+            return Shape("list", of=self._item(f"{where}, an item", schema.get("items", True)), limits=_limits(schema)), False
+        if kind == "object":
+            return self._object(where, schema), False
         raise ContractError(f"{where}: can't write a type for {_brief(schema)}")
 
-    def _type(self, name: str) -> None:
-        """Read the named schema into the contract's types, with what it holds."""
-        types, schema = self.contract.types, self.schemas[name]
+    def _ref(self, where: str, schema: dict[str, Any]) -> str:
+        """Which of the document's schemas a reference is to."""
+        source = schema["$ref"].removeprefix("#/components/schemas/")
+        if source not in self.schemas:
+            raise ContractError(f"{where}: {schema['$ref']} is not in the document")
+        return source
+
+    def _union(self, where: str, some: list[Any], tells: dict[str, Any]) -> tuple[Shape, bool]:
+        """One shape or null, mostly. Of several, each is a part, by the word that tells it if a field does."""
+        shapes = [s for s in some if s != {"type": "null"}]
+        null = len(shapes) < len(some)
+        cases = tells.get("mapping", {})
+        if not shapes:
+            raise ContractError(f"{where}: is always null")
+        if cases and {s.get("$ref") for s in shapes} == set(cases.values()):
+            parts = tuple(self._item(where, {"$ref": case}) for case in cases.values())
+            return Shape("union", tells["propertyName"], parts=parts, words=tuple(cases)), null
+        read = [self._shape(where, s) for s in shapes]
+        null = null or any(nullable for _, nullable in read)
+        return (read[0][0] if len(read) == 1 else Shape("union", parts=tuple(shape for shape, _ in read))), null
+
+    def _item(self, where: str, schema: Any) -> Shape:
+        shape, nullable = self._shape(where, schema)
+        return replace(shape, nullable=nullable)
+
+    def _object(self, where: str, schema: dict[str, Any]) -> Shape:
+        """An object with no name of its own: a map, or a row."""
+        named, keyed, rest = (schema.get(k) for k in ("properties", "patternProperties", "additionalProperties"))
+        limits = _limits(schema)
+        if "propertyNames" in limits:       # pydantic's way to say which words are a map's keys
+            names = limits["propertyNames"]
+            names = self.schemas[self._ref(where, names)] if "$ref" in names else names
+            if "enum" in names:
+                limits = {**{k: v for k, v in limits.items() if k != "propertyNames"}, "keys": sorted(names["enum"])}
+        if named is None and keyed is None:
+            if rest in (None, True):
+                return Shape("row", limits=limits)
+            if rest is not False:
+                return Shape("map", of=self._item(f"{where}, an item", rest), limits=limits)
+        elif rest is False and named is None and keyed and len(keyed) == 1 and set(keyed) <= set(WHOLE):
+            (pattern, of), = keyed.items()
+            return Shape("map", of=self._item(f"{where}, an item", of), whole=True, limits={**limits, "pattern": pattern})
+        elif rest is False and named and keyed is None and "required" not in schema:
+            # A map whose keys are a set of words: schemars names each, all with the one shape.
+            of, *others = named.values()
+            if all(other == of for other in others):
+                return Shape("map", of=self._item(f"{where}, an item", of), limits={**limits, "keys": sorted(named)})
+        raise ContractError(f"{where}: can't write a type for {_brief(schema)}; a message gets a name of its own")
+
+    def _type(self, source: str) -> str:
+        """Read the named schema into the contract's types, with what it holds, and answer its name there: the
+        document's in CamelCase, as pydantic has marks in some (DraftKeeper-Input, or schemas__player__GameLog)."""
+        types, called, schema = self.contract.types, self.contract.called, self.schemas[source]
+        if source in called:
+            return called[source]
+        name = _camel(source)
+        if not name[:1].isalpha():
+            raise ContractError(f"{source}: is not a type's name")
         if name in types:
-            return
-        if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", name):
-            raise ContractError(f"{name}: is not a CamelCase name")
+            raise ContractError(f"{source}: would be {name}, which is another type's name")
+        called[source] = name
         if "properties" in schema:
-            types[name] = message = Message(name, _says(schema), {})   # in before its fields: one may hold it again
-            for key, part in schema["properties"].items():
-                message.fields[key] = self._field(f"{name}.{key}", key, part, key in schema.get("required", ()))
+            self._message(name, schema)
+        elif (words := _words(schema)) is not None:
+            types[name] = Words(name, _says(schema), words, frozenset(_first(schema)))
         elif "enum" in schema:
-            words = schema["enum"]
-            means = schema.get("x-enum-descriptions", [""] * len(words))
-            if schema.get("type") != "string" or len(means) != len(words):
-                raise ContractError(f"{name}: is not a set of words, or doesn't say what each of them means")
-            types[name] = Words(name, _says(schema), dict(zip(words, means)))
+            raise ContractError(f"{name}: is not a set of words, or doesn't say what each of them means")
+        elif len(some := schema.get("oneOf") or schema.get("anyOf") or ()) > 1 and {"type": "null"} not in some:
+            self._choice(name, schema, some)
         else:
             shape, nullable = self._shape(name, schema)
             if nullable or shape.kind not in SCALARS.values():
-                raise ContractError(f"{name}: is not a plain value, a set of words or a message")
+                raise ContractError(f"{name}: is not a plain value, a set of words, a message or a choice between messages")
             types[name] = Scalar(name, _says(schema), shape)
+        return name
 
-    def _field(self, where: str, name: str, schema: dict[str, Any], required: bool) -> Field:
-        if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
-            raise ContractError(f"{where}: is not a lower_case name")
+    def _message(self, name: str, schema: dict[str, Any]) -> None:
+        if isinstance(schema.get("additionalProperties"), dict) or "patternProperties" in schema:
+            raise ContractError(f"{name}: holds a map beside its own fields; put the map in a field")
+        message = Message(name, _says(schema), {}, closed=schema.get("additionalProperties") is False)
+        self.contract.types[name] = message               # in before its fields: one may hold it again
+        for key, part in schema["properties"].items():
+            message.fields[key] = self._field(f"{name}.{key}", key, part, key in schema.get("required", ()))
+
+    def _choice(self, name: str, schema: dict[str, Any], some: list[dict[str, Any]]) -> None:
+        """A choice between messages. Rust writes each case out, so it is called by the choice and its word (PressPlace);
+        pydantic's are messages with names of their own."""
+        whole = [self._case(name, case) for case in some]
+        tag = schema.get("discriminator", {}).get("propertyName") or next(
+            (key for key in whole[0].get("properties", {}) if all(_word(case, key) for case in whole)), None)
+        if not tag or not all(_word(case, tag) for case in whole):
+            raise ContractError(f"{name}: is one of {len(some)} shapes; they need a field, always there, whose word "
+                                "says which")
+        cases: dict[str, str] = {}
+        first = frozenset(_word(case, tag) for case in whole if case.get(FIRST))
+        self.contract.types[name] = Choice(name, _says(schema), tag, cases, first)
+        for case, read in zip(some, whole):
+            word = _word(read, tag)
+            if word in cases:
+                raise ContractError(f"{name}: two of its cases have {word} as their {tag}")
+            if case.keys() == {"$ref"}:
+                cases[word] = self._type(self._ref(name, case))
+                continue
+            cases[word] = name + _camel(word)
+            if cases[word] in self.schemas or cases[word] in self.contract.types:
+                raise ContractError(f"{name}'s {word} case would be {cases[word]}, which is another type's name")
+            self._message(cases[word], {**read, "properties": {tag: read["properties"][tag], **read["properties"]}})
+
+    def _case(self, name: str, case: dict[str, Any]) -> dict[str, Any]:
+        """A case with everything it holds: one that is a message of its own plus a tag is written as a reference."""
+        if "$ref" not in case:
+            return case
+        base = self.schemas[self._ref(name, case)]
+        return {**base, **case, "properties": {**base.get("properties", {}), **case.get("properties", {})},
+                "required": [*base.get("required", ()), *case.get("required", ())]}
+
+    def _field(self, where: str, name: str, schema: Any, required: bool) -> Field:
         shape, nullable = self._shape(where, schema)
-        # Left out, a field reads as its type's empty value or as null; a default that is neither is lost.
-        default = schema.get("default")
-        if not required and not nullable and not (
-                shape.kind in EMPTY and type(default) is type(EMPTY[shape.kind]) and default == EMPTY[shape.kind]):
-            raise ContractError(f"{where}: may be left out, so it has to be nullable or default to its empty value "
-                                f"(its default is {default!r})")
-        if nullable and default is not None:
-            raise ContractError(f"{where}: defaults to {default!r}, which a reader takes for null")
-        return Field(name, shape, _says(schema), required, nullable, bool(schema.get("deprecated")))
+        about = schema if isinstance(schema, dict) else {}
+        default = about.get("default", None if nullable or shape.kind == "any" else UNSAID)
+        return Field(name, shape, _says(about), required, nullable, bool(about.get("deprecated")), default)
+
+
+def _camel(text: str) -> str:
+    return "".join(w[0].upper() + w[1:] for w in re.findall(r"[A-Za-z0-9]+", text))
+
+
+def _word(message: dict[str, Any], key: str) -> str:
+    """The one word a message's field always is, if it is one."""
+    schema = message.get("properties", {}).get(key)
+    word = schema.get("const") if isinstance(schema, dict) else None
+    return word if isinstance(word, str) and key in message.get("required", ()) else ""
+
+
+def _words(schema: dict[str, Any]) -> Optional[dict[str, str]]:
+    """The words of a set, each with what it means, or None when it isn't one. pydantic lists them in one enum;
+    schemars writes one with a meaning as a const of its own, after an enum of those without."""
+    if "enum" in schema:
+        words, means = schema["enum"], schema.get("x-enum-descriptions")
+        means = [""] * len(words) if means is None else means
+        good = schema.get("type") == "string" and words and len(means) == len(words) and all(isinstance(w, str) for w in words)
+        return dict(zip(words, means)) if good else None
+    if "const" in schema:
+        return {schema["const"]: _says(schema)} if isinstance(schema["const"], str) else None
+    found: dict[str, str] = {}
+    for part in schema.get("oneOf") or schema.get("anyOf") or ():
+        if not isinstance(part, dict) or (words := _words(part)) is None:
+            return None
+        found.update(words)
+    return found or None
+
+
+def _first(schema: dict[str, Any]) -> list[str]:
+    """The words of a set that are marked FIRST: one with a const of its own is marked there, and beside an enum the
+    mark is a list of them, or true for them all."""
+    if "enum" in schema:
+        marked = schema.get(FIRST) or ()
+        return list(schema["enum"] if marked is True else marked)
+    if "const" in schema:
+        return [schema["const"]] if schema.get(FIRST) else []
+    return [word for part in schema.get("oneOf") or schema.get("anyOf") or () for word in _first(part)]
 
 
 def _brief(schema: dict[str, Any]) -> str:

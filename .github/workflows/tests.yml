@@ -31,9 +31,10 @@ jobs:
       - name: Every language is up to date with its schemas
         run: python -m gen --check
 
+      # With Go and pyright there, the tests also run what each makes of the types (tests/reader.py).
       - name: The generator
         run: |
-          pip install -q pytest
+          pip install -q pytest pydantic pyright==1.1.414
           python -m pytest -q
 
       - name: Go
@@ -46,6 +47,14 @@ jobs:
       # tests/types.ts imports the generated modules as a reader does.
       - name: TypeScript
         run: npx -y -p typescript@5.9.3 tsc -p tests
+
+      # The package as a reader has it: installed from an archive, with nothing else of the repo beside it.
+      - name: Python
+        run: |
+          python -m venv "$RUNNER_TEMP/reader"
+          "$RUNNER_TEMP/reader/bin/pip" install -q .
+          cd "$RUNNER_TEMP"
+          reader/bin/python -c "import pkgutil, typestry; [__import__(f'typestry.{m.name}') for m in pkgutil.iter_modules(typestry.__path__)]"
 
       # The two ends of a message deploy at different times (gen/changes.py).
       - name: Changes an older build can't take
