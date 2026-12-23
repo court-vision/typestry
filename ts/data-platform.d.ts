@@ -58,8 +58,10 @@ export interface LiveStatsData {
   sheet?: LiveSheet | null;
   /**
    * The games whose plays are to be read now: those in play, and those just over until their plays
-   * have been read to the end. gofer asks POST /v1/internal/live-plays for them, beside this call's
-   * own beat, so a slow read of the plays holds up no stat line. Null when there are none.
+   * have been read to the end or the night has settled (its box scores stored for good, 15 minutes
+   * after the last final; the night's own run reads what is left). Only named beside a sheet. gofer
+   * asks POST /v1/internal/live-plays for them, beside this call's own beat, so a slow read of the
+   * plays holds up no stat line. Null when there are none.
    */
   plays_due?: NbaGameId[] | null;
 }
@@ -142,7 +144,10 @@ export interface LivePlaysResponse {
 export interface LivePlaysData {
   /** a game whose plays did not change is not here */
   changes: PlaysChange[];
-  /** asked for, and the NBA's file could not be read. The next live-stats answer names them again */
+  /**
+   * asked for, and the NBA's file could not be read, or its plays could not be stored. The next
+   * live-stats answer names them again
+   */
   unread: NbaGameId[];
 }
 

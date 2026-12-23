@@ -81,8 +81,10 @@ type LiveStatsData struct {
 	Sheet *LiveSheet `json:"sheet,omitzero"`
 
 	// The games whose plays are to be read now: those in play, and those just over until their plays have
-	// been read to the end. gofer asks POST /v1/internal/live-plays for them, beside this call's own
-	// beat, so a slow read of the plays holds up no stat line. Null when there are none.
+	// been read to the end or the night has settled (its box scores stored for good, 15 minutes after the
+	// last final; the night's own run reads what is left). Only named beside a sheet. gofer asks POST
+	// /v1/internal/live-plays for them, beside this call's own beat, so a slow read of the plays holds up
+	// no stat line. Null when there are none.
 	PlaysDue []NBAGameID `json:"plays_due,omitzero"`
 }
 
@@ -199,7 +201,8 @@ type LivePlaysData struct {
 	// a game whose plays did not change is not here
 	Changes []PlaysChange `json:"changes"`
 
-	// asked for, and the NBA's file could not be read. The next live-stats answer names them again
+	// asked for, and the NBA's file could not be read, or its plays could not be stored. The next
+	// live-stats answer names them again
 	Unread []NBAGameID `json:"unread"`
 }
 
@@ -290,9 +293,9 @@ func TriggerLiveStatsPath() string {
 
 // ReadLivePlaysPath is where ReadLivePlays is served (POST). Read the plays of these games and answer
 // with what changed since the last read: new plays, corrected ones, and the ones the NBA took back,
-// each game under the revision it leads to. A game whose file could not be read is named in `unread`
-// and costs the others nothing. Safe to call again: a play already kept changes nothing. Takes a
-// LivePlaysRequest, answers a LivePlaysResponse.
+// each game under the revision it leads to. A game whose file could not be read, or whose plays could
+// not be stored, is named in `unread` and costs the others nothing. Safe to call again: a play already
+// kept changes nothing. Takes a LivePlaysRequest, answers a LivePlaysResponse.
 func ReadLivePlaysPath() string {
 	return "/v1/internal/live-plays"
 }

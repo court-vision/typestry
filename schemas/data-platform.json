@@ -33,7 +33,7 @@
     "/v1/internal/live-plays": {
       "post": {
         "summary": "Read Live Plays",
-        "description": "Read the plays of these games and answer with what changed since the last\nread: new plays, corrected ones, and the ones the NBA took back, each game\nunder the revision it leads to. A game whose file could not be read is named\nin `unread` and costs the others nothing. Safe to call again: a play already\nkept changes nothing.",
+        "description": "Read the plays of these games and answer with what changed since the last\nread: new plays, corrected ones, and the ones the NBA took back, each game\nunder the revision it leads to. A game whose file could not be read, or whose\nplays could not be stored, is named in `unread` and costs the others nothing. Safe to call again: a play already\nkept changes nothing.",
         "operationId": "read_live_plays",
         "requestBody": {
           "content": {
@@ -278,7 +278,7 @@
             },
             "type": "array",
             "title": "Unread",
-            "description": "asked for, and the NBA's file could not be read. The next live-stats answer names them again"
+            "description": "asked for, and the NBA's file could not be read, or its plays could not be stored. The next live-stats\nanswer names them again"
           }
         },
         "type": "object",
@@ -677,7 +677,7 @@
               }
             ],
             "title": "Plays Due",
-            "description": "The games whose plays are to be read now: those in play, and those just over until their plays\nhave been read to the end. gofer asks POST /v1/internal/live-plays for them, beside this call's own\nbeat, so a slow read of the plays holds up no stat line. Null when there are none."
+            "description": "The games whose plays are to be read now: those in play, and those just over until their plays\nhave been read to the end or the night has settled (its box scores stored for good, 15 minutes after\nthe last final; the night's own run reads what is left). Only named beside a sheet. gofer asks POST /v1/internal/live-plays for them, beside this call's own\nbeat, so a slow read of the plays holds up no stat line. Null when there are none."
           }
         },
         "type": "object",
