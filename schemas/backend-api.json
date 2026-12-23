@@ -24098,6 +24098,28 @@
         "title": "OpCancel",
         "type": "object"
       },
+      "OpChip": {
+        "description": "Send a move Dime proposed: an AI desk chip that moves players on ESPN (an add / drop, a pickup\nfor a later day, a day's lineup), planned on the chip's own day as the terminal's other writes are.",
+        "properties": {
+          "kind": {
+            "const": "chip",
+            "title": "Kind",
+            "type": "string"
+          },
+          "proposal": {
+            "description": "The chip's proposal_id",
+            "exclusiveMinimum": 0.0,
+            "title": "Proposal",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "proposal"
+        ],
+        "title": "OpChip",
+        "type": "object"
+      },
       "OpOne": {
         "description": "Start one of your players, bench him, drop him or put him on IR.",
         "properties": {
@@ -30561,7 +30583,7 @@
         "type": "object"
       },
       "SampleTerminalPlanReq": {
-        "description": "A write the terminal asks to plan on the sample.",
+        "description": "A write the terminal asks to plan on the sample. The sample has no chips: Dime doesn't answer there.",
         "properties": {
           "day": {
             "anyOf": [
@@ -30574,7 +30596,7 @@
                 "type": "null"
               }
             ],
-            "description": "The day the prompt is in, by index in the week; default today",
+            "description": "The day the prompt is in, by index in the week; default today. A chip is planned on its own day",
             "title": "Day"
           },
           "op": {
@@ -35280,7 +35302,7 @@
                 "type": "null"
               }
             ],
-            "description": "The day the prompt is in, by index in the week; default today",
+            "description": "The day the prompt is in, by index in the week; default today. A chip is planned on its own day",
             "title": "Day"
           },
           "op": {
@@ -35290,6 +35312,7 @@
                 "auto": "#/components/schemas/OpAuto",
                 "bench": "#/components/schemas/OpOne",
                 "cancel": "#/components/schemas/OpCancel",
+                "chip": "#/components/schemas/OpChip",
                 "drop": "#/components/schemas/OpOne",
                 "ir": "#/components/schemas/OpOne",
                 "start": "#/components/schemas/OpOne",
@@ -35312,6 +35335,9 @@
               },
               {
                 "$ref": "#/components/schemas/OpCancel"
+              },
+              {
+                "$ref": "#/components/schemas/OpChip"
               }
             ],
             "title": "Op"

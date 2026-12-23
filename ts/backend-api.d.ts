@@ -5930,9 +5930,9 @@ export interface TerminalVerdict {
 
 /** A write the shell asks to plan. */
 export interface TerminalPlanReq {
-  /** The day the prompt is in, by index in the week; default today */
+  /** The day the prompt is in, by index in the week; default today. A chip is planned on its own day */
   day?: number | null;
-  op: OpAdd | OpAuto | OpOne | OpCancel | OpSwap;
+  op: OpAdd | OpAuto | OpOne | OpCancel | OpChip | OpSwap;
   /** IANA time zone for tip times (America/Chicago); default ET */
   tz?: string | null;
 }
@@ -5965,6 +5965,16 @@ export interface OpCancel {
   kind: "cancel";
   /** The scheduled pickup's id */
   pickup: number;
+}
+
+/**
+ * Send a move Dime proposed: an AI desk chip that moves players on ESPN (an add / drop, a pickup for a
+ * later day, a day's lineup), planned on the chip's own day as the terminal's other writes are.
+ */
+export interface OpChip {
+  kind: "chip";
+  /** The chip's proposal_id */
+  proposal: number;
 }
 
 /** Swap two of your players' slots. */
@@ -7294,9 +7304,9 @@ export interface SampleTerminalMacroReq {
   tz?: string | null;
 }
 
-/** A write the terminal asks to plan on the sample. */
+/** A write the terminal asks to plan on the sample. The sample has no chips: Dime doesn't answer there. */
 export interface SampleTerminalPlanReq {
-  /** The day the prompt is in, by index in the week; default today */
+  /** The day the prompt is in, by index in the week; default today. A chip is planned on its own day */
   day?: number | null;
   op: OpAdd | OpAuto | OpOne | OpCancel | OpSwap;
   /** What was sent in the demo so far, oldest first */
