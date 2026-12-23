@@ -145,7 +145,9 @@ says that the reader hasn't reported. To see it from a clone of a reader: `pytho
 3. The reader's pull request pins that commit.
 4. That branch is merged into `main` here by a pull request of its own, before the service's: the summary
    links it. A merge commit, not a squash, so the pinned commit stays where it was. The service's CI
-   checks this when its own pull request has merged, and fails until it is so.
+   checks this when its own pull request has merged, and fails until it is so. Merge the two right after each
+   other: in between, `main` here is ahead of the service, and the service's other pull requests are refused
+   for lacking what it has. A reader's pull request doesn't wait for it, since a branch's commit can be pinned.
 
 `main` takes nothing but pull requests, from a service's CI either. Nobody pins `backend-api`, so its pull
 requests are only checked, and the backend's `main` puts the newest on the branch `backend-api/main`.
