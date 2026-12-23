@@ -6141,6 +6141,9 @@
           "builds": {
             "$ref": "#/components/schemas/MorningBuilds"
           },
+          "inputs": {
+            "description": "Everything the builds read, when asked for: the engine's own document, to be stored whole\nand handed back to a replay (`replay::saved`)."
+          },
           "read_ms": {
             "type": "number",
             "format": "double",
@@ -15878,6 +15881,11 @@
           "reading": {
             "type": "boolean",
             "description": "Whether to answer with the season as the model reads it.",
+            "default": false
+          },
+          "inputs": {
+            "type": "boolean",
+            "description": "Whether to answer with everything the build read, to be stored beside its rows.",
             "default": false
           }
         },
