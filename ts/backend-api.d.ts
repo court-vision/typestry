@@ -7222,6 +7222,52 @@ export interface SampleLaneReq {
   sent?: (SentCancel | SentLane | SentLineup | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
 }
 
+export interface SampleTerminalMacroReq {
+  /** The day the prompt is in, by index in the week; default today */
+  day?: number | null;
+  /** How many `@fa` names; default 10 */
+  n?: number | null;
+  /** What was sent in the demo so far, oldest first */
+  sent?: (SentCancel | SentLane | SentLineup | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
+  /** IANA time zone for tip times (America/Chicago); default ET */
+  tz?: string | null;
+}
+
+/** A write the terminal asks to plan on the sample. */
+export interface SampleTerminalPlanReq {
+  /** The day the prompt is in, by index in the week; default today */
+  day?: number | null;
+  op: OpAdd | OpOne | OpSwap;
+  /** What was sent in the demo so far, oldest first */
+  sent?: (SentCancel | SentLane | SentLineup | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
+  /** IANA time zone for tip times (America/Chicago); default ET */
+  tz?: string | null;
+}
+
+export interface SampleTerminalPlanResp {
+  data: SampleTerminalPlanData | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface SampleTerminalPlanData {
+  /** What the write does, as the shell prints it (`Plan`), without an id: the sample keeps no plans */
+  plan: { [key: string]: unknown };
+  /** What a `y` adds to `sent`: a lineup, roster or pickup send */
+  sent: { [key: string]: unknown };
+}
+
+export interface SampleTerminalWeekReq {
+  /** Also name the sample's free agents */
+  market?: boolean;
+  /** What was sent in the demo so far, oldest first */
+  sent?: (SentCancel | SentLane | SentLineup | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
+  /** IANA time zone for tip times (America/Chicago); default ET */
+  tz?: string | null;
+}
+
 /** One read of the sample team, with what each command takes. */
 export interface SampleReadReq {
   day?: number | null;
