@@ -1,5 +1,10 @@
 {
  "reader": "gofer",
+ "at": "2026-12-23T05:34:39Z",
+ "searched": [
+  "backend",
+  "data-platform"
+ ],
  "programs": [
   {
    "name": "clock",
@@ -9,11 +14,13 @@
      "pinned": "4e3d8ad96904ee20b0a5cb895c5facc0d23aae84",
      "names": [
       "Engine/poke",
+      "LivePlaysData",
       "LivePlaysRequest",
       "LivePlaysResponse",
       "LiveSheet",
       "LiveSheetGame",
       "LiveSheetLine",
+      "LiveStatsData",
       "LiveStatsResponse",
       "NbaGameId",
       "NbaPlayerId",
@@ -25,7 +32,94 @@
       "Tick",
       "read_live_plays",
       "trigger_live_stats"
-     ]
+     ],
+     "fields": {
+      "LivePlaysData": {
+       "read": [
+        "changes"
+       ]
+      },
+      "LivePlaysRequest": {
+       "sent": [
+        "game_date",
+        "games"
+       ]
+      },
+      "LivePlaysResponse": {
+       "read": [
+        "data"
+       ]
+      },
+      "LiveSheet": {
+       "read": [
+        "game_date",
+        "games",
+        "lines",
+        "written_at"
+       ],
+       "sent": [
+        "game_date",
+        "games",
+        "lines",
+        "written_at"
+       ]
+      },
+      "LiveSheetGame": {
+       "read": [
+        "game_id",
+        "game_status"
+       ],
+       "sent": [
+        "captured_at"
+       ]
+      },
+      "LiveSheetLine": {
+       "read": [
+        "game_id",
+        "player_id"
+       ],
+       "sent": [
+        "last_updated"
+       ]
+      },
+      "LiveStatsData": {
+       "read": [
+        "night",
+        "plays_due",
+        "quiet",
+        "sheet"
+       ]
+      },
+      "LiveStatsResponse": {
+       "read": [
+        "data"
+       ]
+      },
+      "NightState": {
+       "read": [
+        "final",
+        "lines_at",
+        "night"
+       ]
+      },
+      "PlaysChange": {
+       "read": [
+        "game_id",
+        "plays",
+        "rev"
+       ]
+      },
+      "Poke": {
+       "sent": [
+        "why"
+       ]
+      },
+      "Tick": {
+       "sent": [
+        "at"
+       ]
+      }
+     }
     }
    ]
   },
@@ -56,6 +150,7 @@
       "Pickup/schedule",
       "PickupAnswer",
       "PickupOutcome",
+      "PickupTimer",
       "RetentionAnswer",
       "SaveSettings",
       "ScheduleAsk",
@@ -85,7 +180,126 @@
       "start_lane",
       "store_ask",
       "write_pickup"
-     ]
+     ],
+     "fields": {
+      "AskAnswer": {
+       "read": [
+        "due_at"
+       ]
+      },
+      "LaneAnswer": {
+       "read": [
+        "dropped",
+        "due_at",
+        "timed"
+       ]
+      },
+      "Look": {
+       "read": [
+        "why"
+       ]
+      },
+      "LookAtTeam": {
+       "read": [
+        "news",
+        "verdicts"
+       ],
+       "sent": [
+        "news",
+        "verdicts"
+       ]
+      },
+      "PickupAnswer": {
+       "read": [
+        "due_at",
+        "outcome"
+       ]
+      },
+      "PickupTimer": {
+       "read": [
+        "due_at",
+        "pickup_id"
+       ]
+      },
+      "RetentionAnswer": {
+       "read": [
+        "due_at",
+        "redacted"
+       ],
+       "sent": [
+        "due_at"
+       ]
+      },
+      "SaveSettings": {
+       "read": [
+        "good_until",
+        "kind"
+       ]
+      },
+      "ScratchAnswer": {
+       "read": [
+        "applied",
+        "due_at",
+        "emailed",
+        "outcome",
+        "teams"
+       ]
+      },
+      "ScratchedPlayer": {
+       "read": [
+        "changed_at",
+        "verdict"
+       ],
+       "sent": [
+        "changed_at",
+        "game_date",
+        "player_id",
+        "previous_verdict",
+        "reason",
+        "source",
+        "verdict"
+       ]
+      },
+      "SettingsAnswer": {
+       "read": [
+        "outcome",
+        "timed"
+       ],
+       "sent": [
+        "outcome",
+        "timed"
+       ]
+      },
+      "TeamAnswer": {
+       "read": [
+        "did",
+        "due_at"
+       ]
+      },
+      "Timer": {
+       "read": [
+        "due_at",
+        "key",
+        "object"
+       ]
+      },
+      "Timers": {
+       "read": [
+        "timers"
+       ]
+      },
+      "Told": {
+       "sent": [
+        "due_at"
+       ]
+      },
+      "VerdictKey": {
+       "sent": [
+        "game_date",
+        "player_id"
+       ]
+      }
+     }
     },
     {
      "document": "data-platform",
@@ -94,6 +308,7 @@
       "Engine/poke",
       "Heard",
       "LateScratch",
+      "LiveStatsData",
       "LiveStatsResponse",
       "Look",
       "LookAnswer",
@@ -106,7 +321,9 @@
       "Taken",
       "Tick",
       "TimedObject",
+      "Timer",
       "Timers",
+      "VerdictKey",
       "keep_night_prices",
       "look_at_calendar",
       "look_at_morning",
@@ -114,7 +331,117 @@
       "look_at_source",
       "look_at_unread_news",
       "read_timers"
-     ]
+     ],
+     "fields": {
+      "Heard": {
+       "read": [
+        "news",
+        "team_id",
+        "verdicts"
+       ]
+      },
+      "LateScratch": {
+       "read": [
+        "changed_at",
+        "game_date",
+        "player_id",
+        "previous_verdict",
+        "reason",
+        "source",
+        "verdict"
+       ]
+      },
+      "LiveStatsData": {
+       "read": [
+        "night",
+        "quiet"
+       ]
+      },
+      "LiveStatsResponse": {
+       "read": [
+        "data"
+       ]
+      },
+      "Look": {
+       "sent": [
+        "due_at",
+        "mark",
+        "night"
+       ]
+      },
+      "LookAnswer": {
+       "read": [
+        "did",
+        "due_at",
+        "heard",
+        "late_scratches",
+        "mark",
+        "night",
+        "reprice",
+        "timed"
+       ],
+       "sent": [
+        "did",
+        "due_at"
+       ]
+      },
+      "NightMemory": {
+       "read": [
+        "final"
+       ],
+       "sent": [
+        "final"
+       ]
+      },
+      "NightPricesKept": {
+       "read": [
+        "rest_until"
+       ]
+      },
+      "NightState": {
+       "read": [
+        "final",
+        "lines_at",
+        "night"
+       ]
+      },
+      "Poke": {
+       "read": [
+        "why"
+       ],
+       "sent": [
+        "why"
+       ]
+      },
+      "Taken": {
+       "sent": [
+        "due_at"
+       ]
+      },
+      "Tick": {
+       "read": [
+        "at"
+       ]
+      },
+      "Timer": {
+       "read": [
+        "due_at",
+        "key",
+        "object"
+       ]
+      },
+      "Timers": {
+       "read": [
+        "timers"
+       ]
+      },
+      "VerdictKey": {
+       "read": [
+        "game_date",
+        "player_id"
+       ]
+      }
+     }
     }
    ]
   },
@@ -125,15 +452,78 @@
      "document": "data-platform",
      "pinned": "4e3d8ad96904ee20b0a5cb895c5facc0d23aae84",
      "names": [
+      "LivePlaysData",
       "LivePlaysResponse",
       "LiveSheet",
       "LiveSheetGame",
       "LiveSheetLine",
+      "LiveStatsData",
       "LiveStatsResponse",
       "NbaGameId",
       "NbaPlayerId",
       "PlaysChange"
-     ]
+     ],
+     "fields": {
+      "LivePlaysData": {
+       "read": [
+        "changes"
+       ]
+      },
+      "LivePlaysResponse": {
+       "read": [
+        "data"
+       ]
+      },
+      "LiveSheet": {
+       "read": [
+        "game_date",
+        "games",
+        "lines",
+        "written_at"
+       ],
+       "sent": [
+        "game_date",
+        "games",
+        "lines",
+        "written_at"
+       ]
+      },
+      "LiveSheetGame": {
+       "read": [
+        "game_id",
+        "game_status"
+       ],
+       "sent": [
+        "captured_at"
+       ]
+      },
+      "LiveSheetLine": {
+       "read": [
+        "game_id",
+        "player_id"
+       ],
+       "sent": [
+        "last_updated"
+       ]
+      },
+      "LiveStatsData": {
+       "read": [
+        "sheet"
+       ]
+      },
+      "LiveStatsResponse": {
+       "read": [
+        "data"
+       ]
+      },
+      "PlaysChange": {
+       "read": [
+        "game_id",
+        "plays",
+        "rev"
+       ]
+      }
+     }
     }
    ]
   }
