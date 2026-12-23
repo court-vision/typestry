@@ -196,6 +196,9 @@ const (
 
 	// a team's asks, by the team's id
 	TimedObjectAsk TimedObject = "Ask"
+
+	// a job of the calendar, by its name (question-retention)
+	TimedObjectCalendar TimedObject = "Calendar"
 )
 
 // SchedulePickup: A pickup the backend has checked against the board and the pool, to store and to
@@ -483,6 +486,28 @@ type AskStepResp struct {
 	Timestamp *string `json:"timestamp,omitzero"`
 }
 
+// RetentionStepResp: The envelope around the sweep's answer.
+type RetentionStepResp struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data *RetentionAnswer `json:"data,omitzero"`
+
+	ErrorCode *string `json:"error_code,omitzero"`
+
+	Timestamp *string `json:"timestamp,omitzero"`
+}
+
+// RetentionAnswer: What the daily sweep of old question texts did.
+type RetentionAnswer struct {
+	// how many questions lost their text and context
+	Redacted int `json:"redacted"`
+
+	// when the next sweep is
+	DueAt time.Time `json:"due_at"`
+}
+
 // TimersStepResp: The envelope around the timers.
 type TimersStepResp struct {
 	Status APIStatus `json:"status"`
@@ -616,6 +641,12 @@ func CancelAskPath(teamID string) string {
 // check-in that goes on by itself. Answers an AskStepResp.
 func RunAsksPath(teamID string) string {
 	return "/v1/internal/flows/asks/" + teamID + "/run"
+}
+
+// RedactOldQuestionsPath is where RedactOldQuestions is served (POST). Clear the text and context of
+// every question past its 90 days, and say when the next sweep is. Answers a RetentionStepResp.
+func RedactOldQuestionsPath() string {
+	return "/v1/internal/flows/questions/redact"
 }
 
 // ReadTimersPath is where ReadTimers is served (POST). Every timer the rows call for, for the flows

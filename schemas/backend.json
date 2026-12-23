@@ -498,6 +498,33 @@
         }
       }
     },
+    "/v1/internal/flows/questions/redact": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Redact Old Questions",
+        "description": "Clear the text and context of every question past its 90 days, and say when the next sweep is.",
+        "operationId": "redact_old_questions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionStepResp"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/internal/flows/timers": {
       "post": {
         "tags": [
@@ -1475,6 +1502,78 @@
         "title": "PickupTimer",
         "description": "A pickup a lane's step stored, for the flow to time."
       },
+      "RetentionAnswer": {
+        "properties": {
+          "redacted": {
+            "type": "integer",
+            "title": "Redacted",
+            "description": "how many questions lost their text and context"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At",
+            "description": "when the next sweep is"
+          }
+        },
+        "type": "object",
+        "required": [
+          "redacted",
+          "due_at"
+        ],
+        "title": "RetentionAnswer",
+        "description": "What the daily sweep of old question texts did."
+      },
+      "RetentionStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RetentionAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "RetentionStepResp",
+        "description": "The envelope around the sweep's answer."
+      },
       "ScheduleAsk": {
         "properties": {
           "ask_id": {
@@ -1779,13 +1878,15 @@
         "enum": [
           "Pickup",
           "Lane",
-          "Ask"
+          "Ask",
+          "Calendar"
         ],
         "description": "An object of the flows service that holds a timer for rows in the database.",
         "x-enum-descriptions": [
           "one scheduled pickup, by its id",
           "a team's stream lanes, by the team's id",
-          "a team's asks, by the team's id"
+          "a team's asks, by the team's id",
+          "a job of the calendar, by its name (question-retention)"
         ]
       },
       "Timer": {

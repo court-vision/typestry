@@ -135,7 +135,9 @@ export type TimedObject =
   /** a team's stream lanes, by the team's id */
   | "Lane"
   /** a team's asks, by the team's id */
-  | "Ask";
+  | "Ask"
+  /** a job of the calendar, by its name (question-retention) */
+  | "Calendar";
 
 /** A pickup the backend has checked against the board and the pool, to store and to make at its time. */
 export interface SchedulePickup {
@@ -350,6 +352,23 @@ export interface AskStepResp {
   data?: AskAnswer | null;
   error_code?: string | null;
   timestamp?: string | null;
+}
+
+/** The envelope around the sweep's answer. */
+export interface RetentionStepResp {
+  status: ApiStatus;
+  message: string;
+  data?: RetentionAnswer | null;
+  error_code?: string | null;
+  timestamp?: string | null;
+}
+
+/** What the daily sweep of old question texts did. */
+export interface RetentionAnswer {
+  /** how many questions lost their text and context */
+  redacted: number;
+  /** when the next sweep is (RFC 3339) */
+  due_at: string;
 }
 
 /** The envelope around the timers. */
