@@ -24191,6 +24191,31 @@
         "title": "OpOne",
         "type": "object"
       },
+      "OpProtect": {
+        "description": "The roster lock on one of your players: nothing drops him until it is lifted. ESPN has no part in it.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "protect",
+              "unprotect"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "p": {
+            "description": "ESPN player id",
+            "exclusiveMinimum": 0.0,
+            "title": "P",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "p"
+        ],
+        "title": "OpProtect",
+        "type": "object"
+      },
       "OpSwap": {
         "description": "Swap two of your players' slots.",
         "properties": {
@@ -30614,7 +30639,7 @@
           },
           "sent": {
             "additionalProperties": true,
-            "description": "What a `y` adds to `sent`: a lineup, lineups, roster, pickup or cancel_pickup send",
+            "description": "What a `y` adds to `sent`: a lineup, lineups, roster, pickup, cancel_pickup, protect or unprotect send",
             "title": "Sent",
             "type": "object"
           }
@@ -30653,8 +30678,10 @@
                 "drop": "#/components/schemas/OpOne",
                 "ir": "#/components/schemas/OpOne",
                 "move": "#/components/schemas/OpMove",
+                "protect": "#/components/schemas/OpProtect",
                 "start": "#/components/schemas/OpOne",
-                "swap": "#/components/schemas/OpSwap"
+                "swap": "#/components/schemas/OpSwap",
+                "unprotect": "#/components/schemas/OpProtect"
               },
               "propertyName": "kind"
             },
@@ -30667,6 +30694,9 @@
               },
               {
                 "$ref": "#/components/schemas/OpMove"
+              },
+              {
+                "$ref": "#/components/schemas/OpProtect"
               },
               {
                 "$ref": "#/components/schemas/OpAdd"
@@ -35608,8 +35638,10 @@
                 "drop": "#/components/schemas/OpOne",
                 "ir": "#/components/schemas/OpOne",
                 "move": "#/components/schemas/OpMove",
+                "protect": "#/components/schemas/OpProtect",
                 "start": "#/components/schemas/OpOne",
-                "swap": "#/components/schemas/OpSwap"
+                "swap": "#/components/schemas/OpSwap",
+                "unprotect": "#/components/schemas/OpProtect"
               },
               "propertyName": "kind"
             },
@@ -35622,6 +35654,9 @@
               },
               {
                 "$ref": "#/components/schemas/OpMove"
+              },
+              {
+                "$ref": "#/components/schemas/OpProtect"
               },
               {
                 "$ref": "#/components/schemas/OpAdd"

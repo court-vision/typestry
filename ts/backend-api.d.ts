@@ -5986,7 +5986,7 @@ export interface TerminalVerdict {
 export interface TerminalPlanReq {
   /** The day the prompt is in, by index in the week; default today. A chip is planned on its own day */
   day?: number | null;
-  op: OpAdd | OpAuto | OpOne | OpCancel | OpChip | OpMove | OpSwap;
+  op: OpAdd | OpAuto | OpOne | OpCancel | OpChip | OpMove | OpProtect | OpSwap;
   /** IANA time zone for tip times (America/Chicago); default ET */
   tz?: string | null;
 }
@@ -6038,6 +6038,16 @@ export interface OpMove {
   p: number;
   /** The spot, as the roster shows it */
   slot: "PG" | "SG" | "SF" | "PF" | "C" | "G" | "F" | "SG/SF" | "G/F" | "PF/C" | "F/C" | "UT" | "BE" | "IR";
+}
+
+/**
+ * The roster lock on one of your players: nothing drops him until it is lifted. ESPN has no part in
+ * it.
+ */
+export interface OpProtect {
+  kind: "protect" | "unprotect";
+  /** ESPN player id */
+  p: number;
 }
 
 /** Swap two of your players' slots. */
@@ -7393,7 +7403,7 @@ export interface SampleTerminalMacroReq {
 export interface SampleTerminalPlanReq {
   /** The day the prompt is in, by index in the week; default today. A chip is planned on its own day */
   day?: number | null;
-  op: OpAdd | OpAuto | OpOne | OpCancel | OpMove | OpSwap;
+  op: OpAdd | OpAuto | OpOne | OpCancel | OpMove | OpProtect | OpSwap;
   /** What was sent in the demo so far, oldest first */
   sent?: (SentCancel | SentLane | SentLineup | SentLineups | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
   /** IANA time zone for tip times (America/Chicago); default ET */
@@ -7411,7 +7421,10 @@ export interface SampleTerminalPlanResp {
 export interface SampleTerminalPlanData {
   /** What the write does, as the shell prints it (`Plan`), without an id: the sample keeps no plans */
   plan: { [key: string]: unknown };
-  /** What a `y` adds to `sent`: a lineup, lineups, roster, pickup or cancel_pickup send */
+  /**
+   * What a `y` adds to `sent`: a lineup, lineups, roster, pickup, cancel_pickup, protect or unprotect
+   * send
+   */
   sent: { [key: string]: unknown };
 }
 
