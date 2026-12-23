@@ -272,6 +272,8 @@ export interface GamePlay {
   away_score: number;
   /** Time left in the period (ISO 8601 duration) */
   clock: string;
+  /** When it happened, by the league's clock: puts several games' plays in one order (RFC 3339) */
+  happened_at: string | null;
   /** Home score after it */
   home_score: number;
   /**

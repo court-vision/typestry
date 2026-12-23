@@ -15909,6 +15909,19 @@
             "title": "Clock",
             "type": "string"
           },
+          "happened_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it happened, by the league's clock: puts several games' plays in one order",
+            "title": "Happened At"
+          },
           "home_score": {
             "description": "Home score after it",
             "title": "Home Score",
@@ -16028,7 +16041,8 @@
           "points",
           "home_score",
           "away_score",
-          "players"
+          "players",
+          "happened_at"
         ],
         "title": "GamePlay",
         "type": "object"
