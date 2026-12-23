@@ -81,22 +81,33 @@ func look(registry string) (uses, error) {
 			}
 		}
 		for _, file := range syntax {
-			given := map[ast.Expr]bool{} // x.F in x.F = v: filled in, and not read
+			given := map[ast.Expr][]string{} // what is done to x.F, when that isn't only to read it
 			ast.Inspect(file, func(node ast.Node) bool {
 				switch n := node.(type) {
 				case *ast.AssignStmt:
 					for _, left := range n.Lhs {
-						given[left] = n.Tok == token.ASSIGN
+						given[ast.Unparen(left)] = []string{"sent"}
+						if n.Tok != token.ASSIGN { // x.F += v
+							given[ast.Unparen(left)] = []string{"read", "sent"}
+						}
+					}
+				case *ast.IncDecStmt:
+					given[ast.Unparen(n.X)] = []string{"read", "sent"}
+				case *ast.UnaryExpr:
+					if n.Op == token.AND { // and whoever has &x.F may do either
+						given[ast.Unparen(n.X)] = []string{"read", "sent"}
 					}
 				case *ast.SelectorExpr:
 					if s := info.Selections[n]; s != nil && s.Kind() == types.FieldVal {
-						how, of := "read", s.Recv()
-						if given[n] {
-							how = "sent"
+						of, hows := s.Recv(), given[n]
+						if hows == nil {
+							hows = []string{"read"}
 						}
 						for _, i := range s.Index() { // through what is embedded, to the field itself
 							of = plain(of)
-							note(how, of, i)
+							for _, how := range hows {
+								note(how, of, i)
+							}
 							of = of.Underlying().(*types.Struct).Field(i).Type()
 						}
 					}
@@ -121,7 +132,7 @@ func look(registry string) (uses, error) {
 // plain is what a pointer points at, or the type itself.
 func plain(t types.Type) types.Type {
 	if to, ok := t.Underlying().(*types.Pointer); ok {
-		return to.Elem()
+		return types.Unalias(to.Elem())
 	}
 	return types.Unalias(t)
 }

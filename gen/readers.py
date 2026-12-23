@@ -98,7 +98,7 @@ def still_used(now: Contract, new: Contract, document: Document, git: Git) -> Op
         report = json.loads(git("show", f"origin/uses/{reader}:uses/{reader}.json", ok=True) or "{}")
         asked = [(program["name"], reads) for program in report.get("programs", ()) for reads in program["reads"]
                  if reads["document"] == now.service]
-        if not report or any("fields" not in reads for _, reads in asked):
+        if now.service not in report.get("searched", ()):
             found.lines.append(f"{reader} hasn't said which fields it uses, so it may use any of these: {found.taken}. Run its checks "
                                "on its main, which say why if they can't tell")
             continue

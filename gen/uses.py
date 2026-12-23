@@ -2,7 +2,8 @@
 Which messages a reader uses, and which of their fields, from its own code. The reader's CI runs it through
 uses/action.yml, from a fresh clone of the registry:
 
-    python -m gen uses <reader> <its checkout> [--check-only]
+    python -m gen uses <reader> <its checkout> [--check-only | --to <file>]
+    python -m gen uses <reader> --put <file>
 
 It looks for the names of the package that the reader pins (Go's `backend.SchedulePickup`, Python's
 `features.LEAGUE_VALUES`, TypeScript's imports), or of the file that it writes for itself (`python -m gen types`), and
@@ -12,14 +13,17 @@ it asks nobody for anything, so it needs no pull request.
 
 A name may be all that code says of a message, and says nothing of its fields. Those are found by the reader's own type
 checker, in a minute or so (fields/). When that can't run, because something isn't installed, the report has the names
-alone and says so: a reader's CI isn't there to test this.
+alone: a reader's CI isn't there to test this. So a report says which documents it "searched" for, and of any other that
+it may use whatever there is.
 
 The registry is public and its readers aren't: what is written down is a contract's own names, the commit pinned and
 when the code was committed, and never a file's name or a line of code. Tests don't count. A Go repo has a program per
 folder of its own, so what each may read is told apart, by the packages it is built from; any other repo is one program,
 by the reader's name.
 
---check-only, for a pull request or a run with no key, only says what it found, and looks for no fields.
+--check-only, for a pull request or a run with no key, only says what it found, and looks for no fields. --to writes the
+report to a file, and --put puts that in the registry: the type checker is the reader's own, so whoever runs both does the
+first where the registry's key isn't.
 """
 
 from __future__ import annotations
@@ -277,7 +281,7 @@ def uses(reader: str, root: Path, *, inside: bool = True) -> dict:
     languages = {language for d in DOCUMENTS.values() if (language := d.readers.get(reader))}
     if not languages:
         raise ContractError(f"{reader} reads nothing here, by gen/documents.py. Add it to the readers of what it does")
-    sha, reads = pin(root), {}
+    sha, reads, searched = pin(root), {}, []
     for language in sorted(languages):
         pinned = Pinned(sha, language)
         programs, looked = READ[language](root, reader, pinned), inside
@@ -287,6 +291,8 @@ def uses(reader: str, root: Path, *, inside: bool = True) -> dict:
         except (Exception, SystemExit) as error:      # whatever it is, a reader's own checks aren't the place to fail for it
             say(f"Which fields {reader} uses couldn't be found, so nothing may be taken out of what it reads until they are. {error}")
             looked = False
+        if looked:
+            searched += [service for service, d in DOCUMENTS.items() if d.readers.get(reader) == language]
         for program in programs:
             for service in program.names.keys() | program.fields.keys():
                 messages = {message: {how: sorted(some) for how, some in sorted(hows.items()) if some}
@@ -297,7 +303,7 @@ def uses(reader: str, root: Path, *, inside: bool = True) -> dict:
                         **({"fields": messages} if looked else {})}
     if missing := sorted({s for found in reads.values() for s in found if reader not in about(s).readers}):
         raise ContractError(f"{reader} reads {' and '.join(missing)}, and gen/documents.py doesn't say so")
-    return {"reader": reader, "at": committed(root),
+    return {"reader": reader, "at": committed(root), "searched": sorted(searched),
             "programs": [{"name": name, "reads": [found[s] for s in sorted(found)]} for name, found in sorted(reads.items())]}
 
 
@@ -336,9 +342,17 @@ def main(argv: list[str]) -> int:
     args = argparse.ArgumentParser(prog="python -m gen uses", description=__doc__,
                                    formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("reader")
-    args.add_argument("source", type=Path)
-    args.add_argument("--check-only", action="store_true")
+    args.add_argument("source", type=Path, nargs="?")
+    what = args.add_mutually_exclusive_group()
+    what.add_argument("--check-only", action="store_true")
+    what.add_argument("--to", type=Path)
+    what.add_argument("--put", type=Path)
     got = args.parse_args(argv)
+    if bool(got.source) == bool(got.put):
+        args.error("it is either a checkout to look through, or a report to put")
+    if got.put:
+        say(f"The registry {put({**json.loads(got.put.read_text(encoding='utf-8')), 'reader': got.reader})}, on `uses/{got.reader}`.")
+        return 0
     found = uses(got.reader, got.source.resolve(), inside=not got.check_only)
     for program in found["programs"]:
         for reads in program["reads"]:
@@ -348,7 +362,8 @@ def main(argv: list[str]) -> int:
     read_here = {reads["document"] for program in found["programs"] for reads in program["reads"]}
     if unused := [name for name, about in DOCUMENTS.items() if got.reader in about.readers and name not in read_here]:
         say(f"It uses nothing of {' or '.join(unused)}, which gen/documents.py has it read.")
-    if got.check_only:
-        return 0
-    say(f"The registry {put(found)}, on `uses/{got.reader}`.")
+    if got.to:
+        got.to.write_text(json.dumps(found), encoding="utf-8")
+    elif not got.check_only:
+        say(f"The registry {put(found)}, on `uses/{got.reader}`.")
     return 0

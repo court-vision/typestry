@@ -101,7 +101,7 @@ def test_a_reader_the_table_does_not_have(pinned, repo, table):
         uses.uses("c", root, inside=False)
 
 
-def test_what_reaches_the_registry(registry, pinned, repo, capsys):     # noqa: F811
+def test_what_reaches_the_registry(registry, pinned, repo, tmp_path, capsys):     # noqa: F811
     archive = f"typestry @ https://github.com/court-vision/typestry/archive/{pinned}.tar.gz\n"
     root = repo(**{"requirements.txt": archive, "secret_plans.py": "from typestry import desk\nmine = desk.TeamId\n"})
     before = branches(registry)
@@ -111,7 +111,7 @@ def test_what_reaches_the_registry(registry, pinned, repo, capsys):     # noqa: 
     assert uses.main(["c", str(root)]) == 0 and "has it now" in capsys.readouterr().out
     assert run(registry, "git", "ls-tree", "-r", "--name-only", "uses/c") == "uses/c.json"       # and nothing else
     text = run(registry, "git", "show", "uses/c:uses/c.json")
-    assert json.loads(text) == {"reader": "c", "at": None, "programs": [
+    assert json.loads(text) == {"reader": "c", "at": None, "searched": ["de-sk", "desk", "scout"], "programs": [
         {"name": "c", "reads": [{"document": "desk", "pinned": pinned, "names": ["TeamId"], "fields": {}}]}]}
     assert "secret" not in text and "mine" not in text
 
@@ -119,7 +119,9 @@ def test_what_reaches_the_registry(registry, pinned, repo, capsys):     # noqa: 
     subprocess.run(("git", "fetch", "-q"), check=True)
     assert uses.main(["c", str(root)]) == 0 and "had it already" in capsys.readouterr().out
     repo(**{"b.py": "from typestry.desk import CANCEL_PICKUP\n"})
-    assert uses.main(["c", str(root)]) == 0
+    file = tmp_path / "found.json"
+    assert uses.main(["c", str(root), "--to", str(file)]) == 0 and run(registry, "git", "rev-parse", "uses/c") == first
+    assert uses.main(["c", "--put", str(file)]) == 0 and "has it now" in capsys.readouterr().out
     assert run(registry, "git", "rev-parse", "uses/c~1") == first
     assert run(registry, "git", "worktree", "list").count("\n") == 0
 
@@ -151,4 +153,4 @@ def test_a_search_that_fails_is_said_and_no_more(registry, pinned, repo, capsys,
     assert uses.main(["c", str(root)]) == 0
     assert "Which fields c uses couldn't be found" in (out := capsys.readouterr().out) and "no pyright here" in out
     found = json.loads(run(registry, "git", "show", "uses/c:uses/c.json"))
-    assert found["programs"][0]["reads"] == [{"document": "desk", "pinned": pinned, "names": ["TeamId"]}]
+    assert found["searched"] == [] and found["programs"][0]["reads"] == [{"document": "desk", "pinned": pinned, "names": ["TeamId"]}]

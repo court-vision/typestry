@@ -105,9 +105,23 @@ function names(index) {
   return parts(checker.getTypeAtLocation(index)).filter((t) => t.isStringLiteral()).map((t) => t.value);
 }
 
-/** Whether a field is only given a value: `row.name = x`, and not `row.count += 1`. */
-const given = (node) =>
-  ts.isBinaryExpression(node.parent) && node.parent.left === node && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken;
+/** What is done to a field: `row.name = x` only gives it a value, and `row.count += 1` reads it too. */
+function done(node) {
+  const { left, operatorToken, operator } = node.parent;
+  const { EqualsToken, FirstAssignment, LastAssignment, PlusPlusToken, MinusMinusToken } = ts.SyntaxKind;
+  if (left === node && operatorToken?.kind === EqualsToken) return ["sent"];
+  const both = left === node ? operatorToken?.kind >= FirstAssignment && operatorToken.kind <= LastAssignment : [PlusPlusToken, MinusMinusToken].includes(operator);
+  return both ? ["read", "sent"] : ["read"];
+}
+
+/** Where a file has something from: by an import, by a re-export, or by an `import("...")` or a `require` in its midst. */
+function source(node) {
+  if (ts.isImportDeclaration(node)) return node.importClause && node.moduleSpecifier;       // without one, nothing is had from there
+  if (ts.isExportDeclaration(node)) return node.moduleSpecifier;
+  if (ts.isExternalModuleReference(node)) return node.expression;
+  if (ts.isImportTypeNode(node)) return node.argument.literal;
+  return ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword ? node.arguments[0] : undefined;
+}
 
 /** The texts an expression may come to, with \0 for each part that isn't known here. */
 function texts(node, depth = 0) {
@@ -133,7 +147,7 @@ function at(address, path) {
   const [is, has] = [address, path].map((one) => one.split("/"));
   if (is.length !== has.length) return 0;
   const fit = has.map((part, i) => (part.startsWith("{") ? (is[i] ? 2 : 0)
-    : is[i] === part ? 2 : is[i].includes("\0") && is[i].split("\0").every((known) => part.includes(known)) ? 1 : 0));
+    : is[i] === part ? 3 : is[i].includes("\0") && is[i].split("\0").every((known) => part.includes(known)) ? 1 : 0));
   return fit.includes(0) ? 0 : fit.reduce((a, b) => a + b);
 }
 
@@ -183,14 +197,18 @@ function addresses(given, call) {
 }
 
 function visit(node) {
+  const other = source(node);
+  if (other && ts.isStringLiteralLike(other) && !checker.getSymbolAtLocation(other)) {
+    throw new Error(`${other.text} isn't installed, and what comes from it would be lost sight of`);
+  }
   if ((ts.isCallExpression(node) || ts.isNewExpression(node)) && node.arguments) addresses(node.arguments, node);
   if (ts.isReturnStatement(node) && node.expression) addresses([node.expression]);
   if (ts.isArrowFunction(node) && !ts.isBlock(node.body)) addresses([node.body]);
   if (ts.isPropertyAccessExpression(node)) {
-    note(given(node) ? "sent" : "read", checker.getSymbolAtLocation(node.name));
+    for (const how of done(node)) note(how, checker.getSymbolAtLocation(node.name));
   } else if (ts.isElementAccessExpression(node)) {
     for (const name of names(node.argumentExpression)) {
-      for (const p of property(checker.getTypeAtLocation(node.expression), name)) note(given(node) ? "sent" : "read", p);
+      for (const p of property(checker.getTypeAtLocation(node.expression), name)) for (const how of done(node)) note(how, p);
     }
   } else if (ts.isIndexedAccessTypeNode(node) && ts.isLiteralTypeNode(node.indexType)) {
     for (const p of property(checker.getTypeAtLocation(node.objectType), node.indexType.literal.text)) note("read", p);
@@ -224,20 +242,17 @@ function look(path) {
   looked.add(path);
   const config = ts.getParsedCommandLineOfConfigFile(path, {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: fail });
   for (const other of config.projectReferences ?? []) look(ts.resolveProjectReferencePath(other));
-  program = ts.createProgram(config.fileNames, config.options);
+  program = ts.createProgram([...config.fileNames, ...generated.keys()].filter(ts.sys.fileExists), config.options);     // whether or not anything imports them
   checker = program.getTypeChecker();
   for (const known of [fields, written, carrying, seen]) known.clear();       // by the types of one checker
   for (const [name, one] of generated) {
     const index = program.getSourceFile(name)?.statements.find((s) => ts.isInterfaceDeclaration(s) && s.name.text === "routes");
     one.routes = index?.members.map((member) => member.name.text) ?? [];
   }
-  for (const source of program.getSourceFiles()) {
-    if (program.isSourceFileFromExternalLibrary(source) || source.isDeclarationFile || generated.has(ts.sys.realpath(source.fileName))) continue;
-    if (/(^|\/)(__tests__|tests)\/|\.(test|spec)\.tsx?$/.test(relative(root, source.fileName))) continue;
-    for (const { moduleSpecifier: from, importClause } of source.statements.filter(ts.isImportDeclaration)) {
-      if (importClause && !checker.getSymbolAtLocation(from)) throw new Error(`${from.text} isn't installed, and what comes from it would be lost sight of`);
-    }
-    visit(source);
+  for (const file of program.getSourceFiles()) {
+    if (program.isSourceFileFromExternalLibrary(file) || file.isDeclarationFile || generated.has(ts.sys.realpath(file.fileName))) continue;
+    if (/(^|\/)(__tests__|tests)\/|\.(test|spec)\.tsx?$/.test(relative(root, file.fileName))) continue;
+    visit(file);
   }
 }
 look(resolve(root, "tsconfig.json"));

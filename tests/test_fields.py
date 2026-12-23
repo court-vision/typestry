@@ -3,6 +3,7 @@ Which fields a reader's code reads and fills in, for each language: a small repo
 to them the ones that only look like it.
 """
 
+import ast
 import json
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ from gen import golang, python, typescript
 from gen.contract import Message, read
 from gen.fields import Module, go
 from gen.fields import python as in_python
+from gen.fields.python import written
 from gen.fields import typescript as in_typescript
 
 REPO = Path(__file__).resolve().parent.parent
@@ -71,8 +73,11 @@ class Mine(TypedDict):
     unread: str          # a word of its own
 
 
-class Told(TypedDict):
+class Asked(TypedDict):
     why: str
+
+
+class Told(Asked): ...
 
 
 def reads(week: weeks.Week, mine: Mine, score: Optional[weeks.Score]) -> object:
@@ -91,6 +96,12 @@ class Column:
 
     def of(self, ask: weeks.Ask) -> object:
         return ask.get(self.key)
+
+
+def writes(day: weeks.Day, score: weeks.Score, field: Literal["unread"]) -> None:
+    day["games"] += 1
+    score.setdefault("you", 0)
+    score[field] = ""
 ''',
         "app/sends.py": '''
 from typestry import weeks
@@ -116,8 +127,21 @@ class Label:
     })
     found = in_python(root, sorted(root.rglob("*.py")), {"weeks": Module(python.write(contract), {m.name: set(m.fields) for m in contract.all(Message)})})
     assert plain(found["weeks"]) == {
-        "Week": {"read": ["days", "ends", "label", "note"]}, "Day": {"read": ["date", "games"]}, "Score": {"read": ["them", "you"]},
-        "Ask": {"read": ["why"], "sent": ["days", "team", "why"]}}
+        "Week": {"read": ["days", "ends", "label", "note"]}, "Day": {"read": ["date", "games"], "sent": ["games"]},
+        "Score": {"read": ["them", "you"], "sent": ["unread", "you"]}, "Ask": {"read": ["why"], "sent": ["days", "team", "why"]}}
+
+
+def test_a_class_and_what_it_builds_on():
+    assert written([ast.parse("""
+class Far(BaseModel):
+    a: int
+
+class Near(Far, Generic[T]):
+    b: int
+
+class Theirs(library.Thing):
+    c: int
+""")]) == {"Far": {"a"}, "Near": {"a", "b"}, "Theirs": None}
 
 
 def test_python_with_something_not_installed(repo):
@@ -161,6 +185,15 @@ func Sends() weeks.Ask {
 	ask.Days = []weeks.Day{{"2026-12-23", 3, ""}}
 	return ask
 }
+
+type ours = weeks.Score
+
+func Changes(day *weeks.Day, score *ours, scan func(any)) {
+	day.Games++
+	score.You += 1
+	score.Them = 2
+	scan(&score.Unread)
+}
 ''',
         "internal/b/b_test.go": '''package b
 
@@ -172,7 +205,9 @@ func TestSends(t *testing.T) { _ = Sends().Why }
     found = go(root, "example.com/registry/go")
     assert plain(found["app/internal/a"]["weeks"]) == {
         "Week": {"read": ["days", "score"]}, "Day": {"read": ["date", "games"]}, "Score": {"read": ["them", "you"]}}
-    assert plain(found["app/internal/b"]["weeks"]) == {"Ask": {"sent": ["days", "team"]}, "Day": {"sent": ["date", "games", "unread"]}}
+    assert plain(found["app/internal/b"]["weeks"]) == {
+        "Ask": {"sent": ["days", "team"]}, "Day": {"read": ["games"], "sent": ["date", "games", "unread"]},
+        "Score": {"read": ["unread", "you"], "sent": ["them", "unread", "you"]}}
 
 
 @pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
@@ -183,7 +218,7 @@ def test_typescript(repo, projects):
         "package.json": "{}", **{name: json.dumps(said) for name, said in projects.items()},
         "src/api.ts": typescript.drop_in(read("weeks", WEEK)),
         "src/lib.ts": '''
-import type { components, Week, Day, Ask } from "./api";
+import type { components, Week, Day, Ask, Score } from "./api";
 
 type S = components["schemas"];
 interface Mine { unread: string }
@@ -214,6 +249,11 @@ declare function send(url: string, body: unknown): Promise<void>;
 export const listed = () => ask<Day>(`${HOST}/seats`);
 export const make = (body: Ask) => ask(`${HOST}/teams`, { ...making, body });
 export const noted = (body: Ask) => send(`${HOST}/notes`, body);      // which doesn't say how, so either
+export function changes(day: Day, score: Score) {
+  day.games++;
+  score.you += 1;
+  score["them"] = 2;
+}
 export const elsewhere = () => ask(`https://example.com/days/of/our/lives`);
 ''',
         "src/lib.test.ts": 'import type { Week } from "./api";\nexport const f = (w: Week) => w.unread;\n',
@@ -221,6 +261,26 @@ export const elsewhere = () => ask(`https://example.com/days/of/our/lives`);
     (root / "node_modules").symlink_to(REPO / "node_modules")
     found = in_typescript(root, [root / "src" / "api.ts"])[root / "src" / "api.ts"]
     assert plain(found["fields"]) == {
-        "Week": {"read": ["days", "ends", "label", "note", "score"]}, "Day": {"read": ["date", "games"]}, "Score": {"read": ["them", "you"]},
-        "Ask": {"sent": ["days", "team", "why"]}}
+        "Week": {"read": ["days", "ends", "label", "note", "score"]}, "Day": {"read": ["date", "games"], "sent": ["games"]},
+        "Score": {"read": ["them", "you"], "sent": ["them", "you"]}, "Ask": {"sent": ["days", "team", "why"]}}
     assert found["calls"] == ["GET /notes", "GET /seats", "GET /weeks/{week_id}", "POST /notes", "POST /teams", "PUT /weeks/{week_id}"]
+
+
+@pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
+def test_a_route_that_is_called_where_nothing_imports_the_types(repo):
+    root = repo({
+        "package.json": "{}", "tsconfig.json": json.dumps({**APP, "include": ["src/app.ts"]}),
+        "src/api.ts": typescript.drop_in(read("weeks", WEEK)), "src/app.ts": 'export const now = () => fetch("/weeks/now");\n'})
+    (root / "node_modules").symlink_to(REPO / "node_modules")
+    assert in_typescript(root, [root / "src" / "api.ts"])[root / "src" / "api.ts"]["calls"] == ["GET /weeks/now"]
+
+
+@pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
+@pytest.mark.parametrize("line", [
+    'import type { Week } from "nowhere";', 'export type { Week } from "nowhere";', 'export * from "nowhere";',
+    'export const week = () => import("nowhere");', 'export type Week = import("nowhere").Week;'])
+def test_typescript_with_something_not_installed(repo, line):
+    root = repo({"package.json": "{}", "tsconfig.json": json.dumps(APP), "src/app.ts": line})
+    (root / "node_modules").symlink_to(REPO / "node_modules")
+    with pytest.raises(RuntimeError, match="nowhere isn't installed"):
+        in_typescript(root, [])

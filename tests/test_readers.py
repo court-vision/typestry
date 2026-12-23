@@ -29,7 +29,7 @@ def report(registry, tmp_path, monkeypatch):     # noqa: F811
         reads = {"document": document, "pinned": pinned and run(there, "git", "rev-parse", f"origin/{pinned}"), "names": list(names)}
         with monkeypatch.context() as during:
             during.chdir(there)
-            return uses.put({"reader": reader, "at": at, "programs": [
+            return uses.put({"reader": reader, "at": at, "searched": [] if fields is None else ["desk", "scout"], "programs": [
                 {"name": program or reader, "reads": [reads if fields is None else {**reads, "fields": fields}]}]})
     return one
 
@@ -82,6 +82,9 @@ def test_a_reader_that_has_not_said(table, publishes, ci, report, live):     # n
     code, out = ci(less, "--branch", "y")
     assert code == 1 and said in out
     report("c", None, ["cancel_pickup"])                          # its CI found the names alone
+    code, out = ci(less, "--branch", "y")
+    assert code == 1 and said in out
+    report("c", None, at="2026-12-23T09:45:00Z", document="scout")      # it found the names of another alone, so not that this has none
     code, out = ci(less, "--branch", "y")
     assert code == 1 and said in out
     report("c", {}, at="2026-12-23T10:00:00Z", document="scout")  # it reads another, and nothing of this

@@ -20,12 +20,13 @@ import sys
 import tempfile
 from collections import defaultdict
 from pathlib import Path
-from typing import Iterator, NamedTuple, Optional
+from typing import Iterable, Iterator, NamedTuple, Optional
 
 PYRIGHT = "pyright==1.1.414"
 OURS = "Typestry__"          # how a message's name starts in the copy, where the repo may have one of its own by that name
 PACKAGE = Path(__file__).resolve().parents[2] / "python" / "typestry" / "__init__.py"
-METHODS = {"get", "pop", "setdefault"}
+METHODS = {"get": ("read",), "pop": ("read",), "setdefault": ("read", "sent")}
+EMPTY = {"TypedDict", "BaseModel", "NamedTuple", "Protocol", "Generic", "ABC", "Enum", "object"}       # to build on, with no field
 
 
 class Module(NamedTuple):
@@ -37,8 +38,8 @@ class Module(NamedTuple):
 
 class Place(NamedTuple):
     """An expression whose type is asked for, and why: a field that is "read" of it or "sent" in it, by name. Some
-    questions are half of one, by where that is: what a variable reads "at", and that "key"; what is spread "in" a dict,
-    and what is "spread" there."""
+    questions are half of one, by where that is: what a variable names, "read_at" or "sent_at", and that "key"; what is
+    spread "in" a dict, and what is "spread" there."""
 
     of: ast.expr
     why: str
@@ -59,24 +60,42 @@ def fields(root: Path, sources: list[Path], modules: dict[str, Module]) -> dict:
         for name, module in modules.items():
             _write(copy / "typestry" / f"{name}.py", marked(name, module))
         answers = ask(copy, tool)
-    own = {node.name: {n.target.id for n in node.body if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)}
-           for path in sources for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))) if isinstance(node, ast.ClassDef)}
+    own = written(ast.parse(path.read_text(encoding="utf-8")) for path in sources)
     for (why, names), types in answers.items():
         for module, message in _messages(types):
             has = modules[module].messages[message]
             if why in ("read", "sent"):
                 found[module][message][why] |= has & set(names.split())
-            elif why == "at":       # any of its fields, when the key may be any text
-                found[module][message]["read"] |= has & set(re.findall(r"'(\w+)'", " ".join(answers.get(("key", names), ())))) or has
+            elif why in ("read_at", "sent_at"):       # any of its fields, when the key may be any text
+                found[module][message][why[:4]] |= has & set(re.findall(r"'(\w+)'", " ".join(answers.get(("key", names), ())))) or has
             elif why == "into":     # f(**week): the fields that it has, or any when it isn't a class of the repo's own
-                found[module][message]["read"] |= has & own.get(names, has)
+                found[module][message]["read"] |= has if (into := own.get(names)) is None else has & into
             elif why == "in":
                 for other, spread in _messages(answers.get(("spread", names), set())):
                     found[other][spread]["read"] |= has & modules[other].messages[spread]
                     found[module][message]["sent"] |= has & modules[other].messages[spread]
                 for name in _names(answers.get(("spread", names), set())) & own.keys():
-                    found[module][message]["sent"] |= has & own[name]
+                    found[module][message]["sent"] |= has if own[name] is None else has & own[name]
     return found
+
+
+def written(trees: Iterable[ast.Module]) -> dict[str, Optional[set[str]]]:
+    """The fields of each class that the repo writes, with those it has from the classes it builds on. None if one of them
+    isn't the repo's, so that it may have any."""
+    fields, on = defaultdict(set), defaultdict(set)
+    for node in (n for tree in trees for n in ast.walk(tree) if isinstance(n, ast.ClassDef)):
+        fields[node.name] |= {n.target.id for n in node.body if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)}
+        on[node.name] |= {ast.unparse(base).split("[")[0].split(".")[-1] for base in node.bases} - EMPTY
+
+    def line(name: str, met: set[str]) -> set[str]:
+        """The class, and each that it builds on."""
+        met.add(name)
+        for base in on.get(name, set()) - met:
+            line(base, met)
+        return met
+
+    lines = {name: line(name, set()) for name in fields}
+    return {name: set().union(*(fields[one] for one in all_of)) if all_of <= fields.keys() else None for name, all_of in lines.items()}
 
 
 def _folder(path: Path) -> Path:
@@ -134,13 +153,16 @@ def places(tree: ast.Module, known: set[str]) -> Iterator[Place]:
     types = {id(part) for n in nodes for one in (getattr(n, "annotation", None), getattr(n, "returns", None), *getattr(n, "bases", ()))
              if one for part in ast.walk(one)}
 
-    def at(of: ast.expr, key: ast.expr, why: str = "read") -> Iterator[Place]:
+    done = {ast.Load: ("read",), ast.Store: ("sent",), ast.Del: ("read",)}
+    both = {id(n.target): ("read", "sent") for n in nodes if isinstance(n, ast.AugAssign)}      # week["score"] += 1
+
+    def at(of: ast.expr, key: ast.expr, whys: Iterable[str] = ("read",)) -> Iterator[Place]:
         """What is asked of `of[key]`, and of each other way to say it."""
         if _text(key) in known:
-            yield Place(of, why, _text(key))
+            yield from (Place(of, why, _text(key)) for why in whys)
         elif _worked_out(key, held):
             where = f"{key.lineno}:{key.col_offset}"
-            yield Place(of, "at", where)
+            yield from (Place(of, f"{why}_at", where) for why in whys)
             yield Place(key, "key", where)
 
     for node in nodes:
@@ -150,9 +172,9 @@ def places(tree: ast.Module, known: set[str]) -> Iterator[Place]:
                     yield Place(one.value, "into", ast.unparse(node.func).split(".")[-1])
         if isinstance(node, ast.Subscript):
             if id(node) not in types and ast.unparse(node.value).split(".")[-1] != "Literal":
-                yield from at(node.value, node.slice, "read" if isinstance(node.ctx, ast.Load) else "sent")
+                yield from at(node.value, node.slice, both.get(id(node), done[type(node.ctx)]))
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in METHODS and node.args:
-            yield from at(node.func.value, node.args[0])
+            yield from at(node.func.value, node.args[0], METHODS[node.func.attr])
         elif isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], (ast.In, ast.NotIn)):
             yield from at(node.comparators[0], node.left)
         elif isinstance(node, ast.Dict):
