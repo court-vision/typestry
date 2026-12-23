@@ -62,7 +62,9 @@ def test_a_pull_request_and_its_merge(registry, ci, document):
     code, out = ci(document, "--branch", "claude/lanes")
     sha = run(registry, "git", "rev-parse", "desk/claude/lanes")
     assert code == 0 and f"go get example.com/registry/go@{sha}" in out
+    assert f"typestry @ https://github.com/court-vision/typestry/archive/{sha}.tar.gz" in out
     assert held(registry, sha) == document and "type TeamID int" in run(registry, "git", "show", f"{sha}:go/desk/desk.go")
+    assert "type TeamId = int" in run(registry, "git", "show", f"{sha}:python/typestry/desk.py")
     assert ci(document, "--branch", "claude/lanes")[0] == 0                       # run again, nothing moves
     assert run(registry, "git", "rev-parse", "desk/claude/lanes") == sha
 
@@ -129,7 +131,7 @@ def test_the_commit_to_pin_is_the_one_this_run_pushed(registry, ci, document, mo
 
     monkeypatch.setattr(publish, "git", git)
     code, out = ci(document, "--branch", "b")
-    assert code == 0 and out.count(pushed[0]) == 3      # on its own, and in each language's line
+    assert code == 0 and out.count(pushed[0]) == 4      # on its own, and in each language's line
 
 
 def test_a_change_that_breaks_is_refused_and_not_pushed(registry, ci, document):

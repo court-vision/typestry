@@ -1,6 +1,7 @@
 """
 From an OpenAPI document to each language: what each thing becomes, and that anything the registry can't
-write faithfully is named instead of guessed. What TypeScript makes of the types is in types.ts.
+write faithfully is named instead of guessed. What TypeScript makes of the types is in types.ts, what a
+Python type checker makes of them in reader.py, and every shape a Rust service sends in test_shapes.py.
 """
 
 import json
@@ -131,15 +132,13 @@ def schema(document, name):
     (lambda d: d["paths"].update({"/x/{a b}": {"get": {"operationId": "x", "responses": {}}}}), "'a b' in its path"),
     (lambda d: d["paths"].update({"/other": d["paths"]["/pickups/{pickup_id}/cancel"]}), "another route is called"),
     (lambda d: schema(d, "CancelPickup")["properties"].update(team_id=ref("Nope")), "CancelPickup.team_id: #/comp"),
-    (lambda d: schema(d, "CancelPickup")["properties"]["quiet"].update(default=True), "CancelPickup.quiet: may be left"),
-    (lambda d: schema(d, "CancelPickup")["properties"].update(why={"type": "string"}), "CancelPickup.why: may be left"),
     (lambda d: schema(d, "Answer")["properties"].update(why=maybe({"type": "string"}, default="none")), "takes for null"),
     (lambda d: schema(d, "Answer")["properties"].update(why={"anyOf": [{"type": "string"}, {"type": "integer"}]}),
      "is one of 2 shapes"),
     (lambda d: schema(d, "Answer")["properties"].update(why={"type": "object", "properties": {}}), "can't write a type"),
     (lambda d: schema(d, "Outcome").update({"x-enum-descriptions": ["one"]}), "doesn't say what each"),
     (lambda d: schema(d, "CancelPickup")["properties"].update(espn_id=maybe({"type": "string"}),
-                                                              ESPNId=maybe({"type": "string"})), "not a lower_case name"),
+                                                              ESPNId=maybe({"type": "string"})), "not a lower_case or camelCase name"),
     (lambda d: (schema(d, "CancelPickup")["properties"].update(team=maybe(ref("TeamID"))),
                 d["components"]["schemas"].update(TeamID={"type": "string"})), "would both be TeamID"),
 ])

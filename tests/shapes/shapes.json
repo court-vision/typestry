@@ -1,0 +1,645 @@
+{
+  "components": {
+    "schemas": {
+      "Ask": {
+        "description": "What a board is asked for.",
+        "properties": {
+          "base": {
+            "items": {
+              "$ref": "#/components/schemas/Base"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "from_day": {
+            "default": null,
+            "description": "The day it counts from; tomorrow when not given.",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "give": {
+            "default": [],
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "mine": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "move": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Move"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "named": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "format": "int64",
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "order": {
+            "default": "snake",
+            "type": "string"
+          },
+          "periods": {
+            "additionalProperties": false,
+            "default": {},
+            "description": "A matchup's calendar weeks.",
+            "patternProperties": {
+              "^-?\\d+$": {
+                "items": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "periods_raw": {
+            "description": "As ESPN sent it."
+          },
+          "presses": {
+            "items": {
+              "$ref": "#/components/schemas/Press"
+            },
+            "type": "array"
+          },
+          "reseed": {
+            "default": true,
+            "type": "boolean"
+          },
+          "room": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                {
+                  "items": {
+                    "format": "int64",
+                    "type": "integer"
+                  },
+                  "type": "array"
+                }
+              ],
+              "type": "array"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "runs": {
+            "default": 10000,
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "default": 0,
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "shares": {
+            "additionalProperties": {
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "default": {},
+            "type": "object"
+          },
+          "slot_counts": {
+            "description": "Slots and how many of each.",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                {
+                  "format": "int64",
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status",
+            "default": "current"
+          },
+          "teams": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "timeline": true,
+          "today": {
+            "format": "date",
+            "type": "string"
+          },
+          "weights": {
+            "additionalProperties": {
+              "format": "double",
+              "type": "number"
+            },
+            "description": "Points per stat.",
+            "type": "object"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window",
+            "default": {
+              "key": null
+            }
+          }
+        },
+        "required": [
+          "today",
+          "weights",
+          "slot_counts",
+          "named",
+          "teams",
+          "timeline",
+          "presses"
+        ],
+        "type": "object"
+      },
+      "Base": {
+        "properties": {
+          "total": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "total"
+        ],
+        "type": "object"
+      },
+      "BoardAnswer": {
+        "description": "An answer with how long it took.",
+        "properties": {
+          "attempts": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "format": "double",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "format": "double",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            ],
+            "type": "array"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Player"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "best_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Status"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "by_kind": {
+            "additionalProperties": false,
+            "properties": {
+              "one_for_one": {
+                "format": "double",
+                "type": "number"
+              },
+              "two_for_one": {
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "chances": {
+            "items": {
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": "array"
+          },
+          "moves": {
+            "additionalProperties": false,
+            "patternProperties": {
+              "^\\d+$": {
+                "additionalProperties": false,
+                "patternProperties": {
+                  "^-?\\d+$": {
+                    "items": {
+                      "$ref": "#/components/schemas/Target"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "ms": {
+            "format": "double",
+            "type": "number"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "nights": {
+            "additionalProperties": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": "object"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "now": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "format": "double",
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/Player"
+            },
+            "type": "array"
+          },
+          "rank": {
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "seats": {
+            "additionalProperties": false,
+            "patternProperties": {
+              "^-?\\d+$": {
+                "items": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "waiting": {
+            "description": "Said only when it is so.",
+            "type": "boolean"
+          },
+          "you": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "players",
+          "you",
+          "rank",
+          "chances",
+          "now",
+          "attempts",
+          "seats",
+          "status",
+          "best",
+          "best_status",
+          "moves",
+          "names",
+          "by_kind",
+          "nights",
+          "ms"
+        ],
+        "type": "object"
+      },
+      "Kind": {
+        "description": "Words with nothing said about them.",
+        "enum": [
+          "one_for_one",
+          "two_for_one"
+        ],
+        "type": "string"
+      },
+      "Move": {
+        "description": "A move named by ESPN ids.",
+        "properties": {
+          "add": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "add"
+        ],
+        "type": "object"
+      },
+      "Only": {
+        "description": "One word.",
+        "enum": [
+          "points"
+        ],
+        "type": "string"
+      },
+      "Player": {
+        "description": "A player, camelCase.",
+        "properties": {
+          "at": {
+            "format": "partial-date-time",
+            "type": "string"
+          },
+          "injuryStatus": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "only": {
+            "$ref": "#/components/schemas/Only"
+          },
+          "playerId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "winChance": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "playerId",
+          "injuryStatus",
+          "kind",
+          "only",
+          "at"
+        ],
+        "type": "object"
+      },
+      "Press": {
+        "description": "Something pressed on the desk.",
+        "oneOf": [
+          {
+            "description": "Put a player in a slot.",
+            "properties": {
+              "do": {
+                "const": "place",
+                "type": "string"
+              },
+              "player_id": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "slot": {
+                "default": null,
+                "format": "int64",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "do",
+              "player_id"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "do": {
+                "const": "clear",
+                "type": "string"
+              }
+            },
+            "required": [
+              "do"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/components/schemas/Move",
+            "description": "A move made.",
+            "properties": {
+              "do": {
+                "const": "swap",
+                "type": "string"
+              }
+            },
+            "required": [
+              "do"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Status": {
+        "description": "Where a matchup stands.",
+        "oneOf": [
+          {
+            "enum": [
+              "current",
+              "upcoming"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "final",
+            "description": "Played out.",
+            "type": "string"
+          }
+        ]
+      },
+      "Target": {
+        "oneOf": [
+          {
+            "properties": {
+              "outcome": {
+                "const": "open",
+                "type": "string"
+              },
+              "slot": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "outcome",
+              "slot"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "by": {
+                "format": "int64",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "outcome": {
+                "const": "taken",
+                "type": "string"
+              },
+              "slot": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "outcome",
+              "slot",
+              "by"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Window": {
+        "description": "A window of matchups.",
+        "properties": {
+          "key": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "One of every shape a Rust service sends.",
+    "title": "shapes service",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/board": {
+      "post": {
+        "description": "A board of players.",
+        "operationId": "board",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ask"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardAnswer"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        }
+      }
+    }
+  }
+}

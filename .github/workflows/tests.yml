@@ -33,7 +33,7 @@ jobs:
 
       - name: The generator
         run: |
-          pip install -q pytest
+          pip install -q pytest pydantic
           python -m pytest -q
 
       - name: Go
@@ -46,6 +46,13 @@ jobs:
       # tests/types.ts imports the generated modules as a reader does.
       - name: TypeScript
         run: npx -y -p typescript@5.9.3 tsc -p tests
+
+      # tests/reader.py, against the package installed as a reader has it.
+      - name: Python
+        run: |
+          python -m venv "$RUNNER_TEMP/reader"
+          "$RUNNER_TEMP/reader/bin/pip" install -q . pyright==1.1.414
+          "$RUNNER_TEMP/reader/bin/pyright" --pythonpath "$RUNNER_TEMP/reader/bin/python"
 
       # The two ends of a message deploy at different times (gen/changes.py).
       - name: Changes an older build can't take

@@ -3,8 +3,11 @@ Go: go/<package>/<package>.go, one package per contract.
 
 A named id becomes a type of its own (`type TeamID int`), so one can't be passed for another. A set
 of words is a string type with a constant per word. A field that may be null is a pointer, left out
-when nil if it may be left out (`omitzero`, which keeps an empty list, where `omitempty` drops it). A
-`row` is json.RawMessage: passed on unread, every value as it came.
+when nil if it may be left out (`omitzero`, which keeps an empty list, where `omitempty` drops it). So is a
+field that, left out, reads as something else than Go's zero: nil leaves it out. A `row` is
+json.RawMessage: passed on unread, every value as it came. So is what Go has no type for: anything at
+all, a tuple of different things, and a choice between messages, whose cases are structs of their own for
+whoever reads it.
 """
 
 from __future__ import annotations
@@ -12,13 +15,14 @@ from __future__ import annotations
 import json
 import re
 import textwrap
+from dataclasses import replace
 from typing import Iterable, Union
 
-from gen.contract import Command, Contract, ContractError, Message, Route, Scalar, Shape, Words
+from gen.contract import Choice, Command, Contract, Message, Names, Route, Scalar, Shape, Words
 
 INITIALISMS = {"id": "ID", "nba": "NBA", "espn": "ESPN", "api": "API", "url": "URL", "http": "HTTP", "json": "JSON"}
 KINDS = {"text": "string", "int": "int", "number": "float64", "bool": "bool", "date": "string", "time": "time.Time",
-         "row": "json.RawMessage"}
+         "row": "json.RawMessage", "any": "json.RawMessage", "word": "string"}
 KEYWORDS = ("break case chan const continue default defer else fallthrough for func go goto if import interface map "
             "package range return select struct switch type var").split()
 
@@ -57,29 +61,32 @@ def _stop(text: str) -> str:
     return text if not text or text.endswith((".", "?", "!")) else text + "."
 
 
-def _type(shape: Shape) -> str:
+def _type(shape: Shape, contract: Contract) -> str:
+    """The Go type of a shape; with a pointer when it is an item that may be null."""
+    if shape.nullable:
+        return _pointer(replace(shape, nullable=False), contract)
     if shape.kind == "list":
-        return f"[]{_type(shape.of)}"
+        return f"[]{_type(shape.of, contract)}"
+    if shape.kind == "map":
+        return f"map[{'int' if shape.whole else 'string'}]{_type(shape.of, contract)}"
+    if shape.kind == "tuple":
+        alike = all(part == shape.parts[0] for part in shape.parts)
+        return f"[{len(shape.parts)}]{_type(shape.parts[0], contract)}" if alike else "json.RawMessage"
     return name(shape.name) if shape.kind == "named" else KINDS[shape.kind]
 
 
-class _Names:
-    """Two names in a contract may come out as one in Go (team_id and TeamId): say so, don't write it."""
-
-    def __init__(self) -> None:
-        self.taken: dict[str, str] = {}
-
-    def __call__(self, go: str, what: str) -> str:
-        if self.taken.setdefault(go, what) != what:
-            raise ContractError(f"Go: {what} and {self.taken[go]} would both be {go}")
-        return go
+def _pointer(shape: Shape, contract: Contract) -> str:
+    """The Go type of a shape that has to have a nil. Lists, maps and raw JSON have one already."""
+    go = _type(shape, contract)
+    nil = shape.kind in ("list", "map") or go == "json.RawMessage" or isinstance(contract.types.get(shape.name), Choice)
+    return go if nil else f"*{go}"
 
 
 def write(contract: Contract) -> str:
-    top, body = _Names(), []
+    top, body = Names("Go"), []
     for t in contract.all(Scalar):
         body += [*_comment(f"{name(t.name)} is {_stop(t.says or 'a plain value')}"),
-                 f"type {top(name(t.name), t.name)} {_type(t.shape)}", ""]
+                 f"type {top(name(t.name), t.name)} {_type(t.shape, contract)}", ""]
     for t in contract.all(Words):
         go = top(name(t.name), t.name)
         body += [*_comment(_stop(f"{go}: {t.says}") if t.says else f"{go} is one of these words."),
@@ -87,13 +94,15 @@ def write(contract: Contract) -> str:
         body += _spaced([*_comment(says, "\t"), f'\t{top(go + name(word), f"{t.name} {word}")} {go} = {_string(word)}']
                         for word, says in t.words.items())
         body += [")", ""]
+    for t in contract.all(Choice):
+        body += _choice(top(name(t.name), t.name), t)
     for t in contract.all(Message):
-        body += _message(top(name(t.name), t.name), t)
+        body += _message(top(name(t.name), t.name), t, contract)
     body += _commands(contract, top) + _routes(contract, top)
 
     text = "\n".join(body).rstrip("\n")
     uses = [p for p, mark in (("encoding/json", "json.RawMessage"), ("time", "time.Time"))
-            if re.search(rf"^\t\w+ (\[\]|\*)*{re.escape(mark)}\b", text, re.M)]
+            if re.search(rf"^(\t\w+ (map|\*|\[\w*\])*|type \w+ = ){re.escape(mark)}\b", text, re.M)]
     imports = ["import (", *(f'\t"{p}"' for p in uses), ")", ""] if uses else []
     package = _package(contract)
     about = _comment(f"Package {package} is the contract of the {contract.title}. {_stop(contract.says)}".rstrip())
@@ -106,33 +115,41 @@ def _spaced(blocks: Iterable[list[str]]) -> list[str]:
     return [line for i, block in enumerate(blocks) for line in (["", *block] if i else block)]
 
 
-def _message(go: str, message: Message) -> list[str]:
-    names, blocks = _Names(), []
+def _choice(go: str, choice: Choice) -> list[str]:
+    cases = ", ".join(f"{name(case)} ({_string(word)})" for word, case in choice.cases.items())
+    return [*_comment(_stop(f"{go}: {choice.says}") if choice.says else f"{go} is one of several messages."), "//",
+            *_comment(f"It is passed on unread. Its {choice.tag} says which message it is: {cases}."),
+            f"type {go} = json.RawMessage", ""]
+
+
+def _message(go: str, message: Message, contract: Contract) -> list[str]:
+    names, blocks = Names("Go"), []
     for f in message.fields.values():
-        of = _type(f.shape)
-        if f.nullable and f.shape.kind not in ("list", "row"):   # those are nil already
-            of = f"*{of}"
+        omit = not (f.required or f.reads_empty)
+        of = (_pointer if omit or f.nullable else _type)(f.shape, contract)
         says = f.says + (" (YYYY-MM-DD)" if f.shape.kind == "date" else "")
-        if f.deprecated:
-            says = f"{_stop(says)} Deprecated: it is going away."
-        tag = f.name if f.required or not f.nullable else f"{f.name},omitzero"
+        for more in (f'Always "{f.shape.name}".' if f.shape.kind == "word" else "", f.left_out,
+                     "Deprecated: it is going away." if f.deprecated else ""):
+            says = f"{_stop(says)} {more}" if more else says
+        tag = f"{f.name},omitzero" if omit else f.name
         blocks.append([*_comment(says.strip(), "\t"), f'\t{names(name(f.name), f"{message.name}.{f.name}")} {of} `json:"{tag}"`'])
     return [*_comment(_stop(f"{go}: {message.says}") if message.says else f"{go} is a message."),
             f"type {go} struct {{", *_spaced(blocks), "}", ""]
 
 
-def _ends(op: Union[Route, Command]) -> str:
-    said = [f"{verb} {_article(shape)}" for verb, shape in (("Takes", op.takes), ("answers", op.answers)) if shape]
+def _ends(op: Union[Route, Command], contract: Contract) -> str:
+    said = [f"{verb} {_article(shape, contract)}" for verb, shape in (("Takes", op.takes), ("answers", op.answers)) if shape]
     return _stop(", ".join(said)[:1].upper() + ", ".join(said)[1:])
 
 
-def _article(shape: Shape) -> str:
+def _article(shape: Shape, contract: Contract) -> str:
     if shape.kind == "list":
-        return f"a list of {_type(shape.of)}"
-    return f"{'an' if _type(shape)[0] in 'AEIO' else 'a'} {_type(shape)}"
+        return f"a list of {_type(shape.of, contract)}"
+    go = _type(shape, contract)
+    return f"{'an' if go[0] in 'AEIO' else 'a'} {go}"
 
 
-def _commands(contract: Contract, top: _Names) -> list[str]:
+def _commands(contract: Contract, top: Names) -> list[str]:
     lines: list[str] = []
     for obj in dict.fromkeys(c.object for c in contract.commands):
         commands = [c for c in contract.commands if c.object == obj]
@@ -144,21 +161,22 @@ def _commands(contract: Contract, top: _Names) -> list[str]:
         for c in commands:
             taken.append(top(f"{go}{name(c.handler)}Command", f"command {obj}/{c.handler}"))
             going = " Deprecated: it is going away." if c.deprecated else ""
-            blocks.append([*_comment(f"{_stop(c.says)} {_ends(c)}{going}".strip(), "\t"), f'\t{taken[-1]} = "{c.handler}"'])
+            blocks.append([*_comment(f"{_stop(c.says)} {_ends(c, contract)}{going}".strip(), "\t"),
+                           f'\t{taken[-1]} = "{c.handler}"'])
         lines += [*_spaced(blocks), ")", "",
                   *_comment(f"{go}Commands is every one of them, for the service that serves {obj} to check itself against."),
                   f'var {top(f"{go}Commands", f"commands of {obj}")} = []string{{{", ".join(taken)}}}', ""]
     return lines
 
 
-def _routes(contract: Contract, top: _Names) -> list[str]:
+def _routes(contract: Contract, top: Names) -> list[str]:
     lines: list[str] = []
     for r in contract.routes:
         go = top(f"{name(r.name)}Path", f"route {r.name}")
         pieces = re.split(r"\{([^}]+)\}", r.path)      # text, param, text, ...
         call = " + ".join(_param(p) if i % 2 else _string(p) for i, p in enumerate(pieces) if p)
         params = f"{', '.join(map(_param, r.params))} string" if r.params else ""
-        lines += [*_comment(f"{go} is where {name(r.name)} is served ({r.method}). {_stop(r.says)} {_ends(r)}".strip()),
+        lines += [*_comment(f"{go} is where {name(r.name)} is served ({r.method}). {_stop(r.says)} {_ends(r, contract)}".strip()),
                   *(["//", "// Deprecated: it is going away."] if r.deprecated else []),
                   f"func {go}({params}) string {{", f"\treturn {call}", "}", ""]
     return lines
