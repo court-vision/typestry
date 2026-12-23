@@ -207,7 +207,7 @@ def test_a_choice_between_messages_with_names_of_their_own(document):
     (lambda s: s.update(PressClear=s["Move"]), "Press's clear case would be PressClear, which is another type's name"),
     (lambda s: s["Move"].update(additionalProperties={"type": "integer"}), "Move: holds a map beside its own fields"),
     (lambda s: s["BoardAnswer"]["properties"]["now"].pop("minItems"), "BoardAnswer.now: is a list whose first 2 items differ"),
-    (lambda s: s["BoardAnswer"]["properties"]["ms"].update(type=["integer", "string"]), "BoardAnswer.ms: is one of 2 shapes"),
+    (lambda s: s["BoardAnswer"]["properties"]["ms"].update(type=["integer", "string"]), "BoardAnswer.ms is one of 2 shapes"),
     (lambda s: s["BoardAnswer"]["properties"].update(ms={"type": "object", "properties": {"a": {}}}), "BoardAnswer.ms: can't write"),
     (lambda s: s["BoardAnswer"]["properties"].update(ms=False), "BoardAnswer.ms: can't write a type for False"),
     (lambda s: s.update(Any=s["Move"]) or s["Ask"]["properties"].update(mine=ref("Any"), base=True) or s["Ask"]["required"].append("mine"),

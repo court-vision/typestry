@@ -18,11 +18,11 @@ import textwrap
 from dataclasses import replace
 from typing import Iterable, Union
 
-from gen.contract import Choice, Command, Contract, Message, Names, Route, Scalar, Shape, Words
+from gen.contract import Choice, Command, Contract, Message, Names, Route, Scalar, Shape, Words, sayable
 
 INITIALISMS = {"id": "ID", "nba": "NBA", "espn": "ESPN", "api": "API", "url": "URL", "http": "HTTP", "json": "JSON"}
 KINDS = {"text": "string", "int": "int", "number": "float64", "bool": "bool", "date": "string", "time": "time.Time",
-         "row": "json.RawMessage", "any": "json.RawMessage", "word": "string"}
+         "row": "json.RawMessage", "any": "json.RawMessage", "words": "string"}
 KEYWORDS = ("break case chan const continue default defer else fallthrough for func go goto if import interface map "
             "package range return select struct switch type var").split()
 
@@ -83,6 +83,7 @@ def _pointer(shape: Shape, contract: Contract) -> str:
 
 
 def write(contract: Contract) -> str:
+    sayable(contract, "Go")
     top, body = Names("Go"), []
     for t in contract.all(Scalar):
         body += [*_comment(f"{name(t.name)} is {_stop(t.says or 'a plain value')}"),
@@ -128,7 +129,7 @@ def _message(go: str, message: Message, contract: Contract) -> list[str]:
         omit = not (f.required or f.reads_empty)
         of = (_pointer if omit or f.nullable else _type)(f.shape, contract)
         says = f.says + (" (YYYY-MM-DD)" if f.shape.kind == "date" else "")
-        for more in (f'Always "{f.shape.name}".' if f.shape.kind == "word" else "", f.left_out,
+        for more in (f'Always "{f.shape.words[0]}".' if f.shape.kind == "words" else "", f.left_out,
                      "Deprecated: it is going away." if f.deprecated else ""):
             says = f"{_stop(says)} {more}" if more else says
         tag = f"{f.name},omitzero" if omit else f.name

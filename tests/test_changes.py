@@ -129,6 +129,7 @@ def operation(d):
     lambda d: props(d, "Answer").update(outcome=ref("Outcome", maxLength=4)),
     lambda d: d["components"]["schemas"]["Outcome"].update(enum=["cancelled"], **{"x-enum-descriptions": ["a"]}),
     lambda d: gains_a_word(d, **{"x-readers-first": ["late"]}),
+    lambda d: gains_a_word(d, **{"x-readers-first": True}),
     lambda d: props(d, "CancelPickup").pop("quiet"),
     lambda d: (props(d, "CancelPickup").update(team_id={"type": "number"}), d["components"]["schemas"]["CancelPickup"].update(required=[])),
     lambda d: operation(d).pop("requestBody"),

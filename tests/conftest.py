@@ -17,7 +17,7 @@ def maybe(schema, **more):
 
 
 def body(schema):
-    return {"content": {"application/json": {"schema": schema}}}
+    return {"required": True, "content": {"application/json": {"schema": schema}}}
 
 
 DOCUMENT = {

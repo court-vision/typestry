@@ -3,13 +3,10 @@ The registry's documents: which languages each is written in, and what holds bet
 messages. A line here is written by hand, once per document; what the messages are comes from the service.
 
 **Kept** messages outlive the call: Restate has them in its journal, or a service passes them on to others.
-Either end may then meet what an older or a newer build wrote. **Live** ones are asked and answered at once,
-so only two things happen: a new server reads what an older caller asks, and that caller reads its answer.
-A document is one or the other, whole; messages that need both rules are two documents.
-
-It can't be read off the document or its readers: a message may be written in Go and still be live. To call
-one live that is kept is the mistake that costs something, since the check then lets through what a journal
-can't take, so whoever adds a line says why.
+Either end may then meet what an older or a newer build wrote. **Live** ones are asked and answered at once:
+a new server reads what an older caller asks, that caller reads its answer, and that is all (changes.py). A
+document is one or the other, whole. Nothing in it says which, and to call a kept one live lets through what
+a journal can't take, so each line says why.
 """
 
 from __future__ import annotations

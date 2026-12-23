@@ -2,10 +2,10 @@
 The shape of every message that crosses a Court Vision service, for the Python services that call it. A module
 per service, generated from its contract: its messages as TypedDicts, and a `Route` per call it answers.
 
-    from typestry import data_platform
+    from typestry import features
 
-    answer = data_platform.TRIGGER_LIVE_STATS.read(response.content)
-    answer["data"].get("sheet")     # a type checker knows it is a LiveSheet, or null
+    values = features.LEAGUE_VALUES.read(response.content)
+    values["season_end"]            # a type checker knows it is text, or null
 """
 
 from __future__ import annotations

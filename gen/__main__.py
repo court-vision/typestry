@@ -4,24 +4,44 @@
     python -m gen breaks <folder>     exit 1 and a line for each change since the schemas in <folder>
                                       that an older build can't take (CI, against the pull request's base)
     python -m gen publish ...         put a service's new contract in the registry (publish.py)
+    python -m gen types <document> --service <service> --to <file>
+                                      write one document's TypeScript to a file of the reader's own, with every
+                                      type by its name in the API at the end (typescript.py's drop_in)
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 import sys
 from pathlib import Path
 
-from gen import publish
-from gen.contract import ContractError
+from gen import publish, typescript
+from gen.contract import ContractError, read
+from gen.documents import about
 from gen.generate import generate, since
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def types(argv: list[str]) -> int:
+    args = argparse.ArgumentParser(prog="python -m gen types")
+    args.add_argument("document", type=Path)
+    args.add_argument("--service", required=True, help="which of gen/documents.py's it is")
+    args.add_argument("--to", type=Path, required=True)
+    got = args.parse_args(argv)
+    if "typescript" not in about(got.service).languages:
+        raise ContractError(f"{got.service} has no readers in TypeScript (gen/documents.py)")
+    got.to.write_text(typescript.drop_in(read(got.service, json.loads(got.document.read_text()))))
+    return 0
 
 
 def main(args: list[str]) -> int:
     try:
         if args[:1] == ["publish"]:
             return publish.main(args[1:])
+        if args[:1] == ["types"]:
+            return types(args[1:])
         if args == []:
             for file in generate(ROOT):
                 print(f"{'wrote' if (ROOT / file).exists() else 'removed'} {file}")

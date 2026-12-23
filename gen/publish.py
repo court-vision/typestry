@@ -9,6 +9,8 @@ types generated from it, and the summary says which commit a reader pins. A chan
 build can't take is refused. Without --branch (the service's main) the contract goes to the registry's
 main, checked again: by merging the branch that holds it, so a pinned commit stays there for good.
 
+A document nobody pins (documents.py) has no branch: a pull request's is only checked, and main publishes it.
+
 --check-only is for a run with no key to push with. It passes when the registry already holds the
 contract, on any branch, and otherwise says how to publish it by hand.
 """
@@ -100,6 +102,10 @@ class Publish:
             return 0
         if self.refused():
             return 1
+        if not self.about.pinned:
+            say(f"The {self.service} contract changed, in a way an older build can take. Nobody pins it, so it is published "
+                "when this merges.")
+            return 0
         target = f"{self.service}/{branch}"
         holders = [b for b in self.holders() if self.whole(f"origin/{b}")]
         if holders:
@@ -136,7 +142,8 @@ class Publish:
                 return 1
             if not push:
                 say(f"The registry's main is behind the {self.service} contract, and there is no key here to push it with. "
-                    f"Merge the branch that holds it ({', '.join(self.holders()) or 'none does yet'}).")
+                    + (f"Merge the branch that holds it ({', '.join(self.holders()) or 'none does yet'})." if self.about.pinned
+                       else f"Publish it by hand: in a clone of the registry, `python -m gen publish {self.service} <document>`."))
                 return 1
             git("checkout", "-q", "-B", "main", "origin/main")
             held = [b for b in self.holders() if b.startswith(f"{self.service}/")]

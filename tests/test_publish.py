@@ -184,6 +184,22 @@ def test_without_a_key_it_only_checks(registry, ci, document):
     assert ci(document, "--check-only")[0] == 0
 
 
+def test_a_document_nobody_pins(registry, ci, document, table):
+    """A pull request's is checked, key or no key, and main puts it here."""
+    table("desk", Document(("typescript",), kept=True, pinned=False))
+    ci(document)
+    document["components"]["schemas"]["Answer"]["properties"]["late"] = {"type": "boolean"}
+    for key in ([], ["--check-only"]):
+        code, out = ci(document, "--branch", "b", *key)
+        assert code == 0 and "it is published when this merges" in out and branches(registry) == ["main"]
+    code, out = ci(document, "--check-only")
+    assert code == 1 and "`python -m gen publish desk <document>`" in out
+    assert ci(document)[0] == 0 and held(registry, "main") == document
+    assert run(registry, "git", "ls-tree", "-r", "--name-only", "main").split() == ["go/go.mod", "schemas/desk.json", "ts/desk.d.ts"]
+    document["webhooks"].clear()
+    assert ci(document, "--branch", "b", "--check-only")[0] == 1                   # and still refused
+
+
 def test_main_takes_a_contract_no_branch_holds(registry, ci, document):
     assert ci(document)[0] == 0
     assert held(registry, "main") == document

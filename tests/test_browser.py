@@ -1,0 +1,199 @@
+"""
+A page's document: the whole API as FastAPI writes it, whose readers are in TypeScript. What only TypeScript can say
+is in it, Go and Python name the place, and the check holds it to the live rule.
+"""
+
+import copy
+import json
+
+import pytest
+from conftest import body, maybe, ref
+
+from gen import __main__ as cli
+from gen import golang, python, typescript
+from gen.changes import breaks
+from gen.contract import ContractError, read
+from gen.documents import DOCUMENTS
+
+NUMBER, TEXT = {"type": "number"}, {"type": "string"}
+
+
+def message(*required, **properties):
+    return {"type": "object", "required": list(required), "properties": properties}
+
+
+def tagged(*names):
+    return {"oneOf": [ref(name) for name in names], "discriminator": {
+        "propertyName": "type", "mapping": {name.lower(): f"#/components/schemas/{name}" for name in names}}}
+
+
+API = {
+    "openapi": "3.1.0",
+    "info": {"title": "Court Vision API", "version": "1"},
+    "paths": {
+        "/week/{team_id}": {
+            "get": {"operationId": "read_week", "responses": {"200": body(ref("Week"))}, "parameters": [
+                {"in": "path", "name": "team_id", "required": True, "schema": {"type": "integer"}},
+                {"in": "query", "name": "day", "schema": {**maybe({"type": "string", "format": "date"})}},
+                {"in": "query", "name": "limit", "schema": {"type": "integer", "default": 20, "maximum": 100}}]},
+            "put": {"operationId": "write_week", "requestBody": {"content": body(maybe(ref("Keeper-Input")))["content"]},
+                    "responses": {"200": body({})}}},
+        "/turns": {"post": {"operationId": "turn", "responses": {"200": {"content": {
+            "application/json": {"schema": {}}, "text/event-stream": {}}}}}},
+    },
+    "components": {"schemas": {
+        "Week": message("part", "note", "keepers", "parts", "Id",
+                        part=tagged("Table", "Chart"), parts={"type": "array", "items": tagged("Table", "Chart")},
+                        note={"anyOf": [NUMBER, TEXT, {"type": "null"}]}, keepers={"type": "array", "items": ref("Keeper-Output")},
+                        side={"enum": ["you", "them"], "type": "string"}, sides={"type": "array", "items": {"enum": ["you", "them"]}},
+                        size={"enum": [5, 8, None]}, kind={"const": "week", "type": "string"}, Id={"type": "integer"},
+                        bare={"type": "array"}, **{"fg%": NUMBER}),
+        "Keeper-Input": message("name", name=TEXT, round=maybe({"type": "integer"}, default=3), cost=maybe({"type": "integer"}, default=0),
+                                levels={"type": "object", "additionalProperties": TEXT, "propertyNames": {"enum": ["lanes", "daily"]}}),
+        "Keeper-Output": message("name", "round", name=TEXT, round=maybe({"type": "integer"}, default=3)),
+        "Table": message("rows", "type", rows={"type": "array", "items": TEXT}, type={"const": "table", "type": "string"}),
+        "Chart": message("type", type={"const": "chart", "type": "string"}, title=TEXT),
+    }},
+}
+
+
+@pytest.fixture
+def api():
+    return copy.deepcopy(API)
+
+
+def test_what_typescript_makes_of_it(api):
+    text = typescript.write(read("backend-api", api))
+    for line in ("part: Table | Chart;", "parts: (Table | Chart)[];", "note: number | string | null;", "keepers: KeeperOutput[];",
+                 'side?: "you" | "them";', 'sides?: ("you" | "them")[];', "size?: 5 | 8 | null;", 'kind?: "week";', "Id: number;",
+                 "bare?: unknown[];", '"fg%"?: number;', "round?: number | null;", "round: number | null;",
+                 "levels?: { [key: string]: string };"):
+        assert f"  {line}\n" in text
+    # Left out isn't null here, so what it reads as is told, 0 included.
+    assert "  /** Left out, it reads as 3. */\n  round?:" in text and "  /** Left out, it reads as 0. */\n  cost?:" in text
+    assert text.count("Left out") == 2
+
+
+def test_a_file_of_the_pages_own(api, tmp_path, capsys):
+    (tmp_path / "openapi.json").write_text(json.dumps(api))
+    ask = ["types", str(tmp_path / "openapi.json"), "--to", str(tmp_path / "api.ts"), "--service"]
+    assert cli.main([*ask, "backend-api"]) == 0
+    text = (tmp_path / "api.ts").read_text()
+    assert text.startswith("// Generated from backend-api's contract by typestry") and "export interface KeeperInput {" in text
+    index = text[text.index("export interface components {\n  schemas: {\n"):]
+    assert '    "Keeper-Input": KeeperInput;\n' in index and index.count(";\n") == len(api["components"]["schemas"]) + 1
+    assert cli.main([*ask, "backend"]) == 1 and "backend has no readers in TypeScript" in capsys.readouterr().err
+    assert cli.main([*ask, "pages"]) == 1 and "Add it to gen/documents.py" in capsys.readouterr().err
+
+
+def only(api, path, method="get", **schemas):
+    """The document with one operation, and with the schemas given in place of its own."""
+    api["paths"] = {path: {method: api["paths"][path][method]}}
+    api["components"]["schemas"].update(schemas)
+    return api
+
+
+@pytest.mark.parametrize("edit, says", [
+    (lambda d: only(d, "/week/{team_id}"), "GET /week/{team_id} takes day, limit outside its path and body; put it in the body"),
+    (lambda d: only(d, "/week/{team_id}", "put"), "PUT /week/{team_id} takes what may be null or left out; say it is required, or put it in a message"),
+    (lambda d: only(d, "/turns", "post"), "POST /turns answers with a stream of events"),
+    (lambda d: week(d, note={"anyOf": [NUMBER, TEXT]}), "Week.note is one of 2 shapes"),
+    (lambda d: week(d, note={"type": "array", "items": tagged("Table", "Chart")}), "Week.note is one of 2 shapes"),
+    (lambda d: week(d, note={"enum": ["a", "b"]}), "Week.note is one of 2 values; a set of words gets a name of its own"),
+    (lambda d: week(d, note={"const": 5}), "Week.note is one of 1 values"),
+    (lambda d: week(d, note=maybe(TEXT, default="none")), "Week.note defaults to 'none', which a reader takes for null"),
+    (lambda d: week(d, Note=TEXT), "Week.Note is not a lower_case or camelCase name"),
+])
+@pytest.mark.parametrize("writer", [golang, python])
+def test_what_go_and_python_cant_say_is_named(api, writer, edit, says):
+    contract = read("backend-api", edit(api))
+    typescript.write(contract)
+    with pytest.raises(ContractError) as caught:
+        writer.write(contract)
+    assert says in str(caught.value) and str(caught.value).startswith(("Go: ", "Python: "))
+
+
+def week(d, **fields):
+    """One route, whose answer has these fields and no more."""
+    del d["paths"]["/week/{team_id}"]["get"]["parameters"][1:]
+    return only(d, "/week/{team_id}", Week=message(**fields))
+
+
+@pytest.mark.parametrize("edit, says", [
+    (lambda d: d["paths"]["/week/{team_id}"]["get"]["parameters"].append({"in": "header", "name": "x-team"}), "takes x-team in its header"),
+    (lambda d: d["paths"]["/turns"]["post"]["responses"]["200"].update(content={"text/csv": {}}), "POST /turns answers: text/csv, which isn't JSON"),
+    (lambda d: d["components"]["schemas"].update(KeeperInput=message(), Week=message(a=ref("KeeperInput"))),
+     "Keeper-Input: would be KeeperInput, which is another type's name"),
+    (lambda d: week(d, note={"enum": [{"a": 1}]}), "Week.note: can't write a type for"),
+    (lambda d: week(d, note={"anyOf": [{"type": "null"}]}), "Week.note: is always null"),
+])
+def test_what_no_language_can_say(api, edit, says):
+    edit(api)
+    with pytest.raises(ContractError) as caught:
+        read("backend-api", api)
+    assert says in str(caught.value)
+
+
+# The live rule, with a reader that checks nothing: a page.
+
+def schemas(d):
+    return d["components"]["schemas"]
+
+
+def query(d):
+    return d["paths"]["/week/{team_id}"]["get"]["parameters"]
+
+
+@pytest.mark.parametrize("edit, says", [
+    (lambda d: query(d).append({"in": "query", "name": "slot", "schema": TEXT}), []),
+    (lambda d: query(d).pop(), []),
+    (lambda d: query(d).append({"in": "query", "name": "slot", "required": True, "schema": TEXT}),
+     ["GET /week/{team_id} ?slot is new and always there: what an older build wrote doesn't have it"]),
+    (lambda d: query(d)[1].update(required=True), ["GET /week/{team_id} ?day: may be left out before, now always there"]),
+    (lambda d: query(d)[2]["schema"].update(maximum=50), ["GET /week/{team_id} ?limit: its maximum was 100, now 50"]),
+    (lambda d: query(d)[2]["schema"].update(maximum=500), []),
+    # Words, in an answer and in what is asked.
+    (lambda d: schemas(d)["Week"]["properties"]["side"]["enum"].append("nobody"), []),
+    (lambda d: schemas(d)["Week"]["properties"].update(side=TEXT), []),
+    (lambda d: schemas(d)["Week"]["properties"].update(side=NUMBER), ["Week.side was words, now number"]),
+    (lambda d: schemas(d)["Week"]["properties"].update(note=maybe({"enum": ["a", "b"]})), []),
+    (lambda d: schemas(d)["Keeper-Input"]["properties"].update(name={"enum": ["Wemby", "Vassell"]}), ["KeeperInput.name was text, now words"]),
+    (lambda d: schemas(d)["Keeper-Input"]["properties"]["levels"]["propertyNames"]["enum"].append("lineup"), []),
+    (lambda d: schemas(d)["Keeper-Input"]["properties"]["levels"]["propertyNames"]["enum"].remove("daily"),
+     ["KeeperInput.levels: its keys was ['daily', 'lanes'], now ['lanes']"]),
+    # One of several shapes: another message is one more case, which a page steps over; another plain one isn't.
+    (lambda d: schemas(d).update(Map=message("type", type={"const": "map"})) or schemas(d)["Week"]["properties"].update(
+        part=tagged("Table", "Chart", "Map")), []),
+    (lambda d: schemas(d)["Week"]["properties"].update(part=tagged("Chart", "Table")), []),
+    (lambda d: schemas(d)["Week"]["properties"].update(part=ref("Chart")), []),
+    (lambda d: schemas(d)["Table"]["properties"].pop("rows"), ["Table.rows is gone: mark it deprecated first"]),
+    (lambda d: schemas(d)["Week"]["properties"].update(note={"anyOf": [TEXT, NUMBER, {"type": "null"}]}), []),
+    (lambda d: schemas(d)["Week"]["properties"].update(note=maybe({"type": "integer"})), []),
+    (lambda d: schemas(d)["Week"]["properties"].update(note=maybe({"anyOf": [NUMBER, TEXT, {"type": "boolean"}]})),
+     ["Week.note was number or text, now number or text or bool"]),
+    # An answer without a type, a stream, and a body that may be left out.
+    (lambda d: d["paths"]["/week/{team_id}"]["put"]["responses"].update({"200": body(maybe(ref("Table")))}), []),
+    (lambda d: schemas(d)["Week"]["properties"]["bare"].update(items=maybe(TEXT)), []),
+    (lambda d: d["paths"]["/week/{team_id}"]["get"]["responses"].update({"200": body({})}),
+     ["GET /week/{team_id} answers was Week (a message), now any"]),
+    (lambda d: d["paths"]["/turns"]["post"]["responses"].update({"200": body(ref("Table"))}),
+     ["POST /turns answers was stream, now Table (a message)"]),
+    (lambda d: d["paths"]["/week/{team_id}"]["put"].update(requestBody=body(ref("Keeper-Input"))),
+     ["PUT /week/{team_id} takes: may be null or left out before, now never null"]),
+    (lambda d: d["paths"]["/turns"]["post"].update(requestBody={"content": body(ref("Table"))["content"]}), []),
+    (lambda d: d["paths"]["/turns"]["post"].update(requestBody=body(ref("Table"))), ["takes was nothing, now Table (a message)"]),
+])
+def test_what_an_open_page_can_take(api, edit, says):
+    old = read("backend-api", copy.deepcopy(api))
+    edit(api)
+    lines = breaks(old, read("backend-api", api), DOCUMENTS["backend-api"])
+    assert len(lines) == len(says) and all(s in line for s, line in zip(says, lines)), lines
+
+
+def test_a_message_that_becomes_one_of_several(api):
+    """A page reads it without asking which it is, so another one there isn't stepped over."""
+    schemas(api)["Week"]["properties"]["part"] = ref("Table")
+    old = read("backend-api", copy.deepcopy(api))
+    schemas(api)["Week"]["properties"]["part"] = tagged("Table", "Chart")
+    line, = breaks(old, read("backend-api", api), DOCUMENTS["backend-api"])
+    assert line == "Week.part was Table (a message), now Table or Chart"

@@ -26,8 +26,9 @@ messages sit, and it judges a request apart from an answer; here a journal holds
 
 from __future__ import annotations
 
+import json
 import operator
-from typing import Any, Iterator, Optional, Union
+from typing import Any, Collection, Iterator, Optional, Union
 
 from gen.contract import FIRST, Choice, Command, Contract, Field, Message, Route, Scalar, Shape, Type, Words
 from gen.documents import Document
@@ -40,7 +41,7 @@ LOOSER = {**dict.fromkeys(("minimum", "exclusiveMinimum", "minLength", "minItems
 GOING = "mark it deprecated first, and delete it once that is out"
 
 # What a value of the first kind may be read as, besides itself.
-ALSO = {"int": ("number",), "date": ("text",), "time": ("text",), "word": ("text",), "map": ("row",)}
+ALSO = {"int": ("number",), "date": ("text",), "time": ("text",), "map": ("row",)}
 
 
 def breaks(old: Contract, new: Contract, document: Document) -> list[str]:
@@ -51,6 +52,8 @@ def breaks(old: Contract, new: Contract, document: Document) -> list[str]:
     now, lines = _calls(new), []
     for call, was in _calls(old).items():
         if call in now:
+            for reads in asked if isinstance(was, Route) else ():
+                lines += reads.query(f"{call} ?", was, now[call])
             for end, readers in (("takes", asked), ("answers", answered)):
                 for reads in readers:
                     lines += reads.body(f"{call} {end}", getattr(was, end), getattr(now[call], end))
@@ -82,69 +85,89 @@ class _Reads:
         was, now = self.turn((self.reader, reads), (self.writer, writes))
         return f"{where} was {_name(*was)}, now {_name(*now)}"
 
+    def query(self, where: str, was: Route, now: Route) -> Iterator[str]:
+        reads, writes = self.turn(was, now)
+        yield from self.fields(where, reads.query, writes.query)
+
     def body(self, where: str, was: Optional[Shape], now: Optional[Shape]) -> Iterator[str]:
         reads, writes = self.turn(was, now)
         if reads and writes:
             yield from self.shape(where, reads, writes)
-        elif reads or writes and self.newer and self.keeps:
+            if _null(reads, writes):
+                yield f"{where}: " + "{} before, now {}".format(*self.turn("never null", "may be null or left out"))
+        elif reads and not reads.nullable or writes and self.newer and self.keeps:
             yield self.changed(where, reads, writes)
 
     def shape(self, where: str, reads: Shape, writes: Shape) -> Iterator[str]:
-        a, b = _named(self.reader, reads), _named(self.writer, writes)
-        r, w = (t.shape if isinstance(t, Scalar) else s for t, s in ((a, reads), (b, writes)))
+        (a, r), (b, w) = _named(self.reader, reads), _named(self.writer, writes)
+        if r.kind == "any":
+            return
         if isinstance(a, Message) and isinstance(b, Message):
             yield from self.message(a, b)             # its name isn't on the wire, so it may change
-        elif isinstance(a, Words) and isinstance(b, Words):
-            yield from self.known(a.name if self.newer else b.name, a.words, b.words, b.first)
-        elif isinstance(a, Choice) and isinstance(b, Choice):
-            yield from self.choice(a, b)
         elif isinstance(a, Scalar) and isinstance(b, Scalar) and a.name != b.name:
             was, now = self.turn(a.name, b.name)      # an id under another name counts something else
             yield f"{where} was {was}, now {now}"
-        elif r.inside() and r.kind == w.kind and len(r.parts) == len(w.parts) and (w.whole or not r.whole):
-            for i, (x, y) in enumerate(zip(r.inside(), w.inside()), 1):      # a list, a map, a tuple
-                part = f"{where}, part {i}" if r.parts else where
-                yield from self.shape(part, x, y)
-                if y.nullable and not x.nullable:
-                    yield f"{part}: " + "{} before, now {}".format(*self.turn("an item is never null", "an item may be null"))
-        elif not self.same(r, a, w, b):
+        elif (x := _words(a, r)) is not None and (y := _words(b, w)) is not None:
+            yield from self.known(self.called(where, a, b), x, y, b.first if isinstance(b, Words) else ())
+        elif (x := _cases(a, r)) and (y := _cases(b, w)):
+            yield from self.cases(self.called(where, a, b), x, y, b.first if isinstance(b, Choice) else ())
+        elif len(parts := _parts(a, r)) > 1 or len(_parts(b, w)) > 1:
+            for part in _parts(b, w):
+                like = [p for p in parts if p == part] or [p for p in parts if self.like(p, part)]
+                if not like:
+                    yield self.changed(where, reads, writes)
+                    return
+                yield from self.shape(where, like[0], part)
+        elif not self.like(r, w):
             yield self.changed(where, reads, writes)
+        else:
+            for i, (p, q) in enumerate(zip(r.inside(), w.inside()), 1):      # what a list, a map or a tuple is of
+                part = f"{where}, part {i}" if r.parts else where
+                yield from self.shape(part, p, q)
+                if _null(p, q):
+                    yield f"{part}: " + "{} before, now {}".format(*self.turn("an item is never null", "an item may be null"))
         if self.newer:
             yield from _tighter(where, _limits(writes, b), _limits(reads, a))
 
-    def same(self, r: Shape, a: Optional[Type], w: Shape, b: Optional[Type]) -> bool:
-        """Whether a value of one kind can be read as another."""
-        if r.kind == "any":
-            return True
-        if isinstance(a, Words) and w.kind == "text":       # any word at all, now
-            return not self.checks and not self.keeps
-        if isinstance(a, (Words, Message, Choice)) or r.inside():
-            return False
-        if isinstance(b, (Words, Message, Choice)):
-            return r.kind == ("text" if isinstance(b, Words) else "row")
-        return r.kind in (w.kind, *ALSO.get(w.kind, ())) and (r.kind != "word" or r.name == w.name)
+    def like(self, reads: Shape, writes: Shape) -> bool:
+        """Whether a value of one kind can be read as another, before looking inside. Two messages with different names
+        are two kinds here, since this is asked of the parts of a union."""
+        (a, r), (b, w) = _named(self.reader, reads), _named(self.writer, writes)
+        x, y = _words(a, r), _words(b, w)
+        if x is not None:       # any word at all, now
+            return y is not None or w.kind in _kinds(x) and not self.checks and not self.keeps
+        if y is not None:
+            return all(r.kind in (kind, *ALSO.get(kind, ())) for kind in _kinds(y))
+        if r.kind == w.kind and r.inside():
+            return len(r.parts) == len(w.parts) and (w.whole or not r.whole)
+        if "named" in (r.kind, w.kind):
+            return r.kind == "row"
+        return r.kind in (w.kind, *ALSO.get(w.kind, ()))
 
-    def choice(self, reads: Choice, writes: Choice) -> Iterator[str]:
-        name = (reads if self.newer else writes).name
-        if (reads.name, writes.name) in self.seen:
-            return
-        self.seen.add((reads.name, writes.name))
-        if reads.tag != writes.tag:
-            was, now = self.turn(reads.tag, writes.tag)
+    def called(self, where: str, a: Optional[Type], b: Optional[Type]) -> str:
+        """What to call a set of words or a choice: its name now, or where it is."""
+        now = a if self.newer else b
+        return now.name if now else where
+
+    def cases(self, name: str, reads: tuple[str, dict[str, str]], writes: tuple[str, dict[str, str]],
+              first: Collection[str]) -> Iterator[str]:
+        (tag, known), (told, sent) = reads, writes
+        if tag != told:
+            was, now = self.turn(tag, told)
             yield f"{name}: its cases were told apart by {was}, now by {now}"
             return
-        yield from self.known(name, reads.cases, writes.cases, writes.first)
-        for word in reads.cases:
-            if word in writes.cases:
-                yield from self.message(self.reader.types[reads.cases[word]], self.writer.types[writes.cases[word]])
+        yield from self.known(name, known, sent, first)
+        for word in known:
+            if word in sent:
+                yield from self.message(self.reader.types[known[word]], self.writer.types[sent[word]])
 
-    def known(self, name: str, reads: dict[str, str], writes: dict[str, str], first: frozenset[str]) -> Iterator[str]:
+    def known(self, name: str, reads: Collection[Any], writes: Collection[Any], first: Collection[Any]) -> Iterator[str]:
         """The words, of a set or of a choice's cases, that a reader which checks them would refuse."""
-        unknown = [word for word in writes if word not in reads and (self.newer or word not in first)]
+        unknown = ", ".join(str(word) for word in writes if word not in reads and (self.newer or word not in first))
         if unknown and self.newer:
-            yield f"{name} no longer has {', '.join(unknown)}"
+            yield f"{name} no longer has {unknown}"
         elif unknown and self.checks:
-            yield (f"{name} has {', '.join(unknown)} now, which a reader refuses until its own copy has it: deploy the "
+            yield (f"{name} has {unknown} now, which a reader refuses until its own copy has it: deploy the "
                    f"readers first, and mark it {FIRST} to say so")
 
     def message(self, reads: Message, writes: Message) -> Iterator[str]:
@@ -173,8 +196,40 @@ class _Reads:
                 yield f"{where}{key} is gone" + ("" if self.keeps else f", and {closed} refuses a field it doesn't know") + f": {GOING}"
 
 
-def _named(contract: Contract, shape: Shape) -> Optional[Type]:
-    return contract.types[shape.name] if shape.kind == "named" else None
+def _named(contract: Contract, shape: Shape) -> tuple[Optional[Type], Shape]:
+    """The type a shape names, if it does, and the shape without it: an id's is its number's."""
+    named = contract.types[shape.name] if shape.kind == "named" else None
+    return named, named.shape if isinstance(named, Scalar) else shape
+
+
+def _null(reads: Shape, writes: Shape) -> bool:
+    """Whether a null may be written that isn't read."""
+    return writes.nullable and not reads.nullable and reads.kind != "any"
+
+
+def _words(named: Optional[Type], shape: Shape) -> Optional[Collection[Any]]:
+    """The words of a set, with a name of its own or without."""
+    return named.words if isinstance(named, Words) else shape.words if shape.kind == "words" else None
+
+
+def _kinds(words: Collection[Any]) -> set[str]:
+    return {next(kind for of, kind in ((str, "text"), (bool, "bool"), (int, "int"), (float, "number")) if isinstance(word, of))
+            for word in words}
+
+
+def _cases(named: Optional[Type], shape: Shape) -> Optional[tuple[str, dict[str, str]]]:
+    """The field that tells a choice's messages apart, and which message each word in it says."""
+    if isinstance(named, Choice):
+        return named.tag, named.cases
+    tagged = shape.kind == "union" and shape.words
+    return (shape.name, dict(zip(shape.words, (part.name for part in shape.parts)))) if tagged else None
+
+
+def _parts(named: Optional[Type], shape: Shape) -> tuple[Shape, ...]:
+    """The shapes a value may have."""
+    if isinstance(named, Choice):
+        return tuple(Shape("named", name) for name in named.cases.values())
+    return shape.parts if shape.kind == "union" else (shape,)
 
 
 def _limits(shape: Shape, named: Optional[Type]) -> dict[str, Any]:
@@ -191,7 +246,7 @@ def _tighter(where: str, was: dict[str, Any], now: dict[str, Any]) -> Iterator[s
 def _name(contract: Contract, shape: Optional[Shape]) -> str:
     if shape is None:
         return "nothing"
-    if named := _named(contract, shape):
+    if named := _named(contract, shape)[0]:
         what = {Message: "a message", Words: "words", Choice: "a choice"}.get(type(named)) or named.shape.kind
         return f"{named.name} ({what})"
     return _plain(shape)
@@ -201,6 +256,8 @@ def _plain(shape: Shape) -> str:
     inside = ", ".join(map(_plain, shape.inside()))
     if shape.kind == "map":
         return f"a map of {inside}{' by whole numbers' if shape.whole else ''}"
+    if shape.kind == "union":
+        return " or ".join(map(_plain, shape.parts))
     if inside:
         return f"a {shape.kind} of {inside}"
-    return f'always "{shape.name}"' if shape.kind == "word" else shape.name or shape.kind
+    return f"always {json.dumps(shape.words[0])}" if len(shape.words) == 1 else shape.name or shape.kind

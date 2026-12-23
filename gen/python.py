@@ -17,7 +17,7 @@ import json
 import keyword
 import textwrap
 
-from gen.contract import Choice, Contract, Field, Message, Names, Route, Scalar, Shape, Words
+from gen.contract import Choice, Contract, Field, Message, Names, Route, Scalar, Shape, Words, sayable
 
 KINDS = {"text": "str", "int": "int", "number": "float", "bool": "bool", "date": "str", "time": "str",
          "row": "dict[str, Any]", "any": "Any"}
@@ -59,8 +59,8 @@ def _type(shape: Shape) -> str:
         of = f"dict[str, {_type(shape.of)}]"
     elif shape.kind == "tuple":
         of = f"tuple[{', '.join(map(_type, shape.parts))}]"
-    elif shape.kind == "word":
-        of = f"Literal[{_string(shape.name)}]"
+    elif shape.kind == "words":
+        of = f"Literal[{', '.join(map(_string, shape.words))}]"
     else:
         of = shape.name if shape.kind == "named" else KINDS[shape.kind]
     return f"{of} | None" if shape.nullable else of
@@ -72,6 +72,7 @@ def _whole(shape: Shape) -> bool:
 
 
 def write(contract: Contract) -> str:
+    sayable(contract, "Python")
     top = Names("Python", TAKEN)
     aliases: list[list[str]] = []
     for t in contract.all(Scalar):
@@ -105,7 +106,7 @@ def _uses(contract: Contract) -> list[str]:
         shape = shapes.pop()
         kinds.add(shape.kind)
         shapes += shape.inside()
-    used = {"Any": bool(kinds & {"row", "any"}), "Literal": "word" in kinds or any(contract.all(Words)),
+    used = {"Any": bool(kinds & {"row", "any"}), "Literal": "words" in kinds or any(contract.all(Words)),
             "NotRequired": not all(f.required for f in fields), "TypedDict": any(contract.all(Message))}
     return [name for name in TYPING if used[name]]
 
