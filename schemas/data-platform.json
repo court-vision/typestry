@@ -9,7 +9,7 @@
     "/v1/internal/pipelines/live-stats": {
       "post": {
         "summary": "Trigger Live Stats",
-        "description": "Read the live box scores into nba.live_player_stats, and answer with the\nnight as the run left it.\n\nCalled every 5 seconds by gofer's live-stats job while a game is on.\nSelf-gates against the game schedule: returns at once, without a run, if no\ngames are scheduled today, if it is more than 15 minutes before tip-off, or\nonce every game is final and stored. Those answers say `quiet`, and gofer\nthen asks every 15 seconds until one isn't.\n\nAfter a run the answer carries the night's `sheet` (services/live_sheet.py),\nwhich gofer hands to the live wire for the open screens, and names the games\nwhose plays are due (`plays_due`), which gofer then asks for on their own. The\nanswer is part of this service's contract (schemas/live_stats.py).",
+        "description": "Read the live box scores into nba.live_player_stats, and answer with the\nnight as the run left it.\n\nCalled every 5 seconds by gofer's live-stats job while a game is on.\nSelf-gates against the game schedule: returns at once, without a run, if no\ngames are scheduled today, if it is more than 15 minutes before tip-off, or\nonce every game is final and stored. Those answers say `quiet`, and gofer\nthen asks every 15 seconds until one isn't.\n\nAfter a run the answer carries the night's `sheet` (services/live_sheet.py),\nwhich gofer hands to the live wire for the open screens, and names the games\nwhose plays are due (`plays_due`), which gofer then asks for on their own. It\nalso says where the night stands (`night`), once the games start and until the\nnext day: gofer hands that to the night's durable flow, whose post-game work\nstarts when every game is final and stored. The answer is part of this service's contract (schemas/live_stats.py).",
         "operationId": "trigger_live_stats",
         "responses": {
           "200": {
@@ -72,6 +72,326 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/v1/internal/flows/nights/{night}/look": {
+      "post": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Look At Night",
+        "description": "One look at a game night: run the next post-game pipeline that is due, or say when one is, or close\nthe night.",
+        "operationId": "look_at_night",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "night",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Night"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Look"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/mornings/{day}/look": {
+      "post": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Look At Morning",
+        "description": "One look at a day's rankings: build the projection and the boards, then score the nights since, then\nrun the analyst, one of them a look.",
+        "operationId": "look_at_morning",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Look"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/calendar/{job}/look": {
+      "post": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Look At Calendar",
+        "description": "Run a job of the calendar whose time has come, and say when it comes round next.",
+        "operationId": "look_at_calendar",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "day-turn",
+                "data-quality",
+                "preseason-market",
+                "playoffs"
+              ],
+              "type": "string",
+              "description": "A job that comes round on the calendar.",
+              "x-enum-descriptions": [
+                "3:05 AM ET, once the fantasy day has turned: the engine prices the new day, and the day's morning and night get their times",
+                "7:00 AM ET: the morning check",
+                "11:00 UTC each day of the draft-prep window: ESPN's draft market, then our projection",
+                "06:00 UTC each postseason morning: the bracket, then the postseason's box scores"
+              ],
+              "title": "Job"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Look"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/timers": {
+      "post": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Read Timers",
+        "description": "Every time that is set, for the flows service to set the ones it doesn't hold.",
+        "operationId": "read_timers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimersStepResp"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/internal/night-prices": {
+      "post": {
+        "summary": "Keep Night Prices",
+        "description": "Keep what the engine says now of tonight's games: each player's first price\nof the day, and then every one a point or five points of chance away from\nthe last one kept, until his game tips off. Nothing is asked of the engine\nbefore the morning's projection is stored. Once every game of the day has\nbegun the answer carries `rest_until`, when the next day begins: gofer\nleaves the route alone until then. Safe to call again: a price already kept\nis not kept twice.",
+        "operationId": "keep_night_prices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NightPricesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "webhooks": {
+    "Night/state": {
+      "post": {
+        "summary": "Night.state",
+        "description": "Where the night stands: once it is final its post-game pipelines start, and each new final box score has the engine price again. Sent by gofer's clock from each live-stats answer.",
+        "operationId": "night_state",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NightState"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Taken"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Engine/poke": {
+      "post": {
+        "summary": "Engine.poke",
+        "description": "Have the pricing engine read its tables again, two seconds from now: pokes that close together are one run. The key is `nba`.",
+        "operationId": "engine_poke",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Poke"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Taken"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -678,6 +998,17 @@
             ],
             "title": "Plays Due",
             "description": "The games whose plays are to be read now: those in play, and those just over until their plays\nhave been read to the end or the night has settled (its box scores stored for good, 15 minutes after\nthe last final; the night's own run reads what is left). Only named beside a sheet. gofer asks POST /v1/internal/live-plays for them, beside this call's own\nbeat, so a slow read of the plays holds up no stat line. Null when there are none."
+          },
+          "night": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NightState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "where the night stands, for the flow that runs it; null before the games start, on a day without\nany, and when it could not be read"
           }
         },
         "type": "object",
@@ -710,6 +1041,141 @@
         "title": "LiveStatsResponse",
         "description": "The answer of a live-stats call."
       },
+      "Look": {
+        "properties": {
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At",
+            "description": "when it was due: a look that comes late is for the moment it was set for"
+          },
+          "night": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NightMemory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a Night's memory"
+          }
+        },
+        "type": "object",
+        "title": "Look",
+        "description": "An object asks what there is to do now."
+      },
+      "LookAnswer": {
+        "properties": {
+          "did": {
+            "type": "string",
+            "title": "Did",
+            "description": "what it did or found, in words, for the logs"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At",
+            "description": "when the object looks next; none when there is nothing left to come back for"
+          },
+          "reprice": {
+            "type": "boolean",
+            "title": "Reprice",
+            "description": "what the pricing engine reads has moved: it is poked",
+            "default": false
+          },
+          "timed": {
+            "items": {
+              "$ref": "#/components/schemas/Timer"
+            },
+            "type": "array",
+            "title": "Timed",
+            "description": "the times this sets for other objects"
+          },
+          "night": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NightMemory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a Night's memory from here on"
+          }
+        },
+        "type": "object",
+        "required": [
+          "did",
+          "timed"
+        ],
+        "title": "LookAnswer",
+        "description": "What one look did, and what follows from it. A look does one thing (runs one pipeline, say) and\nanswers now as its next time while there is more, so each thing is a step of its own in the flow.\n\nA pipeline that failed is an answer like any other, with the time it is tried again."
+      },
+      "LookStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LookAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "LookStepResp",
+        "description": "The envelope around a look's answer."
+      },
       "NbaGameId": {
         "type": "string",
         "description": "a game in the NBA's numbering (nba.games.game_id)"
@@ -717,6 +1183,134 @@
       "NbaPlayerId": {
         "type": "integer",
         "description": "a player in the NBA's numbering (nba.players.id)"
+      },
+      "NightMemory": {
+        "properties": {
+          "final": {
+            "type": "boolean",
+            "title": "Final",
+            "description": "live stats has every game final and stored",
+            "default": false
+          },
+          "game_logs": {
+            "type": "boolean",
+            "title": "Game Logs",
+            "description": "the night's game log and season lines are stored, and what reads them has been told",
+            "default": false
+          },
+          "batch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch",
+            "description": "the record (nba.pipeline_batches) of the stretch of pipelines now running, while one is"
+          }
+        },
+        "type": "object",
+        "title": "NightMemory",
+        "description": "What a Night object keeps of its night between looks: each answer carries the whole of it, and the\nnext look sends it back."
+      },
+      "NightPricesKept": {
+        "properties": {
+          "game_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Game Date"
+          },
+          "players": {
+            "type": "integer",
+            "title": "Players",
+            "description": "Players whose game that night is still to come"
+          },
+          "kept": {
+            "type": "integer",
+            "title": "Kept",
+            "description": "Prices stored: first ones of the day, and those that moved"
+          },
+          "rest_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest Until",
+            "description": "Set once every game of the day has begun: gofer does not call again before then"
+          }
+        },
+        "type": "object",
+        "required": [
+          "game_date",
+          "players",
+          "kept",
+          "rest_until"
+        ],
+        "title": "NightPricesKept"
+      },
+      "NightPricesResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "$ref": "#/components/schemas/NightPricesKept"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "title": "NightPricesResponse",
+        "description": "Response for POST /v1/internal/night-prices."
+      },
+      "NightState": {
+        "properties": {
+          "night": {
+            "type": "string",
+            "format": "date",
+            "title": "Night",
+            "description": "which night, an Eastern date"
+          },
+          "final": {
+            "type": "boolean",
+            "title": "Final",
+            "description": "every game of the night is final and its final box score is stored"
+          },
+          "lines_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines At",
+            "description": "when a final box score's lines last went into the game log, which the pricing engine reads"
+          }
+        },
+        "type": "object",
+        "required": [
+          "night",
+          "final"
+        ],
+        "title": "NightState",
+        "description": "Where a game night stands, as live stats has it. It is a state and not a change: gofer's clock\nsends it on until it is taken, and again when it reads differently, and a repeat changes nothing."
       },
       "PlaysChange": {
         "properties": {
@@ -766,6 +1360,150 @@
         ],
         "title": "PlaysChange",
         "description": "What changed in one game's plays, from the revision before `rev`."
+      },
+      "Poke": {
+        "properties": {
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "description": "what changed, for the logs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "why"
+        ],
+        "title": "Poke",
+        "description": "Something the pricing engine reads has changed: it prices again."
+      },
+      "Taken": {
+        "properties": {
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At",
+            "description": "when it acts on it; none when it had nothing to do about it"
+          }
+        },
+        "type": "object",
+        "title": "Taken",
+        "description": "What an object answers something it is told."
+      },
+      "TimedObject": {
+        "type": "string",
+        "enum": [
+          "Night",
+          "Morning",
+          "Calendar"
+        ],
+        "description": "An object of the flows service that this service gives a time.",
+        "x-enum-descriptions": [
+          "one game night, by its date: the post-game pipelines",
+          "one day's rankings, by its date: the projection, the boards, the scores and the analyst",
+          "a job of the calendar, by its name"
+        ]
+      },
+      "Timer": {
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/TimedObject",
+            "description": "which kind of object"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "which one"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At",
+            "description": "when it is due"
+          }
+        },
+        "type": "object",
+        "required": [
+          "object",
+          "key",
+          "due_at"
+        ],
+        "title": "Timer",
+        "description": "When an object has to look next."
+      },
+      "Timers": {
+        "properties": {
+          "timers": {
+            "items": {
+              "$ref": "#/components/schemas/Timer"
+            },
+            "type": "array",
+            "title": "Timers",
+            "description": "one per object that has something to come back for"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timers"
+        ],
+        "title": "Timers",
+        "description": "Every time that is set as the database has it now: what the flows service restores its own from."
+      },
+      "TimersStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timers"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "TimersStepResp",
+        "description": "The envelope around the timers."
       },
       "ValidationError": {
         "properties": {

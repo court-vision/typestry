@@ -47,6 +47,46 @@ const (
 	APIStatusServerError APIStatus = "server_error"
 )
 
+// TimedObject: An object of the flows service that this service gives a time.
+type TimedObject string
+
+const (
+	// one game night, by its date: the post-game pipelines
+	TimedObjectNight TimedObject = "Night"
+
+	// one day's rankings, by its date: the projection, the boards, the scores and the analyst
+	TimedObjectMorning TimedObject = "Morning"
+
+	// a job of the calendar, by its name
+	TimedObjectCalendar TimedObject = "Calendar"
+)
+
+// NightState: Where a game night stands, as live stats has it. It is a state and not a change: gofer's
+// clock sends it on until it is taken, and again when it reads differently, and a repeat changes
+// nothing.
+type NightState struct {
+	// which night, an Eastern date (YYYY-MM-DD)
+	Night string `json:"night"`
+
+	// every game of the night is final and its final box score is stored
+	Final bool `json:"final"`
+
+	// when a final box score's lines last went into the game log, which the pricing engine reads
+	LinesAt *time.Time `json:"lines_at,omitzero"`
+}
+
+// Taken: What an object answers something it is told.
+type Taken struct {
+	// when it acts on it; none when it had nothing to do about it
+	DueAt *time.Time `json:"due_at,omitzero"`
+}
+
+// Poke: Something the pricing engine reads has changed: it prices again.
+type Poke struct {
+	// what changed, for the logs
+	Why string `json:"why"`
+}
+
 // LiveStatsResponse: The answer of a live-stats call.
 type LiveStatsResponse struct {
 	Status APIStatus `json:"status"`
@@ -86,6 +126,10 @@ type LiveStatsData struct {
 	// /v1/internal/live-plays for them, beside this call's own beat, so a slow read of the plays holds up
 	// no stat line. Null when there are none.
 	PlaysDue []NBAGameID `json:"plays_due,omitzero"`
+
+	// where the night stands, for the flow that runs it; null before the games start, on a day without
+	// any, and when it could not be read
+	Night *NightState `json:"night,omitzero"`
 }
 
 // LiveSheet: The night as a live run left it, or the part of it that changed.
@@ -278,6 +322,144 @@ type GamePlay struct {
 	HappenedAt *time.Time `json:"happened_at"`
 }
 
+// Look: An object asks what there is to do now.
+type Look struct {
+	// when it was due: a look that comes late is for the moment it was set for
+	DueAt *time.Time `json:"due_at,omitzero"`
+
+	// a Night's memory
+	Night *NightMemory `json:"night,omitzero"`
+}
+
+// NightMemory: What a Night object keeps of its night between looks: each answer carries the whole of
+// it, and the next look sends it back.
+type NightMemory struct {
+	// live stats has every game final and stored
+	Final bool `json:"final"`
+
+	// the night's game log and season lines are stored, and what reads them has been told
+	GameLogs bool `json:"game_logs"`
+
+	// the record (nba.pipeline_batches) of the stretch of pipelines now running, while one is
+	Batch *string `json:"batch,omitzero"`
+}
+
+// LookStepResp: The envelope around a look's answer.
+type LookStepResp struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data *LookAnswer `json:"data,omitzero"`
+
+	ErrorCode *string `json:"error_code,omitzero"`
+
+	Timestamp *string `json:"timestamp,omitzero"`
+}
+
+// LookAnswer: What one look did, and what follows from it. A look does one thing (runs one pipeline,
+// say) and answers now as its next time while there is more, so each thing is a step of its own in the
+// flow. A pipeline that failed is an answer like any other, with the time it is tried again.
+type LookAnswer struct {
+	// what it did or found, in words, for the logs
+	Did string `json:"did"`
+
+	// when the object looks next; none when there is nothing left to come back for
+	DueAt *time.Time `json:"due_at,omitzero"`
+
+	// what the pricing engine reads has moved: it is poked
+	Reprice bool `json:"reprice"`
+
+	// the times this sets for other objects
+	Timed []Timer `json:"timed"`
+
+	// a Night's memory from here on
+	Night *NightMemory `json:"night,omitzero"`
+}
+
+// Timer: When an object has to look next.
+type Timer struct {
+	// which kind of object
+	Object TimedObject `json:"object"`
+
+	// which one
+	Key string `json:"key"`
+
+	// when it is due
+	DueAt time.Time `json:"due_at"`
+}
+
+// TimersStepResp: The envelope around the timers.
+type TimersStepResp struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data *Timers `json:"data,omitzero"`
+
+	ErrorCode *string `json:"error_code,omitzero"`
+
+	Timestamp *string `json:"timestamp,omitzero"`
+}
+
+// Timers: Every time that is set as the database has it now: what the flows service restores its own
+// from.
+type Timers struct {
+	// one per object that has something to come back for
+	Timers []Timer `json:"timers"`
+}
+
+// NightPricesResponse: Response for POST /v1/internal/night-prices.
+type NightPricesResponse struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data NightPricesKept `json:"data"`
+}
+
+// NightPricesKept is a message.
+type NightPricesKept struct {
+	// (YYYY-MM-DD)
+	GameDate string `json:"game_date"`
+
+	// Players whose game that night is still to come
+	Players int `json:"players"`
+
+	// Prices stored: first ones of the day, and those that moved
+	Kept int `json:"kept"`
+
+	// Set once every game of the day has begun: gofer does not call again before then
+	RestUntil *time.Time `json:"rest_until"`
+}
+
+// NightObject is the Restate object that these commands go to.
+const NightObject = "Night"
+
+// The commands the Court Vision data platform sends to Night, by the handler that takes each.
+const (
+	// Where the night stands: once it is final its post-game pipelines start, and each new final box
+	// score has the engine price again. Sent by gofer's clock from each live-stats answer. Takes a
+	// NightState, answers a Taken.
+	NightStateCommand = "state"
+)
+
+// NightCommands is every one of them, for the service that serves Night to check itself against.
+var NightCommands = []string{NightStateCommand}
+
+// EngineObject is the Restate object that these commands go to.
+const EngineObject = "Engine"
+
+// The commands the Court Vision data platform sends to Engine, by the handler that takes each.
+const (
+	// Have the pricing engine read its tables again, two seconds from now: pokes that close together are
+	// one run. The key is `nba`. Takes a Poke, answers a Taken.
+	EnginePokeCommand = "poke"
+)
+
+// EngineCommands is every one of them, for the service that serves Engine to check itself against.
+var EngineCommands = []string{EnginePokeCommand}
+
 // TriggerLiveStatsPath is where TriggerLiveStats is served (POST). Read the live box scores into
 // nba.live_player_stats, and answer with the night as the run left it. Called every 5 seconds by
 // gofer's live-stats job while a game is on. Self-gates against the game schedule: returns at once,
@@ -285,8 +467,10 @@ type GamePlay struct {
 // once every game is final and stored. Those answers say `quiet`, and gofer then asks every 15 seconds
 // until one isn't. After a run the answer carries the night's `sheet` (services/live_sheet.py), which
 // gofer hands to the live wire for the open screens, and names the games whose plays are due
-// (`plays_due`), which gofer then asks for on their own. The answer is part of this service's contract
-// (schemas/live_stats.py). Answers a LiveStatsResponse.
+// (`plays_due`), which gofer then asks for on their own. It also says where the night stands
+// (`night`), once the games start and until the next day: gofer hands that to the night's durable
+// flow, whose post-game work starts when every game is final and stored. The answer is part of this
+// service's contract (schemas/live_stats.py). Answers a LiveStatsResponse.
 func TriggerLiveStatsPath() string {
 	return "/v1/internal/pipelines/live-stats"
 }
@@ -298,4 +482,40 @@ func TriggerLiveStatsPath() string {
 // kept changes nothing. Takes a LivePlaysRequest, answers a LivePlaysResponse.
 func ReadLivePlaysPath() string {
 	return "/v1/internal/live-plays"
+}
+
+// LookAtNightPath is where LookAtNight is served (POST). One look at a game night: run the next
+// post-game pipeline that is due, or say when one is, or close the night. Takes a Look, answers a
+// LookStepResp.
+func LookAtNightPath(night string) string {
+	return "/v1/internal/flows/nights/" + night + "/look"
+}
+
+// LookAtMorningPath is where LookAtMorning is served (POST). One look at a day's rankings: build the
+// projection and the boards, then score the nights since, then run the analyst, one of them a look.
+// Takes a Look, answers a LookStepResp.
+func LookAtMorningPath(day string) string {
+	return "/v1/internal/flows/mornings/" + day + "/look"
+}
+
+// LookAtCalendarPath is where LookAtCalendar is served (POST). Run a job of the calendar whose time
+// has come, and say when it comes round next. Takes a Look, answers a LookStepResp.
+func LookAtCalendarPath(job string) string {
+	return "/v1/internal/flows/calendar/" + job + "/look"
+}
+
+// ReadTimersPath is where ReadTimers is served (POST). Every time that is set, for the flows service
+// to set the ones it doesn't hold. Answers a TimersStepResp.
+func ReadTimersPath() string {
+	return "/v1/internal/flows/timers"
+}
+
+// KeepNightPricesPath is where KeepNightPrices is served (POST). Keep what the engine says now of
+// tonight's games: each player's first price of the day, and then every one a point or five points of
+// chance away from the last one kept, until his game tips off. Nothing is asked of the engine before
+// the morning's projection is stored. Once every game of the day has begun the answer carries
+// `rest_until`, when the next day begins: gofer leaves the route alone until then. Safe to call again:
+// a price already kept is not kept twice. Answers a NightPricesResponse.
+func KeepNightPricesPath() string {
+	return "/v1/internal/night-prices"
 }
