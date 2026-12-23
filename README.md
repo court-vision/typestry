@@ -70,7 +70,17 @@ python -m gen types openapi.json --service backend-api --to src/types/generated/
 ```
 
 It is the module above, with every type at the end by the name the API gives it, as openapi-typescript has them:
-`components["schemas"]["DraftKeeper-Input"]`.
+`components["schemas"]["DraftKeeper-Input"]`. After those is every route by its method and path, so a call can be held to
+what its route takes and answers:
+
+```ts
+import type { routes } from "./generated/api";
+
+type Trending = routes["GET /v1/ownership/trending"];
+
+const ask: Trending["query"] = { days: 7, direction: "up" };    // what may follow the ?
+let answer: Trending["answers"];                                // and "takes" is the body
+```
 
 ### Python
 
