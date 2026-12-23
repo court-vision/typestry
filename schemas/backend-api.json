@@ -10189,6 +10189,17 @@
             ],
             "title": "Ftm"
           },
+          "game_time_et": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Time Et"
+          },
           "had_game": {
             "title": "Had Game",
             "type": "boolean"
@@ -10251,6 +10262,17 @@
               }
             ],
             "title": "Nba Player Id"
+          },
+          "opponent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opponent"
           },
           "player_id": {
             "title": "Player Id",
@@ -10316,6 +10338,8 @@
           "position",
           "nba_player_id",
           "had_game",
+          "opponent",
+          "game_time_et",
           "lineup_slot",
           "lineup_slot_id",
           "injury_status",
