@@ -5986,7 +5986,7 @@ export interface TerminalVerdict {
 export interface TerminalPlanReq {
   /** The day the prompt is in, by index in the week; default today. A chip is planned on its own day */
   day?: number | null;
-  op: OpAdd | OpAuto | OpOne | OpCancel | OpChip | OpSwap;
+  op: OpAdd | OpAuto | OpOne | OpCancel | OpChip | OpMove | OpSwap;
   /** IANA time zone for tip times (America/Chicago); default ET */
   tz?: string | null;
 }
@@ -6029,6 +6029,15 @@ export interface OpChip {
   kind: "chip";
   /** The chip's proposal_id */
   proposal: number;
+}
+
+/** Put one of your players in the open spot named, where `start` takes the first he can play. */
+export interface OpMove {
+  kind: "move";
+  /** ESPN player id */
+  p: number;
+  /** The spot, as the roster shows it */
+  slot: "PG" | "SG" | "SF" | "PF" | "C" | "G" | "F" | "SG/SF" | "G/F" | "PF/C" | "F/C" | "UT" | "BE" | "IR";
 }
 
 /** Swap two of your players' slots. */
@@ -6100,8 +6109,11 @@ export interface TerminalMove {
   player: TerminalMovePlayer;
   /** Start Victor Wembanyama */
   title: string;
-  /** The terminal's command for it; none when no one command makes it */
-  write: "start" | "swap" | "add" | null;
+  /**
+   * The terminal's command for it (`auto`: with today's other lineup moves); none when nothing can
+   * make it yet
+   */
+  write: "start" | "bench" | "swap" | "add" | "ir" | "auto" | null;
 }
 
 export interface TerminalMovePlayer {
@@ -7381,7 +7393,7 @@ export interface SampleTerminalMacroReq {
 export interface SampleTerminalPlanReq {
   /** The day the prompt is in, by index in the week; default today. A chip is planned on its own day */
   day?: number | null;
-  op: OpAdd | OpAuto | OpOne | OpCancel | OpSwap;
+  op: OpAdd | OpAuto | OpOne | OpCancel | OpMove | OpSwap;
   /** What was sent in the demo so far, oldest first */
   sent?: (SentCancel | SentLane | SentLineup | SentLineups | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
   /** IANA time zone for tip times (America/Chicago); default ET */

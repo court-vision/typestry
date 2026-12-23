@@ -24120,6 +24120,50 @@
         "title": "OpChip",
         "type": "object"
       },
+      "OpMove": {
+        "description": "Put one of your players in the open spot named, where `start` takes the first he can play.",
+        "properties": {
+          "kind": {
+            "const": "move",
+            "title": "Kind",
+            "type": "string"
+          },
+          "p": {
+            "description": "ESPN player id",
+            "exclusiveMinimum": 0.0,
+            "title": "P",
+            "type": "integer"
+          },
+          "slot": {
+            "description": "The spot, as the roster shows it",
+            "enum": [
+              "PG",
+              "SG",
+              "SF",
+              "PF",
+              "C",
+              "G",
+              "F",
+              "SG/SF",
+              "G/F",
+              "PF/C",
+              "F/C",
+              "UT",
+              "BE",
+              "IR"
+            ],
+            "title": "Slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "p",
+          "slot"
+        ],
+        "title": "OpMove",
+        "type": "object"
+      },
       "OpOne": {
         "description": "Start one of your players, bench him, drop him or put him on IR.",
         "properties": {
@@ -30608,6 +30652,7 @@
                 "cancel": "#/components/schemas/OpCancel",
                 "drop": "#/components/schemas/OpOne",
                 "ir": "#/components/schemas/OpOne",
+                "move": "#/components/schemas/OpMove",
                 "start": "#/components/schemas/OpOne",
                 "swap": "#/components/schemas/OpSwap"
               },
@@ -30619,6 +30664,9 @@
               },
               {
                 "$ref": "#/components/schemas/OpOne"
+              },
+              {
+                "$ref": "#/components/schemas/OpMove"
               },
               {
                 "$ref": "#/components/schemas/OpAdd"
@@ -35273,8 +35321,11 @@
               {
                 "enum": [
                   "start",
+                  "bench",
                   "swap",
-                  "add"
+                  "add",
+                  "ir",
+                  "auto"
                 ],
                 "type": "string"
               },
@@ -35282,7 +35333,7 @@
                 "type": "null"
               }
             ],
-            "description": "The terminal's command for it; none when no one command makes it",
+            "description": "The terminal's command for it (`auto`: with today's other lineup moves); none when nothing can make it yet",
             "title": "Write"
           }
         },
@@ -35556,6 +35607,7 @@
                 "chip": "#/components/schemas/OpChip",
                 "drop": "#/components/schemas/OpOne",
                 "ir": "#/components/schemas/OpOne",
+                "move": "#/components/schemas/OpMove",
                 "start": "#/components/schemas/OpOne",
                 "swap": "#/components/schemas/OpSwap"
               },
@@ -35567,6 +35619,9 @@
               },
               {
                 "$ref": "#/components/schemas/OpOne"
+              },
+              {
+                "$ref": "#/components/schemas/OpMove"
               },
               {
                 "$ref": "#/components/schemas/OpAdd"
