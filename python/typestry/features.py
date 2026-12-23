@@ -2703,6 +2703,8 @@ class MorningRequest(TypedDict):
     notes: NotRequired[list[NotesRead]]
     # Whether to answer with the season as the model reads it.
     reading: NotRequired[bool]
+    # Whether to answer with everything the build read, to be stored beside its rows.
+    inputs: NotRequired[bool]
 
 
 class MorningAnswer(TypedDict):
@@ -2718,6 +2720,9 @@ class MorningAnswer(TypedDict):
     # The season as the model reads it, when asked for.
     reading: NotRequired[MorningReading | None]
     builds: MorningBuilds
+    # Everything the builds read, when asked for: the engine's own document, to be stored whole and handed
+    # back to a replay (`replay::saved`).
+    inputs: NotRequired[Any]
     # How long reading the tables took, in milliseconds.
     read_ms: float
     # How long the build took, in milliseconds.
