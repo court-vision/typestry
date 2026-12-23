@@ -1,0 +1,208 @@
+"""
+Which fields a reader's code reads and fills in, for each language: a small repo with each way to name a field, and next
+to them the ones that only look like it.
+"""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from gen import golang, python, typescript
+from gen.contract import Message, read
+from gen.fields import Module, go
+from gen.fields import python as in_python
+from gen.fields import typescript as in_typescript
+
+REPO = Path(__file__).resolve().parent.parent
+WEEK = {
+    "openapi": "3.1.0", "info": {"title": "weeks", "version": "1"},
+    "paths": {
+        "/weeks/{week_id}": {
+            "get": {"operationId": "week", "responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Week"}}}}}},
+            "put": {"operationId": "save_week", "responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Week"}}}}},
+                    "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Ask"}}}}}},
+        "/weeks/now": {"get": {"operationId": "now", "responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Week"}}}}}}},
+        "/days": {"get": {"operationId": "days", "responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Day"}}}}}}},
+    },
+    "components": {"schemas": {
+        "Week": {"type": "object", "required": ["days", "score", "ends", "label", "unread"], "properties": {
+            "days": {"type": "array", "items": {"$ref": "#/components/schemas/Day"}},
+            "score": {"$ref": "#/components/schemas/Score"},
+            "ends": {"type": "string"}, "label": {"type": "string"}, "unread": {"type": "string"}, "note": {"type": "string"}}},
+        "Day": {"type": "object", "required": ["date", "games", "unread"], "properties": {
+            "date": {"type": "string"}, "games": {"type": "integer"}, "unread": {"type": "string"}}},
+        "Score": {"type": "object", "required": ["you", "them", "unread"], "properties": {
+            "you": {"type": "number"}, "them": {"type": "number"}, "unread": {"type": "string"}}},
+        "Ask": {"type": "object", "required": ["team", "days"], "properties": {
+            "team": {"type": "integer"}, "days": {"type": "array", "items": {"$ref": "#/components/schemas/Day"}}, "why": {"type": "string"}}},
+    }},
+}
+
+
+@pytest.fixture
+def repo(tmp_path):
+    def one(files):
+        for name, text in files.items():
+            (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / name).write_text(text)
+        return tmp_path
+    return one
+
+
+def plain(found):
+    return {message: {how: sorted(names) for how, names in hows.items() if names} for message, hows in found.items() if any(hows.values())}
+
+
+def test_python(repo):
+    contract = read("weeks", WEEK)
+    root = repo({
+        "app/reads.py": '''
+from typing import Optional, TypedDict
+from typestry import weeks
+
+
+class Mine(TypedDict):
+    unread: str          # a word of its own
+
+
+class Told(TypedDict):
+    why: str
+
+
+def reads(week: weeks.Week, mine: Mine, score: Optional[weeks.Score]) -> object:
+    print(mine["unread"], {"unread": 1}["unread"], "é", week["ends"])
+    for day in week["days"]:
+        print(day.get("games", 0))
+    for side in ("you", "them"):
+        print(score[side] if score else None)
+    if "note" in week:
+        return week
+    return f"{[d['date'] for d in week['days']]}"
+''',
+        "app/sends.py": '''
+from typestry import weeks
+from .reads import Told, reads
+
+
+def ask(told: Told, day: weeks.Day) -> weeks.Ask:
+    body: weeks.Ask = {**told, "team": 1, "days": [day]}
+    body["days"] = []
+    return body
+
+
+def untyped(answer, week: weeks.Week):
+    return answer["unread"], Label(**week)
+
+
+class Label:
+    label: str
+
+    def __init__(self, label: str, **others: object) -> None: ...
+''',
+        "app/__init__.py": "",
+    })
+    found = in_python(root, sorted(root.rglob("*.py")), {"weeks": Module(python.write(contract), {m.name: set(m.fields) for m in contract.all(Message)})})
+    assert plain(found["weeks"]) == {
+        "Week": {"read": ["days", "ends", "label", "note"]}, "Day": {"read": ["date", "games"]}, "Score": {"read": ["them", "you"]},
+        "Ask": {"sent": ["days", "team", "why"]}}
+
+
+def test_python_with_something_not_installed(repo):
+    root = repo({"a.py": "import nowhere_at_all\n"})
+    with pytest.raises(RuntimeError, match="nowhere_at_all"):
+        in_python(root, [root / "a.py"], {})
+
+
+@pytest.mark.skipif(not shutil.which("go"), reason="needs Go")
+def test_go(repo):
+    root = repo({
+        "go.mod": "module app\n\ngo 1.24\n\nrequire example.com/registry/go v0.0.0\n\nreplace example.com/registry/go => ./registry\n",
+        "registry/go.mod": "module example.com/registry/go\n\ngo 1.24\n",
+        "registry/weeks/weeks.go": golang.write(read("weeks", WEEK)),
+        "internal/a/a.go": '''package a
+
+import "example.com/registry/go/weeks"
+
+type mine struct{ Unread string }
+
+type wider struct {
+	weeks.Score
+	more int
+}
+
+func Reads(w *weeks.Week, m mine, all wider) any {
+	for _, day := range w.Days {
+		if day.Games > 0 {
+			return day.Date
+		}
+	}
+	return []any{m.Unread, w.Score.You, all.Them, all.more}
+}
+''',
+        "internal/b/b.go": '''package b
+
+import "example.com/registry/go/weeks"
+
+func Sends() weeks.Ask {
+	ask := weeks.Ask{Team: 1}
+	ask.Days = []weeks.Day{{"2026-12-23", 3, ""}}
+	return ask
+}
+''',
+        "internal/b/b_test.go": '''package b
+
+import "testing"
+
+func TestSends(t *testing.T) { _ = Sends().Why }
+''',
+    })
+    found = go(root, "example.com/registry/go")
+    assert plain(found["app/internal/a"]["weeks"]) == {
+        "Week": {"read": ["days", "score"]}, "Day": {"read": ["date", "games"]}, "Score": {"read": ["them", "you"]}}
+    assert plain(found["app/internal/b"]["weeks"]) == {"Ask": {"sent": ["days", "team"]}, "Day": {"sent": ["date", "games", "unread"]}}
+
+
+@pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
+def test_typescript(repo):
+    root = repo({
+        "package.json": "{}", "tsconfig.json": json.dumps({"compilerOptions": {"strict": True, "target": "es2022", "module": "esnext",
+                                                                             "moduleResolution": "bundler"}, "include": ["src"]}),
+        "src/api.ts": typescript.drop_in(read("weeks", WEEK)),
+        "src/lib.ts": '''
+import type { components, Week, Day, Ask } from "./api";
+
+type S = components["schemas"];
+interface Mine { unread: string }
+interface Card { label: string; score: { you: number } }
+
+export const API = (process.env.API || "https://api.example.com") + "/weeks";
+declare const process: { env: Record<string, string | undefined> };
+declare function ask<T>(url: string, more?: { method?: string; body?: unknown }): Promise<T>;
+
+export function reads(week: Week, mine: Mine): unknown {
+  const { ends, days: [first] } = week;
+  const side: "them" = "them";
+  if ("note" in week) return mine.unread;
+  return [ends, first?.date, week.days.map(({ games }) => games), week.score[side]];
+}
+export const card = (week: S["Week"]): Card => week;
+export function sends(day: Day): Ask {
+  const body: Ask = { team: 1, days: [day] };
+  body.why = "because";
+  return body;
+}
+export const one = (id: number) => ask<Week>(`${API}/${id}?full=1`);
+export const save = (id: number, body: Ask) => ask<Week>(`${API}/${id}`, { method: "PUT", body });
+export const elsewhere = () => ask(`https://example.com/days/of/our/lives`);
+''',
+        "src/lib.test.ts": 'import type { Week } from "./api";\nexport const f = (w: Week) => w.unread;\n',
+    })
+    (root / "node_modules").symlink_to(REPO / "node_modules")
+    found = in_typescript(root, [root / "src" / "api.ts"])[root / "src" / "api.ts"]
+    assert plain(found["fields"]) == {
+        "Week": {"read": ["days", "ends", "label", "note", "score"]}, "Day": {"read": ["date", "games"]}, "Score": {"read": ["them", "you"]},
+        "Ask": {"sent": ["days", "team", "why"]}}
+    assert found["calls"] == ["GET /weeks/{week_id}", "PUT /weeks/{week_id}"]

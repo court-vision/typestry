@@ -1,0 +1,215 @@
+/*
+ * Which fields of the registry's types a page's code reads, which it fills in and which routes it calls, as its own type
+ * checker sees it. uses.py runs it: `node typescript.mjs <the page's checkout> <a generated file>...` prints, for each
+ * file, the "calls" and by interface the "fields" that are "read" and "sent".
+ *
+ * A name isn't looked up by its spelling. The checker says which property an expression means, through whatever the code
+ * did with the value on the way (a Pick, a spread, a list's item), so `row.name` of one message is no use of another's.
+ * A value may also be handed to a type that the page wrote itself, whose fields are then its own: every field that type
+ * has a place for counts as read there (`handed`). What goes to `unknown` or `any` is lost sight of.
+ *
+ * A route has no type to follow, so it is found by its address, wherever one is handed to a function (`addresses`).
+ */
+
+import { createRequire } from "node:module";
+import { relative, resolve } from "node:path";
+
+const root = resolve(process.argv[2]);
+const ts = createRequire(resolve(root, "package.json"))("typescript");
+const generated = new Map(process.argv.slice(3).map((file) => [ts.sys.realpath(resolve(file)), { file, uses: {}, routes: [], calls: new Set() }]));
+
+const fail = (diagnostic) => {
+  throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
+};
+const config = ts.getParsedCommandLineOfConfigFile(resolve(root, "tsconfig.json"), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: fail });
+const program = ts.createProgram(config.fileNames, config.options);
+const checker = program.getTypeChecker();
+
+/** The generated fields a property stands for: one, or one of each part of a union. The two indexes at a file's end
+ * (typescript.py's drop_in) are no message's. */
+const INDEXES = ["components", "routes"];
+const fields = new Map();
+function meant(property) {
+  if (!property) return [];
+  if (!fields.has(property)) {
+    fields.set(property, (property.declarations ?? []).flatMap((d) => {
+      const of = generated.get(d.getSourceFile().fileName);
+      return of && ts.isPropertySignature(d) && ts.isInterfaceDeclaration(d.parent) && !INDEXES.includes(d.parent.name.text) ? [{ of, type: d.parent.name.text, name: d.name.text }] : [];
+    }));
+  }
+  return fields.get(property);
+}
+
+function note(how, property) {
+  for (const { of, type, name } of meant(property)) ((of.uses[type] ??= {})[how] ??= new Set()).add(name);
+}
+
+/** Whether a type has a field that the page or the registry wrote, and not only a library's: worth following. */
+const written = new Map();
+function mine(type) {
+  if (!written.has(type)) {
+    written.set(type, checker.getPropertiesOfType(type).some((p) => (p.declarations ?? []).some((d) => {
+      const source = d.getSourceFile();
+      return !program.isSourceFileDefaultLibrary(source) && (!program.isSourceFileFromExternalLibrary(source) || generated.has(source.fileName));
+    })));
+  }
+  return written.get(type);
+}
+
+/** Whether a type's fields may be worth following: a message, one of the page's own, or a list of them. */
+const carrying = new Map();
+function carries(type) {
+  if (!carrying.has(type)) {
+    carrying.set(type, false);     // while it is asked of a type that holds itself
+    carrying.set(type, parts(type).some((t) => t.flags & ts.TypeFlags.Object && (mine(t)
+      ? !checker.getSignaturesOfType(t, ts.SignatureKind.Call).length
+      : t.objectFlags & ts.ObjectFlags.Reference && checker.getTypeArguments(t).some(carries))));
+  }
+  return carrying.get(type);
+}
+
+const parts = (type) => (type.isUnionOrIntersection() ? type.types.flatMap(parts) : [type]);
+const property = (type, name) => parts(type).map((part) => checker.getPropertyOfType(part, name));
+
+/** A value of one type goes where another is asked for: what the other has a place for is read from the one, and sent as
+ * the other's. What the code then does with it, it does with the other's fields. */
+const seen = new Set();
+function handed(from, to) {
+  if (from === to || seen.has(`${from.id} ${to.id}`)) return;
+  seen.add(`${from.id} ${to.id}`);
+  for (const a of parts(from)) {
+    for (const b of parts(to)) {
+      if (a === b || !(a.flags & b.flags & ts.TypeFlags.Object)) continue;
+      const [inside, wanted] = [a, b].map((t) => (t.objectFlags & ts.ObjectFlags.Reference ? checker.getTypeArguments(t) : []));
+      if (inside.length && a.target === b.target) {
+        inside.forEach((type, i) => wanted[i] && handed(type, wanted[i]));
+        continue;
+      }
+      if (!mine(a) || !mine(b)) continue;
+      const any = checker.getIndexTypeOfType(b, ts.IndexKind.String);
+      for (const has of checker.getPropertiesOfType(a)) {
+        const place = checker.getPropertyOfType(b, has.name);
+        if (!place && !any) continue;
+        if (place !== has && !meant(place).some((f) => meant(has).includes(f))) {
+          note("read", has);
+          note("sent", place);
+        }
+        const there = place ? checker.getTypeOfSymbol(place) : any;
+        handed(checker.getTypeOfSymbol(has), there);
+      }
+    }
+  }
+}
+
+/** The names that an index may be: the word itself, or each one its type allows. */
+function names(index) {
+  if (ts.isStringLiteralLike(index)) return [index.text];
+  return parts(checker.getTypeAtLocation(index)).filter((t) => t.isStringLiteral()).map((t) => t.value);
+}
+
+/** Whether a field is only given a value: `row.name = x`, and not `row.count += 1`. */
+const given = (node) =>
+  ts.isBinaryExpression(node.parent) && node.parent.left === node && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken;
+
+/** The texts an expression may come to, with \0 for each part that isn't known here. */
+function texts(node, depth = 0) {
+  const inside = (one) => texts(one, depth + 1);
+  const both = (left, right) => left.flatMap((a) => right.map((b) => a + b)).slice(0, 16);
+  if (depth > 8) return ["\0"];
+  if (ts.isStringLiteralLike(node)) return [node.text];
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return inside(node.expression);
+  if (ts.isTemplateExpression(node)) return node.templateSpans.reduce((all, one) => both(both(all, inside(one.expression)), [one.literal.text]), [node.head.text]);
+  if (ts.isConditionalExpression(node)) return [...inside(node.whenTrue), ...inside(node.whenFalse)];
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) return both(inside(node.left), inside(node.right));
+  if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
+    let symbol = checker.getSymbolAtLocation(node);
+    if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+    const is = symbol?.valueDeclaration;
+    if (is && (ts.isVariableDeclaration(is) || ts.isPropertyAssignment(is)) && is.initializer) return inside(is.initializer);
+  }
+  return ["\0"];
+}
+
+/** Whether an address is a route's: part by part, and a part that isn't known here is a parameter if the route has one there. */
+function at(address, path) {
+  const [is, has] = [address, path].map((one) => one.split("/"));
+  if (is.length !== has.length) return 0;
+  const fit = has.map((part, i) => (part.startsWith("{") ? (is[i] ? 2 : 0)
+    : is[i] === part ? 2 : is[i].includes("\0") && is[i].split("\0").every((known) => part.includes(known)) ? 1 : 0));
+  return fit.includes(0) ? 0 : fit.reduce((a, b) => a + b);
+}
+
+/** The routes at the addresses among some expressions: a call's arguments, or what a function returns. An address may be
+ * in two of them, its start and then the rest. Which method is among them too, or it is a GET. */
+const METHOD = /^(GET|POST|PUT|PATCH|DELETE)$/;
+function addresses(given) {
+  const known = given.map((one) => (ts.isObjectLiteralExpression(one) || ts.isFunctionLike(one) ? [] : texts(one)));
+  const all = [...known.flat(), ...known.flatMap((starts, i) => starts.flatMap((start) => (known[i + 1] ?? []).filter((rest) => rest.startsWith("/")).map((rest) => start + rest)))];
+  const paths = all.map((text) => text.replace(/^(https?:\/\/[^/]*|\0)(?=\/)/, "").split("?")[0]).filter((text) => /^\/[^\0]/.test(text));
+  if (!paths.length) return;
+  const methods = given.flatMap((one, i) => (ts.isObjectLiteralExpression(one)
+    ? one.properties.filter((p) => ts.isPropertyAssignment(p) && p.name.text === "method").flatMap((p) => texts(p.initializer)) : known[i])).filter((text) => METHOD.test(text));
+  for (const { routes, calls } of generated.values()) {
+    for (const address of paths) {
+      const fits = routes.map((route) => [route, at(address, route.split(" ")[1])]).filter(([, fit]) => fit);
+      const best = fits.filter(([, fit]) => fit === Math.max(...fits.map((one) => one[1]))).map(([route]) => route);
+      const said = best.filter((route) => (methods.length ? methods : ["GET"]).includes(route.split(" ")[0]));
+      for (const route of said.length ? said : best) calls.add(route);
+    }
+  }
+}
+
+function visit(node) {
+  if ((ts.isCallExpression(node) || ts.isNewExpression(node)) && node.arguments) addresses(node.arguments);
+  if (ts.isReturnStatement(node) && node.expression) addresses([node.expression]);
+  if (ts.isArrowFunction(node) && !ts.isBlock(node.body)) addresses([node.body]);
+  if (ts.isPropertyAccessExpression(node)) {
+    note(given(node) ? "sent" : "read", checker.getSymbolAtLocation(node.name));
+  } else if (ts.isElementAccessExpression(node)) {
+    for (const name of names(node.argumentExpression)) {
+      for (const p of property(checker.getTypeAtLocation(node.expression), name)) note(given(node) ? "sent" : "read", p);
+    }
+  } else if (ts.isIndexedAccessTypeNode(node) && ts.isLiteralTypeNode(node.indexType)) {
+    for (const p of property(checker.getTypeAtLocation(node.objectType), node.indexType.literal.text)) note("read", p);
+  } else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent) && !node.dotDotDotToken) {
+    const name = node.propertyName ?? node.name;
+    if (!ts.isComputedPropertyName(name)) for (const p of property(checker.getTypeAtLocation(node.parent), name.text)) note("read", p);
+  } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InKeyword) {
+    for (const name of names(node.left)) for (const p of property(checker.getTypeAtLocation(node.right), name)) note("read", p);
+  } else if (ts.isObjectLiteralExpression(node)) {
+    const type = checker.getContextualType(node);
+    for (const p of type ? node.properties : []) {
+      if (p.name && !ts.isComputedPropertyName(p.name)) for (const q of property(type, p.name.text)) note("sent", q);
+    }
+  }
+  if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
+    let from = node.expression;
+    while (ts.isAsExpression(from) || ts.isParenthesizedExpression(from)) from = from.expression;
+    handed(checker.getTypeAtLocation(from), checker.getTypeAtLocation(node));
+  } else if (ts.isExpression(node) && !ts.isObjectLiteralExpression(node)) {
+    const from = checker.getTypeAtLocation(node);
+    const to = carries(from) && checker.getContextualType(node);
+    if (to) handed(from, to);
+  }
+  ts.forEachChild(node, visit);
+}
+
+for (const [name, { routes }] of generated) {
+  for (const one of program.getSourceFile(name)?.statements ?? []) {
+    if (ts.isInterfaceDeclaration(one) && one.name.text === "routes") routes.push(...one.members.map((member) => member.name.text));
+  }
+}
+for (const source of program.getSourceFiles()) {
+  if (program.isSourceFileFromExternalLibrary(source) || source.isDeclarationFile || generated.has(ts.sys.realpath(source.fileName))) continue;
+  if (/(^|\/)(__tests__|tests)\/|\.(test|spec)\.tsx?$/.test(relative(root, source.fileName))) continue;
+  for (const { moduleSpecifier: from, importClause } of source.statements.filter(ts.isImportDeclaration)) {
+    if (importClause && !checker.getSymbolAtLocation(from)) throw new Error(`${from.text} isn't installed, and what comes from it would be lost sight of`);
+  }
+  visit(source);
+}
+
+const sorted = (set) => [...(set ?? [])].sort();
+console.log(JSON.stringify(Object.fromEntries([...generated.values()].map(({ file, uses, calls }) => [file, {
+  calls: sorted(calls),
+  fields: Object.fromEntries(Object.entries(uses).sort().map(([type, { read, sent }]) => [type, { read: sorted(read), sent: sorted(sent) }])),
+}]))));

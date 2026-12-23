@@ -1,8 +1,10 @@
 name: Say which messages a reader uses
 description: >-
-  Looks through a reader's code for the names it uses from the registry's types, and puts them on the registry's branch
-  uses/<reader>, where the page that shows every message reads them. A contract's own names and the commit pinned are
-  all that leaves the reader's repo (gen/uses.py). On a pull request, or without a key, it only says what it found.
+  Looks through a reader's code for the names and the fields it uses from the registry's types, and puts them on the
+  registry's branch uses/<reader>. The page that shows every message reads them there, and so does the check that nothing in
+  use is taken away. A contract's own names, the commit pinned and the time of the code are all that leaves the reader's repo
+  (gen/uses.py). The fields are found by the reader's own type checker, so it goes after the step that installs what that needs.
+  On a pull request, or without a key, it only says which names it found.
 
 inputs:
   reader:

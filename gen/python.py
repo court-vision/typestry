@@ -82,7 +82,8 @@ def write(contract: Contract) -> str:
         aliases.append([*_comment(t.says), f"type {top(t.name, f'type {t.name}')} = Literal[", *words, "]"])
     for t in contract.all(Choice):
         aliases.append([*_comment(t.says), f"type {top(t.name, f'type {t.name}')} = {' | '.join(t.cases.values())}"])
-    messages = [_message(top(t.name, f"type {t.name}"), t) for t in contract.all(Message)]
+    going = may_lack(contract)
+    messages = [_message(top(t.name, f"type {t.name}"), t, going) for t in contract.all(Message)]
     routes = [_route(top(r.name.upper(), f"route {r.name}"), r) for r in contract.routes]
 
     about = [f"# Generated from schemas/{contract.service}.json by python -m gen. Do not edit.",
@@ -95,6 +96,13 @@ def write(contract: Contract) -> str:
                              "\n\n".join(map("\n".join, routes)))
     head = "\n\n".join(filter(None, ("\n".join(about), "from __future__ import annotations", "\n".join(imports), alias)))
     return "\n\n\n".join(filter(None, (head, message, route))) + "\n"
+
+
+def may_lack(contract: Contract) -> set[tuple[str, str]]:
+    """The fields of what a caller reads that it has to do without: those going away. `Route.read` refuses an answer that
+    lacks a field its types have always there, so a caller could never be ahead of the service that deletes one."""
+    read = contract.within([r.answers for r in contract.routes] + [c.takes for c in contract.commands])
+    return {(m.name, f.name) for m in contract.all(Message) if m.name in read for f in m.fields.values() if f.deprecated}
 
 
 def names(contract: Contract) -> dict[str, list[str]]:
@@ -112,15 +120,16 @@ def _uses(contract: Contract) -> list[str]:
         kinds.add(shape.kind)
         shapes += shape.inside()
     used = {"Any": bool(kinds & {"row", "any"}), "Literal": "words" in kinds or any(contract.all(Words)),
-            "NotRequired": not all(f.required for f in fields), "TypedDict": any(contract.all(Message))}
+            "NotRequired": not all(f.required for f in fields) or bool(may_lack(contract)), "TypedDict": any(contract.all(Message))}
     return [name for name in TYPING if used[name]]
 
 
-def _message(name: str, message: Message) -> list[str]:
+def _message(name: str, message: Message, going: set[tuple[str, str]]) -> list[str]:
     fields: dict[str, tuple[list[str], str]] = {}      # what is said of each, over its line, and its type
     for f in message.fields.values():
         of = _type(f.shape) + (" | None" if f.nullable else "")
-        fields[f.name] = _comment(_about(f), "    "), of if f.required else f"NotRequired[{of}]"
+        always = f.required and (message.name, f.name) not in going
+        fields[f.name] = _comment(_about(f), "    "), of if always else f"NotRequired[{of}]"
     if UNFIT & fields.keys():      # a keyword can't be a class's field, and `int` there would hide the type
         body = [line for key, (says, of) in fields.items() for line in (*says, f'    "{key}": {_string(of)},')]
         return [*_comment(message.says), f'{name} = TypedDict("{name}", {{', *body, "})"]
