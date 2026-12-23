@@ -393,13 +393,14 @@ class _Reader:
         if name in types:
             raise ContractError(f"{source}: would be {name}, which is another type's name")
         called[source] = name
-        if "properties" in schema:
+        some = schema.get("oneOf") or schema.get("anyOf") or ()
+        if "properties" in schema and not some:
             self._message(name, schema)
         elif (words := _words(schema)) is not None:
             types[name] = Words(name, _says(schema), words, frozenset(_first(schema)))
         elif "enum" in schema:
             raise ContractError(f"{name}: is not a set of words, or doesn't say what each of them means")
-        elif len(some := schema.get("oneOf") or schema.get("anyOf") or ()) > 1 and {"type": "null"} not in some:
+        elif len(some) > 1 and {"type": "null"} not in some:
             self._choice(name, schema, some)
         else:
             shape, nullable = self._shape(name, schema)
@@ -418,8 +419,9 @@ class _Reader:
 
     def _choice(self, name: str, schema: dict[str, Any], some: list[dict[str, Any]]) -> None:
         """A choice between messages. Rust writes each case out, so it is called by the choice and its word (PressPlace);
-        pydantic's are messages with names of their own."""
-        whole = [self._case(name, case) for case in some]
+        pydantic's are messages with names of their own. What it has beside the choice is in every case."""
+        beside = {key: schema[key] for key in ("properties", "required") if key in schema}
+        whole = [self._case(name, case, beside) for case in some]
         tag = schema.get("discriminator", {}).get("propertyName") or next(
             (key for key in whole[0].get("properties", {}) if all(_word(case, key) for case in whole)), None)
         if not tag or not all(_word(case, tag) for case in whole):
@@ -432,7 +434,7 @@ class _Reader:
             word = _word(read, tag)
             if word in cases:
                 raise ContractError(f"{name}: two of its cases have {word} as their {tag}")
-            if case.keys() == {"$ref"}:
+            if case.keys() == {"$ref"} and not beside:
                 cases[word] = self._type(self._ref(name, case))
                 continue
             cases[word] = name + _camel(word)
@@ -440,13 +442,12 @@ class _Reader:
                 raise ContractError(f"{name}'s {word} case would be {cases[word]}, which is another type's name")
             self._message(cases[word], {**read, "properties": {tag: read["properties"][tag], **read["properties"]}})
 
-    def _case(self, name: str, case: dict[str, Any]) -> dict[str, Any]:
+    def _case(self, name: str, case: dict[str, Any], beside: dict[str, Any]) -> dict[str, Any]:
         """A case with everything it holds: one that is a message of its own plus a tag is written as a reference."""
-        if "$ref" not in case:
-            return case
-        base = self.schemas[self._ref(name, case)]
-        return {**base, **case, "properties": {**base.get("properties", {}), **case.get("properties", {})},
-                "required": [*base.get("required", ()), *case.get("required", ())]}
+        base = self.schemas[self._ref(name, case)] if "$ref" in case else {}
+        parts = (base, case, beside)
+        return {**base, **case, "properties": {key: of for part in parts for key, of in part.get("properties", {}).items()},
+                "required": [key for part in parts for key in part.get("required", ())]}
 
     def _field(self, where: str, name: str, schema: Any, required: bool) -> Field:
         shape, nullable = self._shape(where, schema)

@@ -734,6 +734,60 @@
           }
         }
       }
+    },
+    "/v1/terminal/read": {
+      "post": {
+        "operationId": "terminal_read",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminalReadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalRead"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/terminal/plan": {
+      "post": {
+        "operationId": "terminal_plan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WritePlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WritePlanAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10906,6 +10960,1412 @@
         ],
         "description": "A player a macro names, with why."
       },
+      "TerminalRead": {
+        "type": "object",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/MatchupRead",
+            "type": "object",
+            "properties": {
+              "what": {
+                "type": "string",
+                "const": "matchup"
+              }
+            },
+            "required": [
+              "what"
+            ]
+          },
+          {
+            "$ref": "#/components/schemas/FreeAgentsRead",
+            "type": "object",
+            "properties": {
+              "what": {
+                "type": "string",
+                "const": "free_agents"
+              }
+            },
+            "required": [
+              "what"
+            ]
+          },
+          {
+            "$ref": "#/components/schemas/RosterRead",
+            "type": "object",
+            "properties": {
+              "what": {
+                "type": "string",
+                "const": "roster"
+              }
+            },
+            "required": [
+              "what"
+            ]
+          },
+          {
+            "$ref": "#/components/schemas/GamesRead",
+            "type": "object",
+            "properties": {
+              "what": {
+                "type": "string",
+                "const": "games"
+              }
+            },
+            "required": [
+              "what"
+            ]
+          },
+          {
+            "$ref": "#/components/schemas/PickupsRead",
+            "type": "object",
+            "properties": {
+              "what": {
+                "type": "string",
+                "const": "pickups"
+              }
+            },
+            "required": [
+              "what"
+            ]
+          }
+        ],
+        "description": "What was read, under the ask's own word.",
+        "properties": {
+          "ms": {
+            "type": "number",
+            "format": "double",
+            "description": "How long it took to work out, in milliseconds."
+          }
+        },
+        "required": [
+          "ms"
+        ]
+      },
+      "WeekTag": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "range": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"Dec 14 – 20\""
+          }
+        },
+        "required": [
+          "period",
+          "range"
+        ],
+        "description": "The week a team's answer is about."
+      },
+      "SideScore": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "now": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Points so far and the projected finish; none in a category league, which `record` scores."
+          },
+          "projected": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "left": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0,
+            "description": "Starts still to play this week."
+          }
+        },
+        "required": [
+          "name",
+          "now",
+          "projected",
+          "left"
+        ],
+        "description": "One side of the matchup."
+      },
+      "MatchupRecord": {
+        "type": "object",
+        "properties": {
+          "won": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          },
+          "lost": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          },
+          "tied": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "won",
+          "lost",
+          "tied"
+        ],
+        "description": "A category league's score."
+      },
+      "MatchDay": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          },
+          "key": {
+            "type": "string",
+            "description": "Its folder: \"tue\", or \"tue-12-15\" when a week has two Tuesdays."
+          },
+          "label": {
+            "type": "string",
+            "description": "\"Tue 12/15\""
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DayKind"
+          },
+          "you": {
+            "$ref": "#/components/schemas/MatchDaySide"
+          },
+          "opp": {
+            "$ref": "#/components/schemas/MatchDaySide"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchDayRow"
+            }
+          },
+          "asToday": {
+            "$ref": "#/components/schemas/FlagPerSide",
+            "description": "The spots are today's, not the day's own: how the opponent stands on a day ahead, and either\nside on a finished day nobody recorded."
+          }
+        },
+        "required": [
+          "index",
+          "key",
+          "label",
+          "kind",
+          "you",
+          "opp",
+          "rows",
+          "asToday"
+        ],
+        "description": "One day, spot against spot."
+      },
+      "MatchDaySide": {
+        "type": "object",
+        "properties": {
+          "actual": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "projected": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "live": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          },
+          "done": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          },
+          "toPlay": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "actual",
+          "projected",
+          "live",
+          "done",
+          "toPlay"
+        ],
+        "description": "One side's day: its points, and how many of its players are live, done and still to play."
+      },
+      "MatchDayRow": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "string"
+          },
+          "group": {
+            "$ref": "#/components/schemas/SeatGroup"
+          },
+          "you": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchDayPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchDayPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "edge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Leader"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who leads the spot, by the points that count."
+          }
+        },
+        "required": [
+          "slot",
+          "group",
+          "you",
+          "opp",
+          "edge"
+        ],
+        "description": "One lineup spot, and who is in it on each side."
+      },
+      "MatchDayPlayer": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/TerminalPlayer"
+          },
+          "game": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TerminalGame"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "points": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Scored, or expected (`projected`)."
+          },
+          "projected": {
+            "type": "boolean"
+          },
+          "counts": {
+            "type": "boolean"
+          },
+          "health": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "player",
+          "game",
+          "points",
+          "projected",
+          "counts",
+          "health"
+        ],
+        "description": "A player in a spot, with his night."
+      },
+      "MatchupRead": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/WeekTag"
+          },
+          "format": {
+            "type": "string",
+            "description": "\"points\" or \"categories\"."
+          },
+          "you": {
+            "$ref": "#/components/schemas/SideScore"
+          },
+          "opp": {
+            "$ref": "#/components/schemas/SideScore"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchupRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A category league: the categories each side leads now."
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatBar"
+            }
+          },
+          "day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchDay"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "week",
+          "format",
+          "you",
+          "opp",
+          "record",
+          "categories",
+          "day"
+        ],
+        "description": "The score, and one day of it spot against spot."
+      },
+      "DayTag": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          },
+          "key": {
+            "type": "string",
+            "description": "Its folder: \"tue\", or \"tue-12-15\" when a week has two Tuesdays."
+          },
+          "label": {
+            "type": "string",
+            "description": "\"Tue 12/15\""
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DayKind"
+          }
+        },
+        "required": [
+          "index",
+          "key",
+          "label",
+          "kind"
+        ],
+        "description": "A day of the week as the shell names it."
+      },
+      "FreeAgentRow": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/ShellPlayer"
+          },
+          "opp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who he plays on `day`: \"@LAL\"."
+          },
+          "day": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What he adds to `day`, and to the week."
+          },
+          "week": {
+            "type": "number",
+            "format": "double"
+          },
+          "worth": {
+            "type": "number",
+            "format": "double",
+            "description": "Points a game: over `day` or the games left where the engine prices him, else his recent average."
+          },
+          "season": {
+            "type": "number",
+            "format": "double"
+          },
+          "plays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            },
+            "description": "The days left he plays, by index."
+          },
+          "health": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "waivers": {
+            "type": "boolean"
+          },
+          "drop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TerminalPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who is given up for him, when the rows don't all give up the same player."
+          }
+        },
+        "required": [
+          "player",
+          "opp",
+          "day",
+          "week",
+          "worth",
+          "season",
+          "plays",
+          "health",
+          "waivers",
+          "drop"
+        ],
+        "description": "A free agent, and what he adds."
+      },
+      "FreeAgentsRead": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/WeekTag"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayTag"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day they play, when the ask is a day's."
+          },
+          "addsFrom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayTag"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first day an add made now counts, once that is no longer today."
+          },
+          "scheduled": {
+            "type": "boolean",
+            "description": "The gains are a pickup's made for `day`, not now."
+          },
+          "open": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint",
+            "minimum": 0,
+            "description": "The active spots of `day` no game fills: a game there benches nobody."
+          },
+          "room": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Open roster spots: an add needs no drop."
+          },
+          "drop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TerminalPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The player every row gives up, when they all give up the same one."
+          },
+          "adds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchupAdds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "found": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "How many fit the ask; `rows` are the best of them."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreeAgentRow"
+            }
+          }
+        },
+        "required": [
+          "week",
+          "day",
+          "addsFrom",
+          "scheduled",
+          "open",
+          "room",
+          "drop",
+          "adds",
+          "found",
+          "rows"
+        ],
+        "description": "The free agents, by what each adds."
+      },
+      "RosterRow": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "string"
+          },
+          "group": {
+            "$ref": "#/components/schemas/SeatGroup"
+          },
+          "player": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShellPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None: an open spot."
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RosterCell"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Each day's game, none on a day without one."
+          },
+          "left": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "His games still to finish, those he is ruled out of left out."
+          },
+          "worth": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Expected points a game this week, and over the rest of the season."
+          },
+          "season": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "health": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why he is out, or may be."
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "slot",
+          "group",
+          "player",
+          "days",
+          "left",
+          "worth",
+          "season",
+          "health",
+          "reason",
+          "notes"
+        ],
+        "description": "A roster spot, and who is in it."
+      },
+      "RosterCell": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/CellState"
+          },
+          "opp": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "points": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Scored, or expected."
+          },
+          "counts": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "state",
+          "opp",
+          "points",
+          "counts"
+        ],
+        "description": "A player's game on a day."
+      },
+      "RosterRead": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/WeekTag"
+          },
+          "team": {
+            "type": "string"
+          },
+          "them": {
+            "type": "boolean",
+            "description": "The opponent's."
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayTag"
+            }
+          },
+          "spots": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayTag"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day the spots are from."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterRow"
+            }
+          }
+        },
+        "required": [
+          "week",
+          "team",
+          "them",
+          "days",
+          "spots",
+          "rows"
+        ],
+        "description": "A side's players, in lineup order."
+      },
+      "NightGame": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "away": {
+            "type": "string"
+          },
+          "home": {
+            "type": "string"
+          },
+          "awayScore": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "homeScore": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "state": {
+            "$ref": "#/components/schemas/NightGameState"
+          },
+          "when": {
+            "type": "string",
+            "description": "\"7:30P\", \"Q3 4:12\", \"final\"."
+          },
+          "you": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGamePlayer"
+            },
+            "description": "Who of the matchup plays in it, those in the lineup first."
+          },
+          "opp": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGamePlayer"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "away",
+          "home",
+          "awayScore",
+          "homeScore",
+          "state",
+          "when",
+          "you",
+          "opp"
+        ],
+        "description": "One of them, and who of the matchup plays in it."
+      },
+      "NightGameState": {
+        "type": "string",
+        "enum": [
+          "pre",
+          "live",
+          "final"
+        ],
+        "description": "Where a game stands."
+      },
+      "NightGamePlayer": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/TerminalPlayer"
+          },
+          "points": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Scored so far; none before the tip."
+          },
+          "counts": {
+            "type": "boolean",
+            "description": "In the lineup, so his points count."
+          },
+          "health": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "player",
+          "points",
+          "counts",
+          "health"
+        ],
+        "description": "A player of the matchup who plays in it."
+      },
+      "GamesRead": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "YYYY-MM-DD, and \"Tue 12/22\"."
+          },
+          "label": {
+            "type": "string"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayTag"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The night's day of the team's week; none outside a team, and on a night of another week."
+          },
+          "games": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGame"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "label",
+          "day",
+          "games"
+        ],
+        "description": "A night's games."
+      },
+      "PickupRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "day": {
+            "type": "string",
+            "description": "The day it is for: \"Thu 12/24\"."
+          },
+          "add": {
+            "$ref": "#/components/schemas/TerminalPlayer"
+          },
+          "team": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "drop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TerminalPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When it is tried, or was made, on the reader's clock: \"Wed 12/23 7:05P\". None once it is due."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it waits, where he went, or why it didn't go through."
+          },
+          "lane": {
+            "type": "boolean",
+            "description": "A stream lane's: the lane made it and cancels it."
+          }
+        },
+        "required": [
+          "id",
+          "day",
+          "add",
+          "team",
+          "drop",
+          "status",
+          "at",
+          "note",
+          "lane"
+        ],
+        "description": "A pickup, as the shell prints it."
+      },
+      "PickupsRead": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/WeekTag"
+          },
+          "adds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchupAdds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PickupRow"
+            },
+            "description": "Still to be made, soonest first."
+          },
+          "done": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PickupRow"
+            },
+            "description": "The last week's, newest first."
+          }
+        },
+        "required": [
+          "week",
+          "adds",
+          "waiting",
+          "done"
+        ],
+        "description": "The pickups scheduled, what became of the last week's, and the adds left."
+      },
+      "WritePlanAnswer": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WritePlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "write": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlannedWrite"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it can't be made, for the person who typed it."
+          },
+          "ms": {
+            "type": "number",
+            "format": "double",
+            "description": "How long it took to work out, in milliseconds."
+          }
+        },
+        "description": "What a write will do and the write that makes it: `plan` with `write`, or `error` alone.",
+        "required": [
+          "ms"
+        ]
+      },
+      "WritePlan": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "`lineup`, `add` or `drop`."
+          },
+          "team": {
+            "type": "string"
+          },
+          "day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"Tue 12/22\": the lineup's day, or the day a pickup is scheduled for."
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WritePlanMove"
+            }
+          },
+          "carries": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The days after it that ESPN carries the lineup into (\"Wed–Sun\")."
+          },
+          "add": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WritePlanPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "games": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The free agent's games from the day he counts (`lands`)."
+          },
+          "lands": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The day he counts from (\"Wed\"); \"then\" for a day the week doesn't name."
+          },
+          "drop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WritePlanPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timing": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"Made now, counts today\"."
+          },
+          "leaves": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The day a drop made after today's first tip leaves the roster."
+          },
+          "scheduled": {
+            "type": "boolean",
+            "description": "Scheduled for a later day, not made now."
+          },
+          "gain": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What it does to the week, as projected."
+          },
+          "addsLeft": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Adds left this matchup before this one."
+          }
+        },
+        "required": [
+          "kind",
+          "team",
+          "day",
+          "moves",
+          "carries",
+          "add",
+          "games",
+          "lands",
+          "drop",
+          "timing",
+          "leaves",
+          "scheduled",
+          "gain",
+          "addsLeft"
+        ],
+        "description": "What a write will do, as the shell prints it. Its `id`, which names the kept plan to its send, is the\nbackend's to give."
+      },
+      "WritePlanMove": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "$ref": "#/components/schemas/TerminalPlayer"
+          },
+          "role": {
+            "type": "string",
+            "description": "\"start\", \"bench\" or \"move\"."
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "game": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"@LAL 7:30P\"."
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"out\", \"day to day\"."
+          },
+          "proj": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "hasGame": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "who",
+          "role",
+          "from",
+          "to",
+          "game",
+          "status",
+          "proj",
+          "hasGame"
+        ],
+        "description": "One move of a lineup plan."
+      },
+      "WritePlanPlayer": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "$ref": "#/components/schemas/TerminalPlayer"
+          },
+          "team": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"SAS\", \"PF/C · SAS\"."
+          },
+          "ros": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "His rest-of-season value a game (none: his average stands in)."
+          },
+          "avg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        },
+        "required": [
+          "who",
+          "team",
+          "ros",
+          "avg"
+        ],
+        "description": "A player in a plan."
+      },
+      "PlannedWrite": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "lineup"
+              },
+              "day": {
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0
+              },
+              "scoring_period_id": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "roster_version": {
+                "type": "string"
+              },
+              "moves": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LineupMove"
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "day",
+              "scoring_period_id",
+              "roster_version",
+              "moves"
+            ],
+            "description": "Lineup moves on one ESPN day (`LineupEditorService.apply_manual`)."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "transact"
+              },
+              "add": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64"
+              },
+              "drop": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64"
+              },
+              "scoring_period_id": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "roster_version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "add",
+              "drop",
+              "scoring_period_id",
+              "roster_version"
+            ],
+            "description": "An add, a drop or both, made now on today's board (`RosterTransactionService.apply`)."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "schedule"
+              },
+              "add": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "drop": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64"
+              },
+              "day": {
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0
+              },
+              "scoring_period_id": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "kind",
+              "add",
+              "drop",
+              "day",
+              "scoring_period_id"
+            ],
+            "description": "A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`)."
+          }
+        ],
+        "description": "The write that makes a plan, as the backend's write paths take it."
+      },
+      "LineupMove": {
+        "type": "object",
+        "properties": {
+          "player_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "from_slot_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "to_slot_id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "player_id",
+          "from_slot_id",
+          "to_slot_id"
+        ],
+        "description": "One slot change: from the slot ESPN's board shows to the one asked for."
+      },
       "PlanRequest": {
         "type": "object",
         "properties": {
@@ -14954,6 +16414,18 @@
             ],
             "description": "Also lay the week out for the terminal.",
             "default": null
+          },
+          "pool": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketFreeAgent"
+            },
+            "description": "The market's free agents for the week: with `market`, the terminal's layout names them among its\nplayers (`marketReady`), for an `add` to name.",
+            "default": []
+          },
+          "market": {
+            "type": "boolean",
+            "default": false
           }
         },
         "description": "One team's week: its facts and the what-ifs asked of them."
@@ -15696,6 +17168,13 @@
               "$ref": "#/components/schemas/LineupPlayer"
             },
             "default": []
+          },
+          "roster_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ESPN's version of the board's seating: a write made on it names it, and ESPN refuses one made\non a board that moved since. Absent from the desk's sample and from boards made in tests."
           }
         },
         "description": "ESPN's lineup for one day."
@@ -16278,6 +17757,95 @@
         },
         "description": "Who the layout is for: the team as our app names it, and the reader's time zone."
       },
+      "MarketFreeAgent": {
+        "type": "object",
+        "properties": {
+          "player_id": {
+            "type": "integer",
+            "format": "int64",
+            "default": 0
+          },
+          "nba_player_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "default": null
+          },
+          "name": {
+            "type": "string",
+            "default": ""
+          },
+          "team": {
+            "type": "string",
+            "default": ""
+          },
+          "valid_positions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "injury_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "acquisition_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"free_agent\" or \"waivers\".",
+            "default": null
+          },
+          "avg_points_last_n": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "default": null
+          },
+          "avg_points_season": {
+            "type": "number",
+            "format": "double",
+            "default": 0.0
+          },
+          "game_days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            },
+            "description": "The days left in the period he plays, by day index.",
+            "default": []
+          },
+          "live_values": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "His expected points on each of `game_days`, where the engine prices him.",
+            "default": null
+          },
+          "games_remaining": {
+            "type": "integer",
+            "format": "int64",
+            "default": 0
+          }
+        },
+        "description": "A free agent as the backend's search gives him (`StreamerPlayerResp`)."
+      },
       "DeskRequest": {
         "type": "object",
         "properties": {
@@ -16421,95 +17989,6 @@
           }
         },
         "description": "What the desk reads beside the week's own facts."
-      },
-      "MarketFreeAgent": {
-        "type": "object",
-        "properties": {
-          "player_id": {
-            "type": "integer",
-            "format": "int64",
-            "default": 0
-          },
-          "nba_player_id": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "default": null
-          },
-          "name": {
-            "type": "string",
-            "default": ""
-          },
-          "team": {
-            "type": "string",
-            "default": ""
-          },
-          "valid_positions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "default": []
-          },
-          "injury_status": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "default": null
-          },
-          "acquisition_status": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "\"free_agent\" or \"waivers\".",
-            "default": null
-          },
-          "avg_points_last_n": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "default": null
-          },
-          "avg_points_season": {
-            "type": "number",
-            "format": "double",
-            "default": 0.0
-          },
-          "game_days": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "uint",
-              "minimum": 0
-            },
-            "description": "The days left in the period he plays, by day index.",
-            "default": []
-          },
-          "live_values": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "number",
-              "format": "double"
-            },
-            "description": "His expected points on each of `game_days`, where the engine prices him.",
-            "default": null
-          },
-          "games_remaining": {
-            "type": "integer",
-            "format": "int64",
-            "default": 0
-          }
-        },
-        "description": "A free agent as the backend's search gives him (`StreamerPlayerResp`)."
       },
       "TeamGame": {
         "type": "object",
@@ -17627,6 +19106,565 @@
           }
         ],
         "description": "A macro, without its `@`."
+      },
+      "TerminalReadRequest": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/WeekFacts",
+            "description": "The team's week. No days for the night's games asked outside a team.",
+            "default": {
+              "week": {
+                "matchup_period": 0,
+                "days": [],
+                "final": null
+              },
+              "live": null,
+              "matchup": null,
+              "boards": null,
+              "today_day": null,
+              "verdicts": []
+            }
+          },
+          "desk": {
+            "$ref": "#/components/schemas/DeskFacts",
+            "description": "The stream lanes, pickups still to be made, protections and add limits, and the pool's teams' games."
+          },
+          "pool": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketFreeAgent"
+            },
+            "description": "For `free_agents`: the week's free agents, as the backend's search ranks them.",
+            "default": []
+          },
+          "games": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NbaGame"
+            },
+            "description": "For `games`: the night's games."
+          },
+          "pickups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoredPickup"
+            },
+            "description": "For `pickups`: those still to be made, soonest first, then the last week's, newest first."
+          },
+          "ask": {
+            "$ref": "#/components/schemas/ReadAsk",
+            "description": "What to read; the pickups when none is named."
+          },
+          "tz": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The reader's IANA zone, for times; ET when none or unknown.",
+            "default": null
+          }
+        },
+        "description": "One ask, with the facts the backend read for it: only those the ask needs."
+      },
+      "NbaGame": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "home_team": {
+            "type": "string",
+            "default": ""
+          },
+          "away_team": {
+            "type": "string",
+            "default": ""
+          },
+          "home_score": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "default": null
+          },
+          "away_score": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "default": null
+          },
+          "status": {
+            "type": "string",
+            "description": "\"scheduled\", \"in_progress\" or \"final\".",
+            "default": ""
+          },
+          "period": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "default": null
+          },
+          "game_clock": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"PT04M12.00S\"",
+            "default": null
+          },
+          "start_time_et": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"19:30\"",
+            "default": null
+          }
+        },
+        "description": "One NBA game as the backend reads it (`GameInfo`)."
+      },
+      "StoredPickup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nba_date": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "\"pending\", \"executed\", \"skipped\", \"failed\", \"cancelled\" or \"expired\"."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "add": {
+            "$ref": "#/components/schemas/PickupPlayer"
+          },
+          "drop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickupPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "not_before_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it is first tried, and when a deferred one is tried again."
+          },
+          "next_attempt_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "default": null
+          },
+          "executed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "default": null
+          },
+          "seated_slot": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "lane_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "default": null
+          }
+        },
+        "required": [
+          "id",
+          "nba_date",
+          "status",
+          "add",
+          "not_before_at"
+        ],
+        "description": "One pickup as the backend stores it (`ScheduledPickup`)."
+      },
+      "PickupPlayer": {
+        "type": "object",
+        "properties": {
+          "player_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "team": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "nba_player_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "default": null
+          }
+        },
+        "required": [
+          "player_id",
+          "name"
+        ],
+        "description": "A player of a stored pickup."
+      },
+      "ReadAsk": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "what": {
+                "type": "string",
+                "const": "pickups"
+              }
+            },
+            "required": [
+              "what"
+            ],
+            "description": "The pickups scheduled, and what became of the last week's."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "what": {
+                "type": "string",
+                "const": "matchup"
+              },
+              "day": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "uint",
+                "minimum": 0,
+                "default": null
+              }
+            },
+            "required": [
+              "what"
+            ],
+            "description": "The score, and one day of it spot against spot (none: today's)."
+          },
+          {
+            "$ref": "#/components/schemas/FreeAgentsAsk",
+            "type": "object",
+            "properties": {
+              "what": {
+                "type": "string",
+                "const": "free_agents"
+              }
+            },
+            "required": [
+              "what"
+            ],
+            "description": "The free agents, by what each adds."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "what": {
+                "type": "string",
+                "const": "roster"
+              },
+              "them": {
+                "type": "boolean",
+                "description": "The opponent's.",
+                "default": false
+              }
+            },
+            "required": [
+              "what"
+            ],
+            "description": "A roster over the week."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "what": {
+                "type": "string",
+                "const": "games"
+              },
+              "date": {
+                "type": "string",
+                "description": "YYYY-MM-DD."
+              }
+            },
+            "required": [
+              "what",
+              "date"
+            ],
+            "description": "A night's games, and who of the matchup plays in each."
+          }
+        ],
+        "description": "What to read."
+      },
+      "WaiverStatus": {
+        "type": "string",
+        "enum": [
+          "waivers",
+          "free"
+        ],
+        "description": "Only those on waivers, or only those free to add now."
+      },
+      "FreeAgentsAsk": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint",
+            "minimum": 0,
+            "description": "The day he has to play, by index; none: anyone, by the week.",
+            "default": null
+          },
+          "pos": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"C\", \"G\", \"PG/SF\": any of the positions named.",
+            "default": null
+          },
+          "n": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint",
+            "minimum": 0,
+            "default": null
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaiverStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "Which free agents, and how many."
+      },
+      "WritePlanRequest": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/WeekFacts",
+            "description": "The team's week, as `/v1/week` takes it."
+          },
+          "desk": {
+            "$ref": "#/components/schemas/DeskFacts",
+            "description": "The stream lanes, pickups still to be made, protections and add limits a write is checked\nagainst, and the pool's teams' games."
+          },
+          "pool": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketFreeAgent"
+            },
+            "description": "The free agents the market's search lists for the week: an `add` names one of them.",
+            "default": []
+          },
+          "ask": {
+            "$ref": "#/components/schemas/WriteAsk",
+            "description": "The write, and where it was typed."
+          }
+        },
+        "required": [
+          "week",
+          "ask"
+        ],
+        "description": "One write asked of a team's week, with the facts the desk reads for it."
+      },
+      "WriteAsk": {
+        "type": "object",
+        "properties": {
+          "team": {
+            "type": "string",
+            "description": "The team's name, as the plan prints it."
+          },
+          "day": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint",
+            "minimum": 0,
+            "description": "The day the prompt is in, by index; none: today (a lineup write) or now (an add or a drop).",
+            "default": null
+          },
+          "op": {
+            "$ref": "#/components/schemas/WriteOp"
+          },
+          "tz": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The reader's IANA zone, for tip times; ET when none or unknown.",
+            "default": null
+          }
+        },
+        "required": [
+          "team",
+          "op"
+        ],
+        "description": "The write that was typed, and where."
+      },
+      "WriteOp": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "swap"
+              },
+              "a": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "b": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "kind",
+              "a",
+              "b"
+            ],
+            "description": "Each takes the other's spot."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "start"
+              },
+              "p": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "kind",
+              "p"
+            ],
+            "description": "Into the first open spot he can play, or in place of a starter with no game."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "bench"
+              },
+              "p": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "kind",
+              "p"
+            ],
+            "description": "To the bench."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "drop"
+              },
+              "p": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "kind",
+              "p"
+            ],
+            "description": "Off the roster, now."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "add"
+              },
+              "fa": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "drop": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "default": null
+              }
+            },
+            "required": [
+              "kind",
+              "fa"
+            ],
+            "description": "A free agent picked up, into an open spot (`drop` none) or in place of one of yours; on a later\nday the prompt is in, a pickup scheduled for that day."
+          }
+        ],
+        "description": "A write, its players by ESPN id."
       }
     }
   }

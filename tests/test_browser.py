@@ -80,10 +80,48 @@ def test_a_file_of_the_pages_own(api, tmp_path, capsys):
     assert cli.main([*ask, "backend-api"]) == 0
     text = (tmp_path / "api.ts").read_text()
     assert text.startswith("// Generated from backend-api's contract by typestry") and "export interface KeeperInput {" in text
-    index = text[text.index("export interface components {\n  schemas: {\n"):]
+    index = text[text.index("export interface components {\n  schemas: {\n"):text.index("export interface routes {\n")]
     assert '    "Keeper-Input": KeeperInput;\n' in index and index.count(";\n") == len(api["components"]["schemas"]) + 1
     assert cli.main([*ask, "backend"]) == 1 and "backend has no readers in TypeScript" in capsys.readouterr().err
     assert cli.main([*ask, "pages"]) == 1 and "Add it to gen/documents.py" in capsys.readouterr().err
+
+
+def test_every_route_by_its_method_and_path(api):
+    api["paths"]["/turns"]["post"].update(deprecated=True, requestBody=body(ref("Table")))
+    api["paths"]["/turns"]["delete"] = {"operationId": "forget", "responses": {"204": {"description": "Gone"}}}
+    text = typescript.drop_in(read("backend-api", api))
+    assert text[text.index("export interface routes {"):] == """\
+export interface routes {
+  "GET /week/{team_id}": {
+    query: {
+      /** (YYYY-MM-DD) */
+      day?: string;
+      /** Left out, it reads as 20. */
+      limit?: number;
+    };
+    takes: undefined;
+    answers: Week;
+  };
+  "PUT /week/{team_id}": {
+    query: undefined;
+    takes?: KeeperInput | null;
+    answers: unknown;
+  };
+  /** @deprecated It is going away. */
+  "POST /turns": {
+    query: undefined;
+    takes: Table;
+    answers: unknown;
+  };
+  "DELETE /turns": {
+    query: undefined;
+    takes: undefined;
+    answers: undefined;
+  };
+}
+"""
+    # Only here: the modules are for readers who don't call the service.
+    assert "routes" not in typescript.write(read("backend-api", api))
 
 
 def only(api, path, method="get", **schemas):

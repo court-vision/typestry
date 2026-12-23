@@ -70,7 +70,17 @@ python -m gen types openapi.json --service backend-api --to src/types/generated/
 ```
 
 It is the module above, with every type at the end by the name the API gives it, as openapi-typescript has them:
-`components["schemas"]["DraftKeeper-Input"]`.
+`components["schemas"]["DraftKeeper-Input"]`. After those is every route by its method and path, so a call can be held to
+what its route takes and answers:
+
+```ts
+import type { routes } from "./generated/api";
+
+type Trending = routes["GET /v1/ownership/trending"];
+
+const ask: Trending["query"] = { days: 7, direction: "up" };    // what may follow the ?
+let answer: Trending["answers"];                                // and "takes" is the body
+```
 
 ### Python
 
@@ -178,7 +188,8 @@ A document that only TypeScript reads may be FastAPI's own, whole: query paramet
 stream of events. Go and Python name the first of those they meet, and stop.
 `x-enum-descriptions`, or a `description` beside each `const`, says what each word means. A value may also be a
 map, a tuple, or a choice between messages, told apart by a field that holds a different word in each
-(`"do": "add"`). In Go a choice stays `json.RawMessage`, with a struct written for each case.
+(`"do": "add"`). What a message holds beside its choice is written into every case. In Go a choice stays
+`json.RawMessage`, with a struct written for each case.
 
 **A service in Rust** has its document from the types it already reads and writes, through
 [schemars](https://docs.rs/schemars) (`tests/shapes` is a small one, whole):
