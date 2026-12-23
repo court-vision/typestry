@@ -97,6 +97,11 @@ def write(contract: Contract) -> str:
     return "\n\n\n".join(filter(None, (head, message, route))) + "\n"
 
 
+def names(contract: Contract) -> dict[str, list[str]]:
+    """What each name of the module stands for: a type of the contract, or its route (uses.py)."""
+    return {name: [name] for name in contract.types} | {r.name.upper(): [r.name] for r in contract.routes}
+
+
 def _uses(contract: Contract) -> list[str]:
     """What a contract's module needs from typing."""
     fields = [f for t in contract.all(Message) for f in t.fields.values()]

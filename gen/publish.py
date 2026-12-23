@@ -54,7 +54,7 @@ class Publish:
         self.service, self.document, self.root = service, document, root
         self.schema = f"schemas/{service}.json"
         self.about = about(service)
-        self.home = "origin/main" if self.about.pinned else f"origin/{service}/main"      # where its newest is
+        self.home = f"origin/{self.about.branch(service)}"      # where its newest is
         self.contract = read(service, document)     # refuses what can't be written, before anything moves
 
     def on(self, ref: str) -> Optional[dict[str, Any]]:
@@ -85,7 +85,7 @@ class Publish:
         (self.root / self.schema).parent.mkdir(exist_ok=True)
         (self.root / self.schema).write_text(json.dumps(self.document, indent=2, ensure_ascii=False) + "\n")
         generate(self.root)
-        folders = [writer.path(self.contract).split("/")[0] for writer in WRITERS.values()]
+        folders = ["catalog", *(writer.path(self.contract).split("/")[0] for writer in WRITERS.values())]
         git("add", "-A", "schemas", *(f for f in folders if (self.root / f).exists() or git("ls-files", f)))
         merging = git("rev-parse", "-q", "--verify", "MERGE_HEAD", ok=True)
         if merging or git("diff", "--cached", "--quiet", ok=True) is None:

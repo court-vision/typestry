@@ -120,7 +120,7 @@ def test_a_second_push_keeps_the_first_commit(registry, ci, publishes, document)
 
 def test_a_branch_from_before_a_language_was_added(registry, ci, document, table):
     """It holds the contract, but a reader in the new language would pin a commit without its types."""
-    table("desk", Document(("go",), kept=True))
+    table("desk", Document({"scout": "go"}, kept=True))
     code, out = ci(document, "--branch", "b")
     assert code == 0 and "- Go: " in out and "- TypeScript: " not in out           # only what it is written in
     table("desk", EVERY)
@@ -139,7 +139,7 @@ def test_a_branch_from_before_a_language_was_dropped(registry, ci, publishes, do
     document["info"]["description"] = "Changed"
     ci(document, "--branch", "b")
     pinned = run(registry, "git", "rev-parse", "desk/b")
-    table("desk", Document(("go",), kept=True))
+    table("desk", Document({"scout": "go"}, kept=True))
     other = json.loads(json.dumps(document))
     publishes(other, service="scout")                                              # main's next publish removes it
     document["info"]["description"] = "Changed again"
@@ -206,7 +206,7 @@ def test_main_when_no_branch_holds_it(registry, ci, merge, document):
 
 def test_a_document_nobody_pins(registry, ci, document, table):
     """A pull request's is checked, key or no key, and the service's main puts it on a branch of its own."""
-    table("desk", Document(("typescript",), kept=True, pinned=False))
+    table("desk", Document({"scout": "typescript"}, kept=True, pinned=False))
     assert ci(document)[0] == 0 and branches(registry) == ["desk/main", "main"]
     first = run(registry, "git", "rev-parse", "desk/main")
     document["components"]["schemas"]["Answer"]["properties"]["late"] = {"type": "boolean"}
@@ -218,6 +218,6 @@ def test_a_document_nobody_pins(registry, ci, document, table):
     assert ci(document)[0] == 0 and held(registry, "desk/main") == document
     run(registry, "git", "merge-base", "--is-ancestor", first, "desk/main")
     files = run(registry, "git", "ls-tree", "-r", "--name-only", "desk/main").split()
-    assert files == ["go/go.mod", "schemas/desk.json", "ts/desk.d.ts"]
+    assert files == ["catalog/desk.json", "catalog/index.json", "go/go.mod", "schemas/desk.json", "ts/desk.d.ts"]
     document["webhooks"].clear()
     assert ci(document, "--branch", "b", "--check-only")[0] == 1                   # and still refused

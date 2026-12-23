@@ -4,6 +4,7 @@
     python -m gen breaks <folder>     exit 1 and a line for each change since the schemas in <folder>
                                       that an older build can't take (CI, against the pull request's base)
     python -m gen publish ...         put a service's new contract in the registry (publish.py)
+    python -m gen uses ...            say which messages a reader's code uses (uses.py)
     python -m gen types <document> --service <service> --to <file>
                                       write one document's TypeScript to a file of the reader's own, with every
                                       type by its name in the API at the end (typescript.py's drop_in)
@@ -16,7 +17,7 @@ import json
 import sys
 from pathlib import Path
 
-from gen import publish, typescript
+from gen import publish, typescript, uses
 from gen.contract import ContractError, read
 from gen.documents import about
 from gen.generate import generate, since
@@ -41,6 +42,8 @@ def main(args: list[str]) -> int:
     try:
         if args[:1] == ["publish"]:
             return publish.main(args[1:])
+        if args[:1] == ["uses"]:
+            return uses.main(args[1:])
         if args[:1] == ["types"]:
             return types(args[1:])
         if args == []:
