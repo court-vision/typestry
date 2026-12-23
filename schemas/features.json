@@ -12025,7 +12025,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "`lineup`, `add` or `drop`."
+            "description": "`lineup`, `add`, `drop` or `cancel`."
           },
           "team": {
             "type": "string"
@@ -12042,6 +12042,13 @@
             "items": {
               "$ref": "#/components/schemas/WritePlanMove"
             }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WritePlanDay"
+            },
+            "description": "The lineups of a plan for several days, soonest first; `day` and `moves` are a single day's."
           },
           "carries": {
             "type": [
@@ -12191,6 +12198,26 @@
         ],
         "description": "One move of a lineup plan."
       },
+      "WritePlanDay": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "description": "\"Tue 12/22\""
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WritePlanMove"
+            }
+          }
+        },
+        "required": [
+          "day",
+          "moves"
+        ],
+        "description": "One day's lineup in a plan for several."
+      },
       "WritePlanPlayer": {
         "type": "object",
         "properties": {
@@ -12270,6 +12297,27 @@
             "properties": {
               "kind": {
                 "type": "string",
+                "const": "lineups"
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PlannedDayLineup"
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "days"
+            ],
+            "description": "Several days' lineups, made in turn, soonest first: ESPN carries each into the days after it.",
+            "x-readers-first": true
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
                 "const": "transact"
               },
               "add": {
@@ -12339,6 +12387,25 @@
               "scoring_period_id"
             ],
             "description": "A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`)."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "cancel"
+              },
+              "pickup": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "kind",
+              "pickup"
+            ],
+            "description": "A pickup still to be made, called off (`ScheduledPickupService.cancel`).",
+            "x-readers-first": true
           }
         ],
         "description": "The write that makes a plan, as the backend's write paths take it."
@@ -12365,6 +12432,53 @@
           "to_slot_id"
         ],
         "description": "One slot change: from the slot ESPN's board shows to the one asked for."
+      },
+      "PlannedDayLineup": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          },
+          "scoring_period_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lineup": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "Every player's slot, so what is sent is the plan whatever an earlier day's write carried in."
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupMove"
+            },
+            "description": "Its moves from the lineup it will find, as the plan prints them."
+          }
+        },
+        "required": [
+          "day",
+          "scoring_period_id",
+          "lineup",
+          "moves"
+        ],
+        "description": "A day's whole lineup."
       },
       "PlanRequest": {
         "type": "object",
@@ -18209,6 +18323,20 @@
           "date": {
             "type": "string",
             "format": "date"
+          },
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "What the backend stores it as, for calling it off.",
+            "default": null
+          },
+          "lane": {
+            "type": "boolean",
+            "description": "A stream lane's: the lane made it and calls it off.",
+            "default": false
           }
         },
         "required": [
@@ -19550,6 +19678,29 @@
             ],
             "description": "The reader's IANA zone, for tip times; ET when none or unknown.",
             "default": null
+          },
+          "today": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "`auto` on today: today's lineup as the lineup editor fills it, which knows ESPN's locks and\nDime's pins; the slot of each player it moves.",
+            "default": null
           }
         },
         "required": [
@@ -19662,6 +19813,59 @@
               "fa"
             ],
             "description": "A free agent picked up, into an open spot (`drop` none) or in place of one of yours; on a later\nday the prompt is in, a pickup scheduled for that day."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "ir"
+              },
+              "p": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "kind",
+              "p"
+            ],
+            "description": "An injured player to an IR spot."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "auto"
+              },
+              "week": {
+                "type": "boolean",
+                "default": false
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "description": "The best lineup for the day, or for every day left in the week."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "cancel"
+              },
+              "pickup": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "kind",
+              "pickup"
+            ],
+            "description": "A pickup scheduled for a later day, called off."
           }
         ],
         "description": "A write, its players by ESPN id."
