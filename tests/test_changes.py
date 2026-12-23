@@ -100,7 +100,7 @@ def test_what_was_deprecated_may_go(document):
 
 # Live: the new server reads what an older caller asks (CancelPickup), and that caller reads its answer (Answer).
 
-PAGE = Document(("typescript",), kept=False)
+PAGE = Document({"scout": "typescript"}, kept=False)
 
 
 def required(d, name, *fields):

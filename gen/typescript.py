@@ -91,6 +91,11 @@ def write(contract: Contract) -> str:
                       *_comment(f"The contract of the {contract.title}. {contract.says}".strip()), "", *body])
 
 
+def names(contract: Contract) -> dict[str, list[str]]:
+    """What each name of the module stands for: a type of the contract (uses.py)."""
+    return {name: [name] for name in contract.types}
+
+
 def _route(route: Route) -> list[str]:
     going = " @deprecated It is going away." if route.deprecated else ""
     query = ["    query: undefined;"]

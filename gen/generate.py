@@ -1,5 +1,6 @@
 """
-From schemas/<service>.json to the files of every language its readers use (documents.py).
+From schemas/<service>.json to the files of every language its readers use (documents.py), and to what the page
+that shows them reads (catalog.py).
 """
 
 from __future__ import annotations
@@ -7,12 +8,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from gen import golang, python, typescript
+from gen import catalog, golang, python, typescript
 from gen.changes import breaks
 from gen.contract import Contract, ContractError, read
 from gen.documents import about
 
-WRITERS = {"go": golang, "typescript": typescript, "python": python}     # each has path(contract) and write(contract)
+WRITERS = {"go": golang, "typescript": typescript, "python": python}     # each has path, write and names
 
 
 def contracts(folder: Path) -> dict[str, Contract]:
@@ -25,7 +26,8 @@ def paths(contract: Contract) -> list[str]:
 
 
 def generate(root: Path, *, check: bool = False) -> list[str]:
-    """Write the files that are behind their schema, and remove those of a language the document isn't written in.
+    """Write the files that are behind their schema, and remove those of a language the document isn't written in,
+    and the catalog of a document that is gone.
     With `check`, only name them."""
     want, owner = {}, {}
     everything = contracts(root / "schemas").values()
@@ -37,9 +39,12 @@ def generate(root: Path, *, check: bool = False) -> list[str]:
             if owner.setdefault(path, contract.service) != contract.service:
                 raise ContractError(f"{contract.service} and {owner[path]} would both be written to {path}")
             want[path] = WRITERS[language].write(contract)
+        want[catalog.path(contract.service)] = catalog.write(contract)
+    want[catalog.INDEX] = catalog.index()
     behind = [path for path, text in want.items() if not (root / path).exists() or (root / path).read_text() != text]
     others = dict.fromkeys(writer.path(contract) for contract in everything for writer in WRITERS.values())
-    left = [path for path in others if path not in want and (root / path).exists()]
+    shown = [f"catalog/{file.name}" for file in sorted((root / "catalog").glob("*.json"))]
+    left = [path for path in (*others, *shown) if path not in want and (root / path).exists()]
     if not check:
         for path in behind:
             (root / path).parent.mkdir(parents=True, exist_ok=True)
