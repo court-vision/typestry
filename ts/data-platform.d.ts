@@ -31,6 +31,43 @@ export type ApiStatus =
   | "rate_limited"
   | "server_error";
 
+/** An object of the flows service that this service gives a time. */
+export type TimedObject =
+  /** one game night, by its date: the post-game pipelines */
+  | "Night"
+  /** one day's rankings, by its date: the projection, the boards, the scores and the analyst */
+  | "Morning"
+  /** a job of the calendar, by its name */
+  | "Calendar";
+
+/**
+ * Where a game night stands, as live stats has it. It is a state and not a change: gofer's clock sends
+ * it on until it is taken, and again when it reads differently, and a repeat changes nothing.
+ */
+export interface NightState {
+  /** which night, an Eastern date (YYYY-MM-DD) */
+  night: string;
+  /** every game of the night is final and its final box score is stored */
+  final: boolean;
+  /**
+   * when a final box score's lines last went into the game log, which the pricing engine reads (RFC
+   * 3339)
+   */
+  lines_at?: string | null;
+}
+
+/** What an object answers something it is told. */
+export interface Taken {
+  /** when it acts on it; none when it had nothing to do about it (RFC 3339) */
+  due_at?: string | null;
+}
+
+/** Something the pricing engine reads has changed: it prices again. */
+export interface Poke {
+  /** what changed, for the logs */
+  why: string;
+}
+
 /** The answer of a live-stats call. */
 export interface LiveStatsResponse {
   status: ApiStatus;
@@ -64,6 +101,11 @@ export interface LiveStatsData {
    * plays holds up no stat line. Null when there are none.
    */
   plays_due?: NbaGameId[] | null;
+  /**
+   * where the night stands, for the flow that runs it; null before the games start, on a day without
+   * any, and when it could not be read
+   */
+  night?: NightState | null;
 }
 
 /** The night as a live run left it, or the part of it that changed. */
@@ -210,4 +252,95 @@ export interface GamePlay {
   players: NbaPlayerId[];
   /** (RFC 3339) */
   happened_at: string | null;
+}
+
+/** An object asks what there is to do now. */
+export interface Look {
+  /** when it was due: a look that comes late is for the moment it was set for (RFC 3339) */
+  due_at?: string | null;
+  /** a Night's memory */
+  night?: NightMemory | null;
+}
+
+/**
+ * What a Night object keeps of its night between looks: each answer carries the whole of it, and the
+ * next look sends it back.
+ */
+export interface NightMemory {
+  /** live stats has every game final and stored */
+  final?: boolean;
+  /** the night's game log and season lines are stored, and what reads them has been told */
+  game_logs?: boolean;
+  /** the record (nba.pipeline_batches) of the stretch of pipelines now running, while one is */
+  batch?: string | null;
+}
+
+/** The envelope around a look's answer. */
+export interface LookStepResp {
+  status: ApiStatus;
+  message: string;
+  data?: LookAnswer | null;
+  error_code?: string | null;
+  timestamp?: string | null;
+}
+
+/**
+ * What one look did, and what follows from it. A look does one thing (runs one pipeline, say) and
+ * answers now as its next time while there is more, so each thing is a step of its own in the flow. A
+ * pipeline that failed is an answer like any other, with the time it is tried again.
+ */
+export interface LookAnswer {
+  /** what it did or found, in words, for the logs */
+  did: string;
+  /** when the object looks next; none when there is nothing left to come back for (RFC 3339) */
+  due_at?: string | null;
+  /** what the pricing engine reads has moved: it is poked */
+  reprice?: boolean;
+  /** the times this sets for other objects */
+  timed: Timer[];
+  /** a Night's memory from here on */
+  night?: NightMemory | null;
+}
+
+/** When an object has to look next. */
+export interface Timer {
+  /** which kind of object */
+  object: TimedObject;
+  /** which one */
+  key: string;
+  /** when it is due (RFC 3339) */
+  due_at: string;
+}
+
+/** The envelope around the timers. */
+export interface TimersStepResp {
+  status: ApiStatus;
+  message: string;
+  data?: Timers | null;
+  error_code?: string | null;
+  timestamp?: string | null;
+}
+
+/** Every time that is set as the database has it now: what the flows service restores its own from. */
+export interface Timers {
+  /** one per object that has something to come back for */
+  timers: Timer[];
+}
+
+/** Response for POST /v1/internal/night-prices. */
+export interface NightPricesResponse {
+  status: ApiStatus;
+  message: string;
+  data: NightPricesKept;
+}
+
+export interface NightPricesKept {
+  /** (YYYY-MM-DD) */
+  game_date: string;
+  /** Players whose game that night is still to come */
+  players: number;
+  /** Prices stored: first ones of the day, and those that moved */
+  kept: number;
+  /** Set once every game of the day has begun: gofer does not call again before then (RFC 3339) */
+  rest_until: string | null;
 }
