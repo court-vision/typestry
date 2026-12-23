@@ -3282,8 +3282,11 @@ class BoardMark(TypedDict):
     gain: float
     # How far luck alone moves that share: one standard error.
     noise: float
-    # The seasons it is better in, of how many.
+    # The seasons it is better in.
     better: int
+    # The seasons it is worse in. In one where it changes nothing it is neither.
+    worse: int
+    # How many seasons both were scored on.
     seasons: int
     reads: BoardReads
 
@@ -3300,8 +3303,11 @@ class GroupMark(TypedDict):
     gain: float
     # How far luck alone moves that share: one standard error.
     noise: float
-    # The seasons it is better in, of how many.
+    # The seasons it is better in.
     better: int
+    # The seasons it is worse in. In one where it changes nothing it is neither.
+    worse: int
+    # How many seasons both were scored on.
     seasons: int
     reads: BoardReads
 

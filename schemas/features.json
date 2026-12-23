@@ -7617,12 +7617,19 @@
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "description": "The seasons it is better in, of how many."
+            "description": "The seasons it is better in."
+          },
+          "worse": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The seasons it is worse in. In one where it changes nothing it is neither."
           },
           "seasons": {
             "type": "integer",
             "format": "uint",
-            "minimum": 0
+            "minimum": 0,
+            "description": "How many seasons both were scored on."
           },
           "reads": {
             "$ref": "#/components/schemas/BoardReads"
@@ -7636,6 +7643,7 @@
           "gain",
           "noise",
           "better",
+          "worse",
           "seasons",
           "reads"
         ],
@@ -7763,12 +7771,19 @@
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "description": "The seasons it is better in, of how many."
+            "description": "The seasons it is better in."
+          },
+          "worse": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The seasons it is worse in. In one where it changes nothing it is neither."
           },
           "seasons": {
             "type": "integer",
             "format": "uint",
-            "minimum": 0
+            "minimum": 0,
+            "description": "How many seasons both were scored on."
           },
           "reads": {
             "$ref": "#/components/schemas/BoardReads"
@@ -7782,6 +7797,7 @@
           "gain",
           "noise",
           "better",
+          "worse",
           "seasons",
           "reads"
         ],
