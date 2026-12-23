@@ -237,10 +237,10 @@ type ReadAsk = ReadAskPickups | ReadAskMatchup | ReadAskFreeAgents | ReadAskRost
 type TerminalRead = TerminalReadMatchup | TerminalReadFreeAgents | TerminalReadRoster | TerminalReadGames | TerminalReadPickups
 
 # A write, its players by ESPN id.
-type WriteOp = WriteOpSwap | WriteOpStart | WriteOpBench | WriteOpDrop | WriteOpAdd | WriteOpIr | WriteOpAuto | WriteOpCancel
+type WriteOp = WriteOpSwap | WriteOpStart | WriteOpBench | WriteOpDrop | WriteOpAdd | WriteOpSet
 
 # The write that makes a plan, as the backend's write paths take it.
-type PlannedWrite = PlannedWriteLineup | PlannedWriteLineups | PlannedWriteTransact | PlannedWriteSchedule | PlannedWriteCancel
+type PlannedWrite = PlannedWriteLineup | PlannedWriteTransact | PlannedWriteSchedule
 
 
 class PlanRequest(TypedDict):
@@ -4160,10 +4160,6 @@ class PendingPickup(TypedDict):
     drop: NotRequired[int | None]
     # (YYYY-MM-DD)
     date: str
-    # What the backend stores it as, for calling it off.
-    id: NotRequired[int | None]
-    # A stream lane's: the lane made it and calls it off.
-    lane: NotRequired[bool]
 
 
 class NamedPlayer(TypedDict):
@@ -5353,9 +5349,6 @@ class WriteAsk(TypedDict):
     op: WriteOp
     # The reader's IANA zone, for tip times; ET when none or unknown.
     tz: NotRequired[str | None]
-    # `auto` on today: today's lineup as the lineup editor fills it, which knows ESPN's locks and Dime's pins;
-    # the slot of each player it moves.
-    today: NotRequired[list[tuple[int, int]] | None]
 
 
 class WriteOpSwap(TypedDict):
@@ -5397,25 +5390,13 @@ class WriteOpAdd(TypedDict):
     drop: NotRequired[int | None]
 
 
-class WriteOpIr(TypedDict):
-    """An injured player to an IR spot."""
+class WriteOpSet(TypedDict):
+    """Each `[player, slot]` into that slot on the day, as one lineup write: a lineup Dime proposed (a
+    chip), checked as ESPN checks any lineup.
+    """
 
-    kind: Literal["ir"]
-    p: int
-
-
-class WriteOpAuto(TypedDict):
-    """The best lineup for the day, or for every day left in the week."""
-
-    kind: Literal["auto"]
-    week: NotRequired[bool]
-
-
-class WriteOpCancel(TypedDict):
-    """A pickup scheduled for a later day, called off."""
-
-    kind: Literal["cancel"]
-    pickup: int
+    kind: Literal["set"]
+    moves: list[list[int]]
 
 
 class WritePlanAnswer(TypedDict):
@@ -5434,14 +5415,12 @@ class WritePlan(TypedDict):
     the backend's to give.
     """
 
-    # `lineup`, `add`, `drop` or `cancel`.
+    # `lineup`, `add` or `drop`.
     kind: str
     team: str
     # "Tue 12/22": the lineup's day, or the day a pickup is scheduled for.
     day: str | None
     moves: list[WritePlanMove]
-    # The lineups of a plan for several days, soonest first; `day` and `moves` are a single day's.
-    days: NotRequired[list[WritePlanDay]]
     # The days after it that ESPN carries the lineup into ("Wed–Sun").
     carries: str | None
     add: WritePlanPlayer | None
@@ -5478,14 +5457,6 @@ WritePlanMove = TypedDict("WritePlanMove", {
 })
 
 
-class WritePlanDay(TypedDict):
-    """One day's lineup in a plan for several."""
-
-    # "Tue 12/22"
-    day: str
-    moves: list[WritePlanMove]
-
-
 class WritePlanPlayer(TypedDict):
     """A player in a plan."""
 
@@ -5515,24 +5486,6 @@ class LineupMove(TypedDict):
     to_slot_id: int
 
 
-class PlannedWriteLineups(TypedDict):
-    """Several days' lineups, made in turn, soonest first: ESPN carries each into the days after it."""
-
-    kind: Literal["lineups"]
-    days: list[PlannedDayLineup]
-
-
-class PlannedDayLineup(TypedDict):
-    """A day's whole lineup."""
-
-    day: int
-    scoring_period_id: int
-    # Every player's slot, so what is sent is the plan whatever an earlier day's write carried in.
-    lineup: list[tuple[int, int]]
-    # Its moves from the lineup it will find, as the plan prints them.
-    moves: list[LineupMove]
-
-
 class PlannedWriteTransact(TypedDict):
     """An add, a drop or both, made now on today's board (`RosterTransactionService.apply`)."""
 
@@ -5551,13 +5504,6 @@ class PlannedWriteSchedule(TypedDict):
     drop: int | None
     day: int
     scoring_period_id: int
-
-
-class PlannedWriteCancel(TypedDict):
-    """A pickup still to be made, called off (`ScheduledPickupService.cancel`)."""
-
-    kind: Literal["cancel"]
-    pickup: int
 
 
 STREAM_PLAN: Route[PlanRequest, StreamPlan] = Route(
