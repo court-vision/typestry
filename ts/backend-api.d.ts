@@ -5551,6 +5551,37 @@ export interface ScheduledPickupResp {
   timestamp: string | null;
 }
 
+export interface PlayerLinesResp {
+  data: PlayerLinesData | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface PlayerLinesData {
+  lines: PlayerLine[];
+  season: string;
+  window: string;
+}
+
+/** One player's averages a game over the window. */
+export interface PlayerLine {
+  ast: number;
+  blk: number;
+  fg3m: number;
+  fg_pct: number | null;
+  fpts: number | null;
+  ft_pct: number | null;
+  gp: number;
+  min: number;
+  nba_player_id: number;
+  pts: number;
+  reb: number;
+  stl: number;
+  tov: number;
+}
+
 export interface RosterProtectionsResp {
   data: RosterProtectionsData | null;
   error_code: string | null;
