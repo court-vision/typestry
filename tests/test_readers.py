@@ -163,5 +163,30 @@ def test_a_message_two_calls_have_and_one_split_from(document):
     document["paths"]["/pickups"] = {"get": {"operationId": "pickups", "responses": {"200": body(ref("Answer"))}}}
     split["paths"]["/pickups"] = {"get": {"operationId": "pickups", "responses": {"200": body(ref("Slim"))}}}
     old, new = read("desk", document), read("desk", split)
-    assert gone(old, new).fields == {"read": {("Answer", "days"), ("Answer", "due_at"), ("Answer", "pickup"), ("Answer", "why")}, "sent": set()}
+    assert gone(old, new).fields == {"read": {("Answer", name, "GET /pickups") for name in ("days", "due_at", "pickup", "why")}, "sent": set()}
     assert not gone(old, new, ["POST /pickups/{pickup_id}/cancel"]) and not gone(old, old)
+
+
+def test_a_field_that_went_from_another_call_before(table, publishes, ci, report, live):     # noqa: F811
+    """What the reader pins has it in both. It went from the one a while ago, and goes from the one that is called now."""
+    table("desk", LIVE)
+    live["paths"]["/pickups"] = {"get": {"operationId": "pickups", "responses": {"200": body(ref("Answer"))}}}
+    live["components"]["schemas"]["Slim"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": ref("Outcome")}}
+    live["components"]["schemas"]["Answer"]["required"] = ["outcome"]
+    publishes(live)
+    report("c", {}, [])
+    first = copy.deepcopy(live)
+    first["paths"]["/pickups"]["get"]["responses"] = {"200": body(ref("Slim"))}
+    publishes(first)
+    report("c", {"Answer": {"read": ["due_at"]}}, ["cancel_pickup"], at="2026-12-23T11:00:00Z", pinned="main~1")
+    code, out = ci(without(first, "Answer", "due_at"), "--branch", "x")
+    assert code == 1 and "- c reads `Answer.due_at`" in out
+
+
+def test_a_body_that_is_gone_whole(table, publishes, ci, report, live):     # noqa: F811
+    table("desk", LIVE)
+    publishes(live)
+    report("c", {"CancelPickup": {"sent": ["team_id"]}}, ["cancel_pickup"])
+    del live["paths"]["/pickups/{pickup_id}/cancel"]["post"]["requestBody"]
+    code, out = ci(live, "--branch", "x")
+    assert code == 1 and "- c sends `CancelPickup.team_id`" in out

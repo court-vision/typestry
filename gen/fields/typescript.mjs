@@ -21,9 +21,7 @@ const generated = new Map(process.argv.slice(3).map((file) => [ts.sys.realpath(r
 const fail = (diagnostic) => {
   throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
 };
-const config = ts.getParsedCommandLineOfConfigFile(resolve(root, "tsconfig.json"), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: fail });
-const program = ts.createProgram(config.fileNames, config.options);
-const checker = program.getTypeChecker();
+let program, checker;       // of the project that is looked through: a page may be several, each with a tsconfig of its own
 
 /** The generated fields a property stands for: one, or one of each part of a union. The two indexes at a file's end
  * (typescript.py's drop_in) are no message's. */
@@ -139,28 +137,53 @@ function at(address, path) {
   return fit.includes(0) ? 0 : fit.reduce((a, b) => a + b);
 }
 
+/** The object literal that an expression is, through the name it was given. */
+function literal(node) {
+  if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)) return literal(node.expression);
+  if (ts.isIdentifier(node)) {
+    const is = checker.getSymbolAtLocation(node)?.valueDeclaration;
+    return is && ts.isVariableDeclaration(is) && is.initializer ? literal(is.initializer) : undefined;
+  }
+  return ts.isObjectLiteralExpression(node) ? node : undefined;
+}
+
+/** The method that a call's options give, as each text it may be. None if they have none, or it can't be told. */
+function method(options) {
+  const said = literal(options)?.properties.findLast((p) => ts.isSpreadAssignment(p) || p.name?.text === "method");
+  if (said && ts.isPropertyAssignment(said)) return texts(said.initializer);
+  if (said && ts.isSpreadAssignment(said)) return method(said.expression);
+  return [];
+}
+
+/** Whether something of a type may say a call's method, as fetch's options do. */
+const says = (type) => parts(type).some((part) => part.flags & ts.TypeFlags.Object && checker.getPropertyOfType(part, "method"));
+
 /** The routes at the addresses among some expressions: a call's arguments, or what a function returns. An address may be
- * in two of them, its start and then the rest. Which method is among them too, or it is a GET. */
+ * in two of them, its start and then the rest. Which method is among them too. Without one it is a GET, if the call had a
+ * place to say another, and otherwise any of those at the address. */
 const METHOD = /^(GET|POST|PUT|PATCH|DELETE)$/;
-function addresses(given) {
+function addresses(given, call) {
   const known = given.map((one) => (ts.isObjectLiteralExpression(one) || ts.isFunctionLike(one) ? [] : texts(one)));
   const all = [...known.flat(), ...known.flatMap((starts, i) => starts.flatMap((start) => (known[i + 1] ?? []).filter((rest) => rest.startsWith("/")).map((rest) => start + rest)))];
   const paths = all.map((text) => text.replace(/^(https?:\/\/[^/]*|\0)(?=\/)/, "").split("?")[0]).filter((text) => /^\/[^\0]/.test(text));
   if (!paths.length) return;
-  const methods = given.flatMap((one, i) => (ts.isObjectLiteralExpression(one)
-    ? one.properties.filter((p) => ts.isPropertyAssignment(p) && p.name.text === "method").flatMap((p) => texts(p.initializer)) : known[i])).filter((text) => METHOD.test(text));
+  let methods = [...given.flatMap(method), ...known.flat()].filter((text) => METHOD.test(text));
+  if (!methods.length && call && !given.some((one) => says(checker.getTypeAtLocation(one)))) {
+    const takes = checker.getResolvedSignature(call)?.parameters ?? [];
+    if (takes.some((one) => says(checker.getTypeOfSymbolAtLocation(one, call)))) methods = ["GET"];
+  }
   for (const { routes, calls } of generated.values()) {
     for (const address of paths) {
       const fits = routes.map((route) => [route, at(address, route.split(" ")[1])]).filter(([, fit]) => fit);
       const best = fits.filter(([, fit]) => fit === Math.max(...fits.map((one) => one[1]))).map(([route]) => route);
-      const said = best.filter((route) => (methods.length ? methods : ["GET"]).includes(route.split(" ")[0]));
+      const said = best.filter((route) => methods.includes(route.split(" ")[0]));
       for (const route of said.length ? said : best) calls.add(route);
     }
   }
 }
 
 function visit(node) {
-  if ((ts.isCallExpression(node) || ts.isNewExpression(node)) && node.arguments) addresses(node.arguments);
+  if ((ts.isCallExpression(node) || ts.isNewExpression(node)) && node.arguments) addresses(node.arguments, node);
   if (ts.isReturnStatement(node) && node.expression) addresses([node.expression]);
   if (ts.isArrowFunction(node) && !ts.isBlock(node.body)) addresses([node.body]);
   if (ts.isPropertyAccessExpression(node)) {
@@ -194,19 +217,30 @@ function visit(node) {
   ts.forEachChild(node, visit);
 }
 
-for (const [name, { routes }] of generated) {
-  for (const one of program.getSourceFile(name)?.statements ?? []) {
-    if (ts.isInterfaceDeclaration(one) && one.name.text === "routes") routes.push(...one.members.map((member) => member.name.text));
+/** Look through a project's own code, and through every project that its tsconfig refers to. */
+const looked = new Set();
+function look(path) {
+  if (looked.has(path)) return;
+  looked.add(path);
+  const config = ts.getParsedCommandLineOfConfigFile(path, {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: fail });
+  for (const other of config.projectReferences ?? []) look(ts.resolveProjectReferencePath(other));
+  program = ts.createProgram(config.fileNames, config.options);
+  checker = program.getTypeChecker();
+  for (const known of [fields, written, carrying, seen]) known.clear();       // by the types of one checker
+  for (const [name, one] of generated) {
+    const index = program.getSourceFile(name)?.statements.find((s) => ts.isInterfaceDeclaration(s) && s.name.text === "routes");
+    one.routes = index?.members.map((member) => member.name.text) ?? [];
+  }
+  for (const source of program.getSourceFiles()) {
+    if (program.isSourceFileFromExternalLibrary(source) || source.isDeclarationFile || generated.has(ts.sys.realpath(source.fileName))) continue;
+    if (/(^|\/)(__tests__|tests)\/|\.(test|spec)\.tsx?$/.test(relative(root, source.fileName))) continue;
+    for (const { moduleSpecifier: from, importClause } of source.statements.filter(ts.isImportDeclaration)) {
+      if (importClause && !checker.getSymbolAtLocation(from)) throw new Error(`${from.text} isn't installed, and what comes from it would be lost sight of`);
+    }
+    visit(source);
   }
 }
-for (const source of program.getSourceFiles()) {
-  if (program.isSourceFileFromExternalLibrary(source) || source.isDeclarationFile || generated.has(ts.sys.realpath(source.fileName))) continue;
-  if (/(^|\/)(__tests__|tests)\/|\.(test|spec)\.tsx?$/.test(relative(root, source.fileName))) continue;
-  for (const { moduleSpecifier: from, importClause } of source.statements.filter(ts.isImportDeclaration)) {
-    if (importClause && !checker.getSymbolAtLocation(from)) throw new Error(`${from.text} isn't installed, and what comes from it would be lost sight of`);
-  }
-  visit(source);
-}
+look(resolve(root, "tsconfig.json"));
 
 const sorted = (set) => [...(set ?? [])].sort();
 console.log(JSON.stringify(Object.fromEntries([...generated.values()].map(({ file, uses, calls }) => [file, {

@@ -133,22 +133,28 @@ def places(tree: ast.Module, known: set[str]) -> Iterator[Place]:
     held = {n.id for n in nodes if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {n.arg for n in nodes if isinstance(n, ast.arg)}
     types = {id(part) for n in nodes for one in (getattr(n, "annotation", None), getattr(n, "returns", None), *getattr(n, "bases", ()))
              if one for part in ast.walk(one)}
+
+    def at(of: ast.expr, key: ast.expr, why: str = "read") -> Iterator[Place]:
+        """What is asked of `of[key]`, and of each other way to say it."""
+        if _text(key) in known:
+            yield Place(of, why, _text(key))
+        elif _worked_out(key, held):
+            where = f"{key.lineno}:{key.col_offset}"
+            yield Place(of, "at", where)
+            yield Place(key, "key", where)
+
     for node in nodes:
         if isinstance(node, ast.Call):
             for one in node.keywords:
                 if one.arg is None:
                     yield Place(one.value, "into", ast.unparse(node.func).split(".")[-1])
-        if isinstance(node, ast.Subscript) and id(node) not in types:
-            if isinstance(node.slice, ast.IfExp) or isinstance(node.slice, ast.Name) and node.slice.id in held:
-                yield Place(node.value, "at", f"{node.lineno}:{node.col_offset}")
-                yield Place(node.slice, "key", f"{node.lineno}:{node.col_offset}")
-            elif _text(node.slice) in known and ast.unparse(node.value).split(".")[-1] != "Literal":
-                yield Place(node.value, "read" if isinstance(node.ctx, ast.Load) else "sent", _text(node.slice))
+        if isinstance(node, ast.Subscript):
+            if id(node) not in types and ast.unparse(node.value).split(".")[-1] != "Literal":
+                yield from at(node.value, node.slice, "read" if isinstance(node.ctx, ast.Load) else "sent")
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in METHODS and node.args:
-            if _text(node.args[0]) in known:
-                yield Place(node.func.value, "read", _text(node.args[0]))
-        elif isinstance(node, ast.Compare) and isinstance(node.ops[0], (ast.In, ast.NotIn)) and _text(node.left) in known:
-            yield Place(node.comparators[0], "read", _text(node.left))
+            yield from at(node.func.value, node.args[0])
+        elif isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], (ast.In, ast.NotIn)):
+            yield from at(node.comparators[0], node.left)
         elif isinstance(node, ast.Dict):
             for key, value in zip(node.keys, node.values):
                 if key is None:
@@ -156,6 +162,15 @@ def places(tree: ast.Module, known: set[str]) -> Iterator[Place]:
                     yield Place(value, "spread", f"{value.lineno}:{value.col_offset}")
             if names := [_text(key) for key in node.keys if _text(key) in known]:
                 yield Place(node, "sent", " ".join(names))
+
+
+def _worked_out(key: ast.expr, held: set[str]) -> bool:
+    """Whether a key is a value that the code has, and not a type, which is in brackets too (`list[Week]`)."""
+    if isinstance(key, (ast.IfExp, ast.Call, ast.JoinedStr)):
+        return True
+    while isinstance(key, (ast.Attribute, ast.Subscript)):
+        key = key.value
+    return isinstance(key, ast.Name) and key.id in held
 
 
 def _text(node: Optional[ast.expr]) -> str:

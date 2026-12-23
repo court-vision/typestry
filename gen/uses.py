@@ -289,12 +289,12 @@ def uses(reader: str, root: Path, *, inside: bool = True) -> dict:
             looked = False
         for program in programs:
             for service in program.names.keys() | program.fields.keys():
-                if names := program.names[service]:
-                    messages = {message: {how: sorted(some) for how, some in sorted(hows.items()) if some}
-                                for message, hows in sorted(program.fields[service].items())}
+                messages = {message: {how: sorted(some) for how, some in sorted(hows.items()) if some}
+                            for message, hows in sorted(program.fields[service].items()) if any(hows.values())}
+                if names := program.names[service] | messages.keys():       # a message may be used without a name, inside another
                     reads.setdefault(program.name, {})[service] = {
                         "document": service, "pinned": sha if about(service).pinned else None, "names": sorted(names),
-                        **({"fields": {message: hows for message, hows in messages.items() if hows}} if looked else {})}
+                        **({"fields": messages} if looked else {})}
     if missing := sorted({s for found in reads.values() for s in found if reader not in about(s).readers}):
         raise ContractError(f"{reader} reads {' and '.join(missing)}, and gen/documents.py doesn't say so")
     return {"reader": reader, "at": committed(root),

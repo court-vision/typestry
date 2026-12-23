@@ -25,7 +25,8 @@ WEEK = {
             "put": {"operationId": "save_week", "responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Week"}}}}},
                     "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Ask"}}}}}},
         "/weeks/now": {"get": {"operationId": "now", "responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Week"}}}}}}},
-        "/days": {"get": {"operationId": "days", "responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Day"}}}}}}},
+        **{f"/{what}": {how: {"operationId": f"{how}_{what}", "responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Day"}}}}}}
+                        for how in ("get", "post")} for what in ("days", "teams", "seats", "notes")},
     },
     "components": {"schemas": {
         "Week": {"type": "object", "required": ["days", "score", "ends", "label", "unread"], "properties": {
@@ -40,6 +41,8 @@ WEEK = {
             "team": {"type": "integer"}, "days": {"type": "array", "items": {"$ref": "#/components/schemas/Day"}}, "why": {"type": "string"}}},
     }},
 }
+
+APP = {"compilerOptions": {"strict": True, "target": "es2022", "module": "esnext", "moduleResolution": "bundler"}, "include": ["src"]}
 
 
 @pytest.fixture
@@ -60,7 +63,7 @@ def test_python(repo):
     contract = read("weeks", WEEK)
     root = repo({
         "app/reads.py": '''
-from typing import Optional, TypedDict
+from typing import Literal, Optional, TypedDict
 from typestry import weeks
 
 
@@ -81,6 +84,13 @@ def reads(week: weeks.Week, mine: Mine, score: Optional[weeks.Score]) -> object:
     if "note" in week:
         return week
     return f"{[d['date'] for d in week['days']]}"
+
+
+class Column:
+    key: Literal["ask", "why"] = "why"
+
+    def of(self, ask: weeks.Ask) -> object:
+        return ask.get(self.key)
 ''',
         "app/sends.py": '''
 from typestry import weeks
@@ -107,7 +117,7 @@ class Label:
     found = in_python(root, sorted(root.rglob("*.py")), {"weeks": Module(python.write(contract), {m.name: set(m.fields) for m in contract.all(Message)})})
     assert plain(found["weeks"]) == {
         "Week": {"read": ["days", "ends", "label", "note"]}, "Day": {"read": ["date", "games"]}, "Score": {"read": ["them", "you"]},
-        "Ask": {"sent": ["days", "team", "why"]}}
+        "Ask": {"read": ["why"], "sent": ["days", "team", "why"]}}
 
 
 def test_python_with_something_not_installed(repo):
@@ -166,10 +176,11 @@ func TestSends(t *testing.T) { _ = Sends().Why }
 
 
 @pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
-def test_typescript(repo):
+@pytest.mark.parametrize("projects", [
+    {"tsconfig.json": APP}, {"tsconfig.json": {"files": [], "references": [{"path": "./tsconfig.app.json"}]}, "tsconfig.app.json": APP}])
+def test_typescript(repo, projects):
     root = repo({
-        "package.json": "{}", "tsconfig.json": json.dumps({"compilerOptions": {"strict": True, "target": "es2022", "module": "esnext",
-                                                                             "moduleResolution": "bundler"}, "include": ["src"]}),
+        "package.json": "{}", **{name: json.dumps(said) for name, said in projects.items()},
         "src/api.ts": typescript.drop_in(read("weeks", WEEK)),
         "src/lib.ts": '''
 import type { components, Week, Day, Ask } from "./api";
@@ -196,6 +207,13 @@ export function sends(day: Day): Ask {
 }
 export const one = (id: number) => ask<Week>(`${API}/${id}?full=1`);
 export const save = (id: number, body: Ask) => ask<Week>(`${API}/${id}`, { method: "PUT", body });
+
+const HOST = "https://api.example.com";
+const making = { method: "POST" } as const;
+declare function send(url: string, body: unknown): Promise<void>;
+export const listed = () => ask<Day>(`${HOST}/seats`);
+export const make = (body: Ask) => ask(`${HOST}/teams`, { ...making, body });
+export const noted = (body: Ask) => send(`${HOST}/notes`, body);      // which doesn't say how, so either
 export const elsewhere = () => ask(`https://example.com/days/of/our/lives`);
 ''',
         "src/lib.test.ts": 'import type { Week } from "./api";\nexport const f = (w: Week) => w.unread;\n',
@@ -205,4 +223,4 @@ export const elsewhere = () => ask(`https://example.com/days/of/our/lives`);
     assert plain(found["fields"]) == {
         "Week": {"read": ["days", "ends", "label", "note", "score"]}, "Day": {"read": ["date", "games"]}, "Score": {"read": ["them", "you"]},
         "Ask": {"sent": ["days", "team", "why"]}}
-    assert found["calls"] == ["GET /weeks/{week_id}", "PUT /weeks/{week_id}"]
+    assert found["calls"] == ["GET /notes", "GET /seats", "GET /weeks/{week_id}", "POST /notes", "POST /teams", "PUT /weeks/{week_id}"]

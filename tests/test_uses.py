@@ -136,6 +136,14 @@ def test_the_later_code_wins(registry, pinned):     # noqa: F811
     assert run(registry, "git", "rev-list", "--count", "uses/c") == "2"
 
 
+def test_a_message_that_no_code_names(pinned, repo, monkeypatch):
+    """It is reached through another, or by types that a file passes on whole (`export *`)."""
+    root = repo(**{"requirements.txt": f"typestry @ https://github.com/court-vision/typestry/archive/{pinned}.tar.gz\n"})
+    monkeypatch.setitem(uses.FIELDS, "python", lambda _, programs, __: programs[0].uses("desk", "Answer", {"read": ["days"], "sent": []}))
+    assert uses.uses("c", root)["programs"] == [{"name": "c", "reads": [
+        {"document": "desk", "pinned": pinned, "names": ["Answer"], "fields": {"Answer": {"read": ["days"]}}}]}]
+
+
 def test_a_search_that_fails_is_said_and_no_more(registry, pinned, repo, capsys, monkeypatch):     # noqa: F811
     root = repo(**{"requirements.txt": f"typestry @ https://github.com/court-vision/typestry/archive/{pinned}.tar.gz\n",
                    "a.py": "from typestry import desk\nmine = desk.TeamId\n"})

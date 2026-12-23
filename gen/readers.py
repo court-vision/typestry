@@ -18,7 +18,6 @@ What a report can't say isn't guessed at:
 from __future__ import annotations
 
 import json
-from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any, Callable, Collection, Iterable, Optional, Union
 
@@ -38,13 +37,18 @@ class Gone:
     """What a contract has that a newer one doesn't, by the older one's names."""
 
     calls: set[str] = field(default_factory=set)
-    fields: dict[str, set[tuple[str, str]]] = field(default_factory=lambda: {how: set() for how in HOWS})    # as a caller has them
+    # As a caller has them, "read" or "sent": the message, the field, and the call that lost it. Another may still have it.
+    fields: dict[str, set[tuple[str, str, str]]] = field(default_factory=lambda: {how: set() for how in HOWS})
 
     def __bool__(self) -> bool:
         return bool(self.calls or any(self.fields.values()))
 
     def __str__(self) -> str:
-        return _list([*self.calls, *(f"{m}.{f}" for those in self.fields.values() for m, f in those)])
+        return _list([*self.calls, *(f"{m}.{f}" for those in self.fields.values() for m, f, _ in those)])
+
+    def beyond(self, how: str, before: Gone) -> set[tuple[str, str]]:
+        """The fields that went from some call since `before`."""
+        return {(message, key) for message, key, _ in self.fields[how] - before.fields[how]}
 
 
 def end(call: Union[Route, Command], how: str) -> Optional[Shape]:
@@ -55,19 +59,25 @@ def end(call: Union[Route, Command], how: str) -> Optional[Shape]:
 def gone(old: Contract, new: Contract, only: Optional[Collection[str]] = None) -> Gone:
     """What `new` no longer has. `only`: of these calls."""
     was = {call: what for call, what in calls(old).items() if only is None or call in only}
-    now, found = calls(new), Gone({call for call in calls(old) if call in was and call not in calls(new)})
+    now, found = calls(new), Gone(was.keys() - calls(new).keys())
     for how in HOWS:
-        met: dict[str, set[Optional[str]]] = defaultdict(set)       # each message, and what is where it was
-        walk = Reads(old, new, newer=False, checks=False, keeps=False)
+        met = set()       # what a call still has something in the place of
         for call in was.keys() - found.calls:
-            list(walk.body(call, end(was[call], how), end(now[call], how)))
-        for before, after in walk.seen:
-            met[before].add(after)
-        for name in old.within(end(was[call], how) for call in found.calls) - met.keys():      # it may be in another call now
-            met[name].add(name if isinstance(new.types.get(name), Message) else None)
-        found.fields[how] = {(name, key) for name, others in met.items() for key in old.types[name].fields
-                             if any(other is None or key not in new.types[other].fields for other in others)}
+            before, after = end(was[call], how), end(now[call], how)
+            walk = Reads(old, new, newer=False, checks=False, keeps=False)
+            list(walk.body(call, before, after))
+            pairs = walk.seen if after else {(name, None) for name in old.within([before])}       # the whole body may be gone
+            met |= {name for name, other in pairs if other}
+            found.fields[how] |= {(name, key, call) for name, other in pairs for key in _fields_of(old, name) - _fields_of(new, other)}
+        for call in found.calls:       # what went with it may be in another, which is where a reader may have it from
+            found.fields[how] |= {(name, key, call) for name in old.within([end(was[call], how)]) - met
+                                  for key in _fields_of(old, name) - _fields_of(new, name)}
     return found
+
+
+def _fields_of(contract: Contract, name: Optional[str]) -> set[str]:
+    message = contract.types.get(name or "")
+    return set(message.fields) if isinstance(message, Message) else set()
 
 
 @dataclass
@@ -112,15 +122,15 @@ def _compare(found: Used, who: str, as_of: str, reads: dict[str, Any], has: Cont
     lost = gone(has, new, everything.keys() - some)       # and not each field that goes with those
     uses = {how: {(message, key) for message, hows in reads["fields"].items() for key in hows.get(how, ())} for how in HOWS}
     for how, does in HOWS.items():
-        if some := uses[how] & lost.fields[how] - already.fields[how]:
+        if some := uses[how] & lost.beyond(how, already):
             found.lines.append(f"{who} {does} {_fields(some)}, {as_of}")
     if strict:
-        held = gone(has, new, called).fields["read"] - already.fields["read"] - uses["read"] - may_lack(has)
+        held = gone(has, new, called).beyond("read", already) - uses["read"] - may_lack(has)
         if some := {(message, key) for message, key in held if has.types[message].fields[key].required}:
             found.lines.append(f"{who} refuses an answer without {_fields(some)}, by the types it pins, {as_of}. Once that is "
                                "marked deprecated, have it pin a commit where it is")
     sent, touched = has.within(end(everything[call], "read") for call in called), {message for message, _ in uses["read"]}
-    if some := {(message, key) for message, key in lost.fields["read"] - already.fields["read"] if message in sent - touched}:
+    if some := {(message, key) for message, key in lost.beyond("read", already) if message in sent - touched}:
         found.notes.append(f"{who} is sent {_fields(some)} and reads nothing of what that is in. If it hands it on, or has types of "
                            "its own for it, make sure that nobody reads it there")
 
