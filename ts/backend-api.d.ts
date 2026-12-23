@@ -5867,6 +5867,60 @@ export interface TerminalReadResp {
   timestamp: string | null;
 }
 
+export interface TerminalLogResp {
+  data: TerminalLog | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface TerminalLog {
+  /** Newest first */
+  entries: TerminalLogEntry[];
+  /** false: ESPN's own list couldn't be read, so a move made in its app may be missing */
+  espn_read: boolean;
+  /** There are older ones since then */
+  more: boolean;
+  /** How far back it goes: 12/9 */
+  since: string;
+}
+
+/** One change made to the roster or a lineup, or tried. */
+export interface TerminalLogEntry {
+  /** When, on the reader's clock: Tue 5:12P */
+  at: string | null;
+  /**
+   * you, auto-lineup, late scratch, daily actions, scheduled pickup, stream lane, Dime or ESPN (its
+   * own app)
+   */
+  by: string;
+  /** The day it is for, when it wasn't made that day: Thu 12/24 */
+  day: string | null;
+  /** The same on every read: w812, p44, or ESPN's own for a move made there */
+  id: string;
+  moves: TerminalLogMove[];
+  /** It was made: ESPN took it; false: it was refused, failed or never ran */
+  ok: boolean;
+  /**
+   * Why it wasn't made, or what fell short: ESPN hadn't shown it yet, nobody was dropped, he was left
+   * on the bench
+   */
+  why: string | null;
+}
+
+/** One player of a change: who starts or sits, or who came and went. */
+export interface TerminalLogMove {
+  action: "start" | "bench" | "shift" | "add" | "drop";
+  /** A lineup move's: BE, UT, IR */
+  from_slot: string | null;
+  name: string;
+  nba_id: number | null;
+  to_slot: string | null;
+  /** The planner's reason: no game today */
+  why: string | null;
+}
+
 /**
  * `data`: who the macro names, as the shell reads it: `{"picks": [{"player": ..., "note": ...}],
  * "about": ...}`, each player as the shell names him (`name`, `team`, `pos`, `nbaId`, `espnId`,
@@ -6066,6 +6120,25 @@ export interface TerminalWeekResp {
   message: string;
   status: ApiStatus;
   timestamp: string | null;
+}
+
+export interface TerminalWhereResp {
+  data: TerminalWhere | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+/** Who in the league has a player. */
+export interface TerminalWhere {
+  /** The fantasy team that has him */
+  holder: string | null;
+  nba_team: string | null;
+  place: "yours" | "taken" | "waivers" | "free";
+  player: TerminalMovePlayer;
+  /** On waivers: the day the claims are settled, Thu 12/24 */
+  until: string | null;
 }
 
 /** Response containing Yahoo OAuth authorization URL. */

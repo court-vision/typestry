@@ -34926,6 +34926,247 @@
         "title": "TeamsOverviewResp",
         "type": "object"
       },
+      "TerminalLog": {
+        "properties": {
+          "entries": {
+            "default": [],
+            "description": "Newest first",
+            "items": {
+              "$ref": "#/components/schemas/TerminalLogEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "espn_read": {
+            "default": true,
+            "description": "false: ESPN's own list couldn't be read, so a move made in its app may be missing",
+            "title": "Espn Read",
+            "type": "boolean"
+          },
+          "more": {
+            "default": false,
+            "description": "There are older ones since then",
+            "title": "More",
+            "type": "boolean"
+          },
+          "since": {
+            "description": "How far back it goes: 12/9",
+            "title": "Since",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "entries",
+          "more",
+          "espn_read"
+        ],
+        "title": "TerminalLog",
+        "type": "object"
+      },
+      "TerminalLogEntry": {
+        "description": "One change made to the roster or a lineup, or tried.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When, on the reader's clock: Tue 5:12P",
+            "title": "At"
+          },
+          "by": {
+            "description": "you, auto-lineup, late scratch, daily actions, scheduled pickup, stream lane, Dime or ESPN (its own app)",
+            "title": "By",
+            "type": "string"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day it is for, when it wasn't made that day: Thu 12/24",
+            "title": "Day"
+          },
+          "id": {
+            "description": "The same on every read: w812, p44, or ESPN's own for a move made there",
+            "title": "Id",
+            "type": "string"
+          },
+          "moves": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TerminalLogMove"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "ok": {
+            "description": "It was made: ESPN took it; false: it was refused, failed or never ran",
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it wasn't made, or what fell short: ESPN hadn't shown it yet, nobody was dropped, he was left on the bench",
+            "title": "Why"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "by",
+          "day",
+          "moves",
+          "ok",
+          "why"
+        ],
+        "title": "TerminalLogEntry",
+        "type": "object"
+      },
+      "TerminalLogMove": {
+        "description": "One player of a change: who starts or sits, or who came and went.",
+        "properties": {
+          "action": {
+            "enum": [
+              "start",
+              "bench",
+              "shift",
+              "add",
+              "drop"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "from_slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A lineup move's: BE, UT, IR",
+            "title": "From Slot"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nba_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nba Id"
+          },
+          "to_slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Slot"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The planner's reason: no game today",
+            "title": "Why"
+          }
+        },
+        "required": [
+          "name",
+          "nba_id",
+          "action",
+          "from_slot",
+          "to_slot",
+          "why"
+        ],
+        "title": "TerminalLogMove",
+        "type": "object"
+      },
+      "TerminalLogResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TerminalLog"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "TerminalLogResp",
+        "type": "object"
+      },
       "TerminalMacroResp": {
         "description": "`data`: who the macro names, as the shell reads it: `{\"picks\": [{\"player\": ..., \"note\": ...}],\n\"about\": ...}`, each player as the shell names him (`name`, `team`, `pos`, `nbaId`, `espnId`,\n`where`); or `{\"error\": ...}`, why it names nobody (no day to work on, a lineup that can't be\nread, nobody who can be dropped).",
         "properties": {
@@ -35791,6 +36032,120 @@
           "timestamp"
         ],
         "title": "TerminalWeekResp",
+        "type": "object"
+      },
+      "TerminalWhere": {
+        "description": "Who in the league has a player.",
+        "properties": {
+          "holder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fantasy team that has him",
+            "title": "Holder"
+          },
+          "nba_team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nba Team"
+          },
+          "place": {
+            "enum": [
+              "yours",
+              "taken",
+              "waivers",
+              "free"
+            ],
+            "title": "Place",
+            "type": "string"
+          },
+          "player": {
+            "$ref": "#/components/schemas/TerminalMovePlayer"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "On waivers: the day the claims are settled, Thu 12/24",
+            "title": "Until"
+          }
+        },
+        "required": [
+          "player",
+          "nba_team",
+          "place",
+          "holder",
+          "until"
+        ],
+        "title": "TerminalWhere",
+        "type": "object"
+      },
+      "TerminalWhereResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TerminalWhere"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "TerminalWhereResp",
         "type": "object"
       },
       "TierBenchmark": {
@@ -45805,6 +46160,93 @@
         ]
       }
     },
+    "/v1/internal/terminal/{team_id}/log": {
+      "get": {
+        "description": "The changes made to the roster and the lineups in the last two weeks, newest first: by you, by an\nautomation, by Dime, or on ESPN itself. `ok` is false for one ESPN refused or that never ran.",
+        "operationId": "get_log_v1_internal_terminal__team_id__log_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team_id",
+            "required": true,
+            "schema": {
+              "title": "Team Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "How many changes; default 12",
+            "in": "query",
+            "name": "n",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "How many changes; default 12",
+              "title": "N"
+            }
+          },
+          {
+            "description": "IANA time zone for times (America/Chicago); default ET",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "IANA time zone for times (America/Chicago); default ET",
+              "title": "Tz"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalLogResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Log",
+        "tags": [
+          "terminal"
+        ]
+      }
+    },
     "/v1/internal/terminal/{team_id}/macros/{name}": {
       "get": {
         "description": "Who one of the terminal's macros names on the team's week as ESPN holds it, each with a note:\nthe best free agents by what each adds to the week (`fa`, from `day` when a pickup can be\nscheduled for it), the cheapest player who can be dropped now (`worst`), your players ruled out\n(`out`), starters with no game (`idle`) and bench players with one (`bench`) on the day, and the\nopponent's roster (`opp`). A macro that names nobody says why (`error`). Reads today's lineup\nfrom ESPN again; `fa` reads the market's search, kept for five minutes. A day the week doesn't\nhave is a 400 WEEK_BAD_ASK, a time zone that isn't one a 400 TZ_INVALID.",
@@ -46612,6 +47054,92 @@
         "summary": "Get Terminal Week",
         "tags": [
           "week"
+        ]
+      }
+    },
+    "/v1/internal/terminal/{team_id}/whereis": {
+      "get": {
+        "description": "Who in the team's league has a player: the team, or nobody (free to add, or on waivers). ESPN\nleagues only.",
+        "operationId": "get_whereis_v1_internal_terminal__team_id__whereis_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team_id",
+            "required": true,
+            "schema": {
+              "title": "Team Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "NBA player id",
+            "in": "query",
+            "name": "player",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "NBA player id",
+              "title": "Player"
+            }
+          },
+          {
+            "description": "ESPN player id",
+            "in": "query",
+            "name": "espn_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ESPN player id",
+              "title": "Espn Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalWhereResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Whereis",
+        "tags": [
+          "terminal"
         ]
       }
     },
