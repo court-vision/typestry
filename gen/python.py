@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import keyword
+import re
 import textwrap
 
 from gen.contract import Choice, Contract, Field, Message, Names, Route, Scalar, Shape, Words, sayable
@@ -40,8 +41,7 @@ def _comment(text: str, indent: str = "") -> list[str]:
 
 def _docstring(text: str, indent: str = "") -> list[str]:
     """A docstring, which what a contract says can't end early."""
-    text = text.replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
-    text = f'{text[:-1]}\\"' if text.endswith('"') else text
+    text = re.sub(r'"(?="|$)', r'\"', text.replace("\\", "\\\\"))
     if len(lines := textwrap.wrap(text, WIDTH - 6 - len(indent), break_on_hyphens=False)) < 2:
         return [f'{indent}"""{line}"""' for line in lines]
     return [f'{indent}"""{lines[0]}', *(indent + line for line in lines[1:]), f'{indent}"""']

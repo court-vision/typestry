@@ -1,0 +1,42 @@
+name: Tell the registry what a reader uses
+description: >-
+  Puts what uses/ found, in an earlier job of the same run, on the registry's branch uses/<reader>. It has the registry's key,
+  so it goes in a job of its own that checks nothing out and installs nothing: a package of the reader's could take the key from
+  any job that it runs in. It does nothing on a pull request, where uses/ leaves no report.
+
+inputs:
+  reader:
+    description: The reader, as the registry's settings call it (typestry.toml)
+    required: true
+  key:
+    description: The registry's deploy key. Without one the action only says that the registry isn't told.
+    default: ""
+  registry:
+    description: The registry's repo on GitHub, as owner/name, when it isn't the one this action is from
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: What it found
+      if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      uses: actions/download-artifact@v8
+      with:
+        name: uses-${{ inputs.reader }}
+        path: ${{ runner.temp }}/uses-${{ inputs.reader }}
+
+    - name: Tell the registry
+      if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      shell: bash
+      env:
+        READER: ${{ inputs.reader }}
+        FOUND: ${{ runner.temp }}/uses-${{ inputs.reader }}/uses.json
+        REGISTRY: ${{ inputs.registry }}
+        KEY: ${{ inputs.key }}
+      run: |
+        if [ -z "$KEY" ]; then
+          echo "There is no key here, so the registry isn't told what $READER uses." | tee -a "$GITHUB_STEP_SUMMARY"
+          exit
+        fi
+        source "$GITHUB_ACTION_PATH/../registry.sh"
+        python3 -m gen uses "$READER" --put "$FOUND"
