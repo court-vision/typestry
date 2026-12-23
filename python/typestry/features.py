@@ -195,6 +195,22 @@ type FreeAgentDay = Literal[
     "busy",
 ]
 
+# A macro, without its `@`.
+type MacroName = Literal[
+    # The top free agents, by what each adds to the week.
+    "fa",
+    # The cheapest player to give up that can be dropped now.
+    "worst",
+    # Your players ruled out on the day.
+    "out",
+    # Your starters with no game on the day.
+    "idle",
+    # Your bench players with a game on the day, none of them ruled out.
+    "bench",
+    # The opponent's roster.
+    "opp",
+]
+
 # One press on the desk.
 type DeskAct = DeskActMove | DeskActUnmove | DeskActClear | DeskActRow | DeskActUnrow | DeskActRows | DeskActAutoslot | DeskActDrop | DeskActUndrop | DeskActAdd | DeskActSent | DeskActReset
 
@@ -4849,6 +4865,55 @@ class Gain(TypedDict):
     byDay: list[float]
 
 
+class MacroRequest(TypedDict):
+    """One macro asked of a team's week, with the facts the desk reads for it."""
+
+    # The team's week, as `/v1/week` takes it.
+    week: WeekFacts
+    # The stream lanes, pickups still to be made and protections a drop is checked against, and the pool's
+    # teams' games.
+    desk: NotRequired[DeskFacts]
+    # The free agents `@fa` weighs, as the backend's search ranks them for the week. Left out, it reads as [].
+    pool: NotRequired[list[MarketFreeAgent]]
+    # The macro, and what it was asked with.
+    ask: MacroAsk
+
+
+class MacroAsk(TypedDict):
+    """The macro that was typed, and where."""
+
+    # Which macro.
+    name: MacroName
+    # `@fa:N`'s N; `FA_DEFAULT` when none.
+    n: NotRequired[int | None]
+    # The day the prompt is in, by index; none: today.
+    day: NotRequired[int | None]
+    # The reader's IANA zone, for tip times; ET when none or unknown.
+    tz: NotRequired[str | None]
+
+
+class MacroAnswer(TypedDict):
+    """Who a macro names, or why it names nobody: `picks` with `about`, or `error` alone."""
+
+    # The players it names, the best answer first. There may be none of them: nobody is out tonight.
+    picks: NotRequired[list[MacroPick] | None]
+    # What the list is ("your players ruled out for Tue 12/22").
+    about: NotRequired[str | None]
+    # Why it can't name anyone here, for the person who typed it.
+    error: NotRequired[str | None]
+    # How long it took to work out, in milliseconds.
+    ms: float
+
+
+class MacroPick(TypedDict):
+    """A player a macro names, with why."""
+
+    # The player, as the terminal names him.
+    player: ShellPlayer
+    # Why he is named ("BE · LAL 6:30P").
+    note: str
+
+
 STREAM_PLAN: Route[PlanRequest, StreamPlan] = Route(
     "stream_plan", "POST", "/v1/stream/plan", PlanRequest, StreamPlan)
 
@@ -4926,3 +4991,6 @@ WEEK_DESK: Route[DeskRequest, DeskView] = Route(
 
 WEEK_DESK_MARKET: Route[PoolRequest, PoolAnswer] = Route(
     "week_desk_market", "POST", "/v1/desk/pool", PoolRequest, PoolAnswer)
+
+TERMINAL_MACRO: Route[MacroRequest, MacroAnswer] = Route(
+    "terminal_macro", "POST", "/v1/terminal/macro", MacroRequest, MacroAnswer)

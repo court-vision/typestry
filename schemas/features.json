@@ -707,6 +707,33 @@
           }
         }
       }
+    },
+    "/v1/terminal/macro": {
+      "post": {
+        "operationId": "terminal_macro",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MacroRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MacroAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10823,6 +10850,62 @@
         ],
         "description": "What a move does to your projected week: with one player given up, or none into an open spot."
       },
+      "MacroAnswer": {
+        "type": "object",
+        "properties": {
+          "picks": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MacroPick"
+            },
+            "description": "The players it names, the best answer first. There may be none of them: nobody is out tonight."
+          },
+          "about": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the list is (\"your players ruled out for Tue 12/22\")."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it can't name anyone here, for the person who typed it."
+          },
+          "ms": {
+            "type": "number",
+            "format": "double",
+            "description": "How long it took to work out, in milliseconds."
+          }
+        },
+        "description": "Who a macro names, or why it names nobody: `picks` with `about`, or `error` alone.",
+        "required": [
+          "ms"
+        ]
+      },
+      "MacroPick": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/ShellPlayer",
+            "description": "The player, as the terminal names him."
+          },
+          "note": {
+            "type": "string",
+            "description": "Why he is named (\"BE · LAL 6:30P\")."
+          }
+        },
+        "required": [
+          "player",
+          "note"
+        ],
+        "description": "A player a macro names, with why."
+      },
       "PlanRequest": {
         "type": "object",
         "properties": {
@@ -17438,6 +17521,112 @@
           }
         ],
         "description": "What to weigh the free agents for."
+      },
+      "MacroRequest": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/WeekFacts",
+            "description": "The team's week, as `/v1/week` takes it."
+          },
+          "desk": {
+            "$ref": "#/components/schemas/DeskFacts",
+            "description": "The stream lanes, pickups still to be made and protections a drop is checked against, and the\npool's teams' games."
+          },
+          "pool": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketFreeAgent"
+            },
+            "description": "The free agents `@fa` weighs, as the backend's search ranks them for the week.",
+            "default": []
+          },
+          "ask": {
+            "$ref": "#/components/schemas/MacroAsk",
+            "description": "The macro, and what it was asked with."
+          }
+        },
+        "required": [
+          "week",
+          "ask"
+        ],
+        "description": "One macro asked of a team's week, with the facts the desk reads for it."
+      },
+      "MacroAsk": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/MacroName",
+            "description": "Which macro."
+          },
+          "n": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint",
+            "minimum": 0,
+            "description": "`@fa:N`'s N; `FA_DEFAULT` when none.",
+            "default": null
+          },
+          "day": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint",
+            "minimum": 0,
+            "description": "The day the prompt is in, by index; none: today.",
+            "default": null
+          },
+          "tz": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The reader's IANA zone, for tip times; ET when none or unknown.",
+            "default": null
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "description": "The macro that was typed, and where."
+      },
+      "MacroName": {
+        "oneOf": [
+          {
+            "type": "string",
+            "const": "fa",
+            "description": "The top free agents, by what each adds to the week."
+          },
+          {
+            "type": "string",
+            "const": "worst",
+            "description": "The cheapest player to give up that can be dropped now."
+          },
+          {
+            "type": "string",
+            "const": "out",
+            "description": "Your players ruled out on the day."
+          },
+          {
+            "type": "string",
+            "const": "idle",
+            "description": "Your starters with no game on the day."
+          },
+          {
+            "type": "string",
+            "const": "bench",
+            "description": "Your bench players with a game on the day, none of them ruled out."
+          },
+          {
+            "type": "string",
+            "const": "opp",
+            "description": "The opponent's roster."
+          }
+        ],
+        "description": "A macro, without its `@`."
       }
     }
   }
