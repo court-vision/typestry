@@ -1,6 +1,6 @@
 """
-Publishing, against a registry in a folder: a pull request's contract goes to a branch, the main's to
-main with the pinned commit kept, and a run without a key only checks.
+Publishing, against a registry in a folder whose main takes nothing but a merge: a pull request's contract goes to a
+branch, the service's main waits until that is merged, and a run without a key only checks.
 """
 
 import json
@@ -34,6 +34,10 @@ def registry(tmp_path, monkeypatch):
     run(seed, "git", "add", "-A")
     run(seed, "git", "commit", "-q", "-m", "start")
     run(seed, "git", "push", "-q", remote, "main")
+    # As the organization's rule has it. A pull request's merge says so (`merge`), and no push does.
+    hook = remote / "hooks" / "pre-receive"
+    hook.write_text('#!/bin/sh\nwhile read -r _ _ ref; do [ "$ref" != refs/heads/main ] || [ -n "$MERGING" ] || exit 1; done\n')
+    hook.chmod(0o755)
     return remote
 
 
@@ -61,7 +65,32 @@ def branches(registry):
     return sorted(run(registry, "git", "for-each-ref", "--format=%(refname:short)", "refs/heads").split())
 
 
-def test_a_pull_request_and_its_merge(registry, ci, document):
+@pytest.fixture
+def publishes(ci, merge):
+    """A contract all the way to the registry's main."""
+    def one(document, service="desk"):
+        assert ci(document, "--branch", "now", service=service)[0] == 0
+        merge(f"{service}/now")
+    return one
+
+
+@pytest.fixture
+def merge(registry, tmp_path, monkeypatch):
+    """Merge a branch into the registry's main, as its pull request does."""
+    count = iter(range(100))
+
+    def one(branch):
+        clone = tmp_path / f"merge{next(count)}"
+        run(tmp_path, "git", "clone", "-q", registry, clone)
+        run(clone, "git", "merge", "-q", "--no-ff", "-m", "merge", f"origin/{branch}")
+        with monkeypatch.context() as during:
+            during.setenv("MERGING", "1")
+            run(clone, "git", "push", "-q", "origin", "main")
+
+    return one
+
+
+def test_a_pull_request_and_its_merge(registry, ci, merge, document):
     code, out = ci(document, "--branch", "claude/lanes")
     sha = run(registry, "git", "rev-parse", "desk/claude/lanes")
     assert code == 0 and f"go get example.com/registry/go@{sha}" in out
@@ -71,17 +100,18 @@ def test_a_pull_request_and_its_merge(registry, ci, document):
     assert ci(document, "--branch", "claude/lanes")[0] == 0                       # run again, nothing moves
     assert run(registry, "git", "rev-parse", "desk/claude/lanes") == sha
 
-    assert ci(document)[0] == 0                                                    # the pull request merged
-    assert held(registry, "main") == document and branches(registry) == ["main"]
+    code, out = ci(document)                                                       # its service merged first
+    assert code == 1 and "compare/main...desk/claude/lanes" in out and branches(registry) == ["desk/claude/lanes", "main"]
+    merge("desk/claude/lanes")
+    assert ci(document)[0] == 0 and held(registry, "main") == document
     run(registry, "git", "merge-base", "--is-ancestor", sha, "main")              # what a reader pinned is on main
-    assert "as it is on the registry's main" in ci(document, "--branch", "claude/next")[1]
+    assert "is as the registry has it" in ci(document, "--branch", "claude/next")[1]
 
 
-def test_a_second_push_keeps_the_first_commit(registry, ci, document):
+def test_a_second_push_keeps_the_first_commit(registry, ci, publishes, document):
     ci(document, "--branch", "b")
     first = run(registry, "git", "rev-parse", "desk/b")
-    ci(document, "--branch", "other", service="scout")
-    ci(document, service="scout")                                                  # main moved on meanwhile
+    publishes(document, service="scout")                                           # main moved on meanwhile
     document["info"]["description"] = "Changed"
     assert ci(document, "--branch", "b")[0] == 0
     assert held(registry, "desk/b") == document and held(registry, "desk/b", "scout")
@@ -102,44 +132,22 @@ def test_a_branch_from_before_a_language_was_added(registry, ci, document, table
     run(registry, "git", "merge-base", "--is-ancestor", old, new)                  # and the old pin stays
 
 
-@pytest.mark.parametrize("merged", [False, True])
-def test_a_branch_from_before_a_language_was_dropped(registry, ci, document, table, merged):
+def test_a_branch_from_before_a_language_was_dropped(registry, ci, publishes, document, table):
     """It changed a file that main has removed since, which git leaves to someone to settle."""
-    ci(document)
-    ci(document, service="scout")
+    publishes(document)
+    publishes(document, service="scout")
     document["info"]["description"] = "Changed"
     ci(document, "--branch", "b")
     pinned = run(registry, "git", "rev-parse", "desk/b")
     table("desk", Document(("go",), kept=True))
-    ci(document, service="scout")                                                  # main's next publish removes it
-    if not merged:
-        document["info"]["description"] = "Changed again"
-    assert ci(document, *([] if merged else ["--branch", "b"]))[0] == 0
-    ref = "main" if merged else "desk/b"
-    assert held(registry, ref) == document and "TeamID" in run(registry, "git", "show", f"{ref}:go/desk/desk.go")
-    files = run(registry, "git", "ls-tree", "-r", "--name-only", ref).split()
+    other = json.loads(json.dumps(document))
+    publishes(other, service="scout")                                              # main's next publish removes it
+    document["info"]["description"] = "Changed again"
+    assert ci(document, "--branch", "b")[0] == 0
+    assert held(registry, "desk/b") == document and "TeamID" in run(registry, "git", "show", "desk/b:go/desk/desk.go")
+    files = run(registry, "git", "ls-tree", "-r", "--name-only", "desk/b").split()
     assert "ts/desk.d.ts" not in files and "ts/scout.d.ts" in files
-    run(registry, "git", "merge-base", "--is-ancestor", pinned, ref)
-
-
-def test_a_branch_that_moved_on_is_not_deleted(registry, ci, document, monkeypatch, tmp_path):
-    """Another pull request may push to the branch while this run merges it: a reader may already pin that commit."""
-    ci(document, "--branch", "b")
-    real, newer = publish.git, []
-
-    def git(*args, ok=False):
-        done = real(*args, ok=ok)
-        if args[0] == "push" and not newer:
-            other = tmp_path / "other"
-            run(tmp_path, "git", "clone", "-q", "-b", "desk/b", registry, other)
-            run(other, "git", "commit", "-q", "--allow-empty", "-m", "newer")
-            run(other, "git", "push", "-q", "origin", "desk/b")
-            newer.append(run(other, "git", "rev-parse", "HEAD"))
-        return done
-
-    monkeypatch.setattr(publish, "git", git)
-    assert ci(document)[0] == 0
-    assert held(registry, "main") == document and run(registry, "git", "rev-parse", "desk/b") == newer[0]
+    run(registry, "git", "merge-base", "--is-ancestor", pinned, "desk/b")
 
 
 def test_the_commit_to_pin_is_the_one_this_run_pushed(registry, ci, document, monkeypatch):
@@ -157,72 +165,59 @@ def test_the_commit_to_pin_is_the_one_this_run_pushed(registry, ci, document, mo
     assert code == 0 and out.count(pushed[0]) == 4      # on its own, and in each language's line
 
 
-def test_a_change_that_breaks_is_refused_and_not_pushed(registry, ci, document):
-    ci(document)
+def test_a_change_that_breaks_is_refused_and_not_pushed(registry, ci, publishes, document):
+    publishes(document)
+    before = branches(registry)
     document["webhooks"].clear()
     code, out = ci(document, "--branch", "b")
-    assert code == 1 and "- Pickup/cancel is gone" in out and branches(registry) == ["main"]
+    assert code == 1 and "- Pickup/cancel is gone" in out and branches(registry) == before
 
 
-def test_main_checks_again(registry, ci, document):
-    """What a pull request was checked against may not be what main holds by the time it merges."""
+def test_main_checks_again(registry, ci, publishes, document):
+    """What a pull request was checked against may not be what the registry holds by the time it merges."""
     ci(document, "--branch", "b")
     gained = json.loads(json.dumps(document))
     gained["webhooks"]["Pickup/hold"] = gained["webhooks"]["Pickup/cancel"]
-    ci(gained)
+    publishes(gained)
     code, out = ci(document)
     assert code == 1 and "- Pickup/hold is gone" in out and held(registry, "main") == gained
 
 
-def test_without_a_key_it_only_checks(registry, ci, document):
-    assert ci(document, "--branch", "b", "--check-only")[0] == 1                   # nobody has published it
-    assert ci(document, "--check-only")[0] == 1
+def test_without_a_key_it_only_checks(registry, ci, merge, document):
+    code, out = ci(document, "--branch", "b", "--check-only")                      # nobody has published it
+    assert code == 1 and "`python -m gen publish desk <document> --branch b`" in out
+    code, out = ci(document, "--check-only")
+    assert code == 1 and "`python -m gen publish desk <document>`" in out and branches(registry) == ["main"]
     ci(document, "--branch", "b")
     code, out = ci(document, "--branch", "another", "--check-only")                # any branch that holds it will do
     assert code == 0 and "`desk/b`" in out
-    ci(document)
+    assert "compare/main...desk/b" in ci(document, "--check-only")[1]
+    merge("desk/b")
     assert ci(document, "--check-only")[0] == 0
 
 
+def test_main_when_no_branch_holds_it(registry, ci, merge, document):
+    """Two pull requests that merged one after the other make a contract that neither one's branch has."""
+    code, out = ci(document)
+    assert code == 1 and "compare/main...desk/main" in out and held(registry, "desk/main") == document
+    merge("desk/main")
+    assert ci(document)[0] == 0
+
+
 def test_a_document_nobody_pins(registry, ci, document, table):
-    """A pull request's is checked, key or no key, and main puts it here."""
+    """A pull request's is checked, key or no key, and the service's main puts it on a branch of its own."""
     table("desk", Document(("typescript",), kept=True, pinned=False))
-    ci(document)
+    assert ci(document)[0] == 0 and branches(registry) == ["desk/main", "main"]
+    first = run(registry, "git", "rev-parse", "desk/main")
     document["components"]["schemas"]["Answer"]["properties"]["late"] = {"type": "boolean"}
     for key in ([], ["--check-only"]):
         code, out = ci(document, "--branch", "b", *key)
-        assert code == 0 and "it is published when this merges" in out and branches(registry) == ["main"]
+        assert code == 0 and "it is published when this merges" in out and branches(registry) == ["desk/main", "main"]
     code, out = ci(document, "--check-only")
     assert code == 1 and "`python -m gen publish desk <document>`" in out
-    assert ci(document)[0] == 0 and held(registry, "main") == document
-    assert run(registry, "git", "ls-tree", "-r", "--name-only", "main").split() == ["go/go.mod", "schemas/desk.json", "ts/desk.d.ts"]
+    assert ci(document)[0] == 0 and held(registry, "desk/main") == document
+    run(registry, "git", "merge-base", "--is-ancestor", first, "desk/main")
+    files = run(registry, "git", "ls-tree", "-r", "--name-only", "desk/main").split()
+    assert files == ["go/go.mod", "schemas/desk.json", "ts/desk.d.ts"]
     document["webhooks"].clear()
     assert ci(document, "--branch", "b", "--check-only")[0] == 1                   # and still refused
-
-
-def test_main_takes_a_contract_no_branch_holds(registry, ci, document):
-    assert ci(document)[0] == 0
-    assert held(registry, "main") == document
-
-
-@pytest.mark.parametrize("file, code", [("note", 0), ("gen/writer.py", 1)])
-def test_main_moving_at_the_same_time(registry, ci, document, monkeypatch, tmp_path, file, code):
-    """Another service's publish is no matter; a new generator is, since this run would write the old one's types."""
-    real, moved = publish.git, []
-
-    def git(*args, ok=False):
-        if args[0] == "push" and not moved:   # someone else gets in first
-            moved.append(True)
-            other = tmp_path / "other"
-            run(tmp_path, "git", "clone", "-q", registry, other)
-            (other / file).parent.mkdir(exist_ok=True)
-            (other / file).write_text("x")
-            run(other, "git", "add", "-A")
-            run(other, "git", "commit", "-q", "-m", "other")
-            run(other, "git", "push", "-q", "origin", "main")
-        return real(*args, ok=ok)
-
-    monkeypatch.setattr(publish, "git", git)
-    got, out = ci(document)
-    assert got == code and run(registry, "git", "show", f"main:{file}") == "x"
-    assert held(registry, "main") == document if code == 0 else "Run it again" in out

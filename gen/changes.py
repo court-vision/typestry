@@ -59,6 +59,11 @@ def breaks(old: Contract, new: Contract, document: Document) -> list[str]:
                     lines += reads.body(f"{call} {end}", getattr(was, end), getattr(now[call], end))
         elif not was.deprecated:
             lines.append(f"{call} is gone: {GOING}")
+    if older.first and not document.kept:       # then a reader that has the word meets what the older service answers
+        ahead = _Reads(new, old, newer=True, checks=True, keeps=False)
+        lines += [f"{line}. The readers go first, for a word that is new here too: make it two changes"
+                  for call, was in _calls(old).items() if call in now
+                  for line in ahead.body(f"{call} answers", was.answers, now[call].answers)]
     return list(dict.fromkeys(lines))
 
 
@@ -76,6 +81,7 @@ class _Reads:
         self.checks = checks       # it refuses a word or a case it doesn't know
         self.keeps = keeps         # it stores or passes on what it reads: a field it doesn't know would be lost
         self.seen: set[tuple[str, str]] = set()
+        self.first = False         # whether a word was let through because its readers have it first
 
     def turn(self, reads: Any, writes: Any) -> tuple[Any, Any]:
         """What was there before, and what is there now."""
@@ -108,6 +114,10 @@ class _Reads:
             was, now = self.turn(a.name, b.name)      # an id under another name counts something else
             yield f"{where} was {was}, now {now}"
         elif (x := _words(a, r)) is not None and (y := _words(b, w)) is not None:
+            if not all(_kinds(x) & {kind, *ALSO.get(kind, ())} for kind in _kinds(y)):
+                was, now = self.turn(*(" and ".join(sorted(_kinds(words))) for words in (x, y)))
+                yield f"{self.called(where, a, b)}: its words were {was}, now {now}"
+                return
             yield from self.known(self.called(where, a, b), x, y, b.first if isinstance(b, Words) else ())
         elif (x := _cases(a, r)) and (y := _cases(b, w)):
             yield from self.cases(self.called(where, a, b), x, y, b.first if isinstance(b, Choice) else ())
@@ -117,7 +127,7 @@ class _Reads:
                 if not like:
                     yield self.changed(where, reads, writes)
                     return
-                yield from self.shape(where, like[0], part)
+                yield from self.best(where, like, part)
         elif not self.like(r, w):
             yield self.changed(where, reads, writes)
         else:
@@ -128,6 +138,17 @@ class _Reads:
                     yield f"{part}: " + "{} before, now {}".format(*self.turn("an item is never null", "an item may be null"))
         if self.newer:
             yield from _tighter(where, _limits(writes, b), _limits(reads, a))
+
+    def best(self, where: str, reads: list[Shape], writes: Shape) -> Iterator[str]:
+        """What is wrong with a value of a union when read as the kind that suits it best: nothing, if one takes it."""
+        seen, tried = self.seen, []
+        for kind in reads:
+            self.seen = set(seen)       # what one kind found out about a message inside, the next has to ask again
+            tried.append((list(self.shape(where, kind, writes)), self.seen))
+            if not tried[-1][0]:
+                break
+        lines, self.seen = min(tried, key=lambda one: len(one[0]))
+        yield from lines
 
     def like(self, reads: Shape, writes: Shape) -> bool:
         """Whether a value of one kind can be read as another, before looking inside. Two messages with different names
@@ -163,7 +184,9 @@ class _Reads:
 
     def known(self, name: str, reads: Collection[Any], writes: Collection[Any], first: Collection[Any]) -> Iterator[str]:
         """The words, of a set or of a choice's cases, that a reader which checks them would refuse."""
-        unknown = ", ".join(str(word) for word in writes if word not in reads and (self.newer or word not in first))
+        new = [word for word in writes if word not in reads]
+        self.first = self.first or self.checks and not self.newer and any(word in first for word in new)
+        unknown = ", ".join(str(word) for word in new if self.newer or word not in first)
         if unknown and self.newer:
             yield f"{name} no longer has {unknown}"
         elif unknown and self.checks:

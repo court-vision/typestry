@@ -12,6 +12,8 @@ import types
 from pathlib import Path
 
 import pytest
+from typestry import Route
+
 from conftest import KEPT, ref
 
 from gen import golang, python, typescript
@@ -106,6 +108,13 @@ def test_an_answer_that_isnt_one_is_refused(shapes, edit, where):
     with pytest.raises(ValueError) as caught:
         load(shapes).BOARD.read(json.dumps({**BOARD, **edit}).encode())
     assert f"\n{where}" in str(caught.value)
+
+
+def test_an_answer_with_nothing_in_it(shapes):
+    module = load(shapes)
+    assert Route("CLEAR", "DELETE", "/board", None, None).read(b"") is None
+    with pytest.raises(ValueError):
+        module.BOARD.read(b"")
 
 
 @pytest.mark.parametrize("name", ["from", "int"])
@@ -207,6 +216,7 @@ def test_a_choice_between_messages_with_names_of_their_own(document):
     (lambda s: s.update(PressClear=s["Move"]), "Press's clear case would be PressClear, which is another type's name"),
     (lambda s: s["Move"].update(additionalProperties={"type": "integer"}), "Move: holds a map beside its own fields"),
     (lambda s: s["BoardAnswer"]["properties"]["now"].pop("minItems"), "BoardAnswer.now: is a list whose first 2 items differ"),
+    (lambda s: s["BoardAnswer"]["properties"]["now"].pop("maxItems"), "a tuple has all of them, and no more"),
     (lambda s: s["BoardAnswer"]["properties"]["ms"].update(type=["integer", "string"]), "BoardAnswer.ms is one of 2 shapes"),
     (lambda s: s["BoardAnswer"]["properties"].update(ms={"type": "object", "properties": {"a": {}}}), "BoardAnswer.ms: can't write"),
     (lambda s: s["BoardAnswer"]["properties"].update(ms=False), "BoardAnswer.ms: can't write a type for False"),
@@ -239,6 +249,8 @@ def case(word, **more):
      ["BoardAnswer.now, part 2 was number, now text"]),
     (lambda s: s["BoardAnswer"]["properties"]["now"].update(prefixItems=[{"type": "number"}] * 3, minItems=3, maxItems=3),
      ["BoardAnswer.now was a tuple of number, number, now a tuple of number, number, number"]),
+    (lambda s: s["BoardAnswer"]["properties"]["now"].update(uniqueItems=True), ["BoardAnswer.now: its uniqueItems was not set, now True"]),
+    (lambda s: s["BoardAnswer"]["properties"]["now"].update(items=False) or s["BoardAnswer"]["properties"]["now"].pop("maxItems"), []),
     (lambda s: s["BoardAnswer"]["properties"]["seats"].update(
         patternProperties={}, additionalProperties={"type": "array", "items": {"type": "integer"}}) or
         s["BoardAnswer"]["properties"]["seats"].pop("patternProperties"),

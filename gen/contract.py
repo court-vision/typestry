@@ -278,6 +278,8 @@ class _Reader:
             raise ContractError(f"{where}: has {len(good)} good answers; one message says which happened")
         asked = op.get("requestBody") or {}
         takes = self._body(f"{where} takes", asked)
+        if takes and takes.nullable and asked.get("required"):
+            raise ContractError(f"{where} takes: has to be there and may be null; let it be left out")
         if takes and not asked.get("required"):
             takes = replace(takes, nullable=True)
         return takes, self._body(f"{where} answers", *good)
@@ -318,9 +320,12 @@ class _Reader:
             return Shape(SCALARS[kind], limits=_limits(schema)), False
         if kind == "array" and "prefixItems" in schema:
             parts = schema["prefixItems"]
-            if not parts or not schema.get("minItems") == schema.get("maxItems", len(parts)) == len(parts):
-                raise ContractError(f"{where}: is a list whose first {len(parts)} items differ; a tuple has all of them")
-            return Shape("tuple", parts=tuple(self._item(f"{where}, part {i}", s) for i, s in enumerate(parts, 1))), False
+            most = len(parts) if schema.get("items") is False else schema.get("maxItems")
+            if not parts or not schema.get("minItems") == most == len(parts):
+                raise ContractError(f"{where}: is a list whose first {len(parts)} items differ; a tuple has all of them, "
+                                    "and no more")
+            return Shape("tuple", parts=tuple(self._item(f"{where}, part {i}", s) for i, s in enumerate(parts, 1)),
+                         limits={k: v for k, v in _limits(schema).items() if k not in ("minItems", "maxItems")}), False
         if kind == "array":
             return Shape("list", of=self._item(f"{where}, an item", schema.get("items", True)), limits=_limits(schema)), False
         if kind == "object":

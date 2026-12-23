@@ -87,8 +87,9 @@ if end := values["season_end"]:                            # it may be null, so 
 ```
 
 A message is a plain dict with a type, so it is written as a literal and sent with `json=`. `read` checks an
-answer against the contract, at about the cost of `json.loads`: a missing field or a word that isn't one is a
-`ValidationError`, and a field from a later version of the service is dropped. A function that takes a
+answer against the contract's types and words, at about the cost of `json.loads`: a missing field or a word that
+isn't one is a `ValidationError`, and a field from a later version of the service is dropped. A value's limits (its
+least, its length) are the service's to keep: they aren't checked again. A function that takes a
 `Route[Takes, Answers]` and a `Takes` lets a type checker hold every call to its route's own message:
 
 ```python
@@ -106,10 +107,12 @@ commit's calls itself the same version.
 2. The pull request's CI publishes the result to a branch here, `<service>/<its branch>`, and its
    summary gives the commit to pin.
 3. The reader's pull request pins that commit.
-4. When the service's pull request merges, its CI merges that branch into `main` here. The pinned
-   commit stays where it was.
+4. That branch is merged into `main` here by a pull request of its own, before the service's: the summary
+   links it. A merge commit, not a squash, so the pinned commit stays where it was. The service's CI
+   checks this when its own pull request has merged, and fails until it is so.
 
-Nobody pins `backend-api`, so its pull requests are only checked, and the backend's `main` puts it here.
+`main` takes nothing but pull requests, from a service's CI either. Nobody pins `backend-api`, so its pull
+requests are only checked, and the backend's `main` puts the newest on the branch `backend-api/main`.
 
 **A change has to suit a build that doesn't have it yet**, since the two ends deploy at different times. The
 publish step and this repo's CI refuse one that doesn't, and say which field it was (`gen/changes.py`). What that is
@@ -148,7 +151,9 @@ or `true` in that of a case's own model. Then:
 2. The readers' pull requests pin that commit, merge and deploy.
 3. The service's pull request merges.
 
-The check can't see step 2: it only makes sure that someone was told. The mark may come off any time after. A page
+The check can't see step 2: it only makes sure that someone was told. The mark may come off any time after. Until
+step 3 the readers have the new types and the service still sends the old answer, so a change that asks the service to
+go first, such as a field that is always there, can't be in the same pull request: the check says so. A page
 isn't asked for any of this, since nothing in it refuses a word, and Go passes one on.
 
 ## Adding a service, or a language
@@ -192,8 +197,7 @@ The key is this repo's deploy key, with write access, as an Actions secret. A ru
 and says what to do by hand when it fails:
 
 - On a pull request it passes when the registry holds the contract on any branch.
-- On the service's main it passes when the registry's `main` holds it, so the branch has to be merged
-  here first. Merge the service's pull request after that, or run its CI again.
+- On the service's main it passes when the registry's `main` holds it, as a run with the key does.
 
 **A language** is one file in `gen/` with `path(contract)` and `write(contract)`, added to `WRITERS` in
 `gen/generate.py` and to the documents it is for in `gen/documents.py`. A document that stops being written in one has

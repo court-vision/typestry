@@ -38,7 +38,10 @@ class Route(Generic[Takes, Answers]):
         return TypeAdapter(self.answers)
 
     def read(self, body: bytes | str) -> Answers:
-        """The answer in a response's body, checked against the contract, as plain dicts. Fields this copy of
-        the contract doesn't know are left out. Raises pydantic's ValidationError, a ValueError, on an answer
-        that isn't one."""
+        """The answer in a response's body, checked against the contract's types and words, as plain dicts. Fields
+        this copy of the contract doesn't know are left out; a value's limits (its least, its length) are the
+        service's to keep, and aren't checked again. Raises pydantic's ValidationError, a ValueError, on an answer
+        that isn't one. A route that answers nothing has an empty body."""
+        if self.answers is None and not body:
+            body = b"null"
         return self._reader.validate_json(body, strict=True)

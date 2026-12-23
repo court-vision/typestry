@@ -32,7 +32,8 @@ def types(argv: list[str]) -> int:
     got = args.parse_args(argv)
     if "typescript" not in about(got.service).languages:
         raise ContractError(f"{got.service} has no readers in TypeScript (gen/documents.py)")
-    got.to.write_text(typescript.drop_in(read(got.service, json.loads(got.document.read_text()))))
+    document = json.loads(got.document.read_text(encoding="utf-8"))
+    got.to.write_text(typescript.drop_in(read(got.service, document)), encoding="utf-8")
     return 0
 
 

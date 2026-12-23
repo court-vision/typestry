@@ -125,6 +125,8 @@ def week(d, **fields):
     (lambda d: d["components"]["schemas"].update(KeeperInput=message(), Week=message(a=ref("KeeperInput"))),
      "Keeper-Input: would be KeeperInput, which is another type's name"),
     (lambda d: week(d, note={"enum": [{"a": 1}]}), "Week.note: can't write a type for"),
+    (lambda d: d["paths"]["/week/{team_id}"]["put"]["requestBody"].update(required=True),
+     "PUT /week/{team_id} takes: has to be there and may be null"),
     (lambda d: week(d, note={"anyOf": [{"type": "null"}]}), "Week.note: is always null"),
 ])
 def test_what_no_language_can_say(api, edit, says):

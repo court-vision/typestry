@@ -164,6 +164,41 @@ def test_a_live_change_it_cant(live, edit, says):
     assert len(lines) == len(says) and all(s in line for s, line in zip(says, lines)), lines
 
 
+def test_a_word_that_goes_to_the_readers_first(live):
+    """They read what the older service answers until it has deployed too, so nothing else may ask it to go first."""
+    def both(d):
+        gains_a_word(d, **{"x-readers-first": ["late"]})
+        props(d, "Answer").update(at={"type": "string"})
+        required(d, "Answer", "at")
+
+    line, = found(live, both, by=LIVE)
+    assert line == ("Answer.at is new and always there: what an older build wrote doesn't have it. The readers go first, "
+                    "for a word that is new here too: make it two changes")
+    assert found(live, both, by=PAGE) == []
+
+
+@pytest.mark.parametrize("by", [LIVE, PAGE])
+def test_words_that_become_numbers(live, by):
+    def words(*enum):
+        return lambda d: props(d, "Answer").update(side={"enum": list(enum)})
+
+    assert found(live, words(1, 2), first=words("you", "them"), by=by) == ["Answer.side: its words were text, now int"]
+
+
+@pytest.mark.parametrize("order", [1, -1])
+def test_a_union_reads_a_value_as_the_kind_that_suits_it(live, order):
+    """Two lists look alike from outside, so which one takes it shows only once each is tried."""
+    def union(*kinds):
+        return {"anyOf": [{"type": "array", "items": {"type": k}} for k in kinds[::order]]}
+
+    def one(kind):
+        return lambda d: props(d, "Answer").update(tags={"type": "array", "items": {"type": kind}})
+
+    first = lambda d: props(d, "Answer").update(tags=union("string", "number"))     # noqa: E731
+    assert found(live, one("integer"), first=first, by=LIVE) == []
+    assert len(found(live, one("boolean"), first=first, by=LIVE)) == 1
+
+
 def test_a_body_it_didnt_need(live):
     body = operation(live)["requestBody"]
     lines = found(live, lambda d: operation(d).update(requestBody=body), first=lambda d: operation(d).pop("requestBody"), by=LIVE)

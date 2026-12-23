@@ -4,12 +4,13 @@ fresh clone of the registry's main:
 
     python -m gen publish <service> <document> [--branch <name>] [--check-only]
 
-With --branch (a pull request) the contract goes to the registry's branch <service>/<name>, with the
-types generated from it, and the summary says which commit a reader pins. A change that an older
-build can't take is refused. Without --branch (the service's main) the contract goes to the registry's
-main, checked again: by merging the branch that holds it, so a pinned commit stays there for good.
+With --branch (a pull request) the contract goes to the registry's branch <service>/<name>, with the types
+generated from it, and the summary says which commit a reader pins. A change that an older build can't take is
+refused. The registry's main takes changes by pull request only, as every repo's does, so that branch is merged
+there by one, before the service's own. Without --branch (the service's main) this makes sure that it was.
 
-A document nobody pins (documents.py) has no branch: a pull request's is only checked, and main publishes it.
+A document nobody pins (documents.py) needs no commit to point at: a pull request's is only checked, and the
+service's main puts it on the registry's branch <service>/main, which holds the newest.
 
 --check-only is for a run with no key to push with. It passes when the registry already holds the
 contract, on any branch, and otherwise says how to publish it by hand.
@@ -30,7 +31,7 @@ from gen.documents import about
 from gen.generate import WRITERS, generate, paths
 
 ARCHIVE = "https://github.com/court-vision/typestry/archive/{sha}.tar.gz"   # needs neither git nor GitHub's API
-TRIES = 5   # pushes to main: another service may have published in between
+MERGE = "https://github.com/court-vision/typestry/compare/main...{branch}?expand=1"
 
 
 def git(*args: str, ok: bool = False) -> Optional[str]:
@@ -53,6 +54,7 @@ class Publish:
         self.service, self.document, self.root = service, document, root
         self.schema = f"schemas/{service}.json"
         self.about = about(service)
+        self.home = "origin/main" if self.about.pinned else f"origin/{service}/main"      # where its newest is
         self.contract = read(service, document)     # refuses what can't be written, before anything moves
 
     def on(self, ref: str) -> Optional[dict[str, Any]]:
@@ -70,9 +72,9 @@ class Publish:
         return all(git("cat-file", "-e", f"{ref}:{path}", ok=True) is not None for path in paths(self.contract))
 
     def refused(self) -> bool:
-        """Whether an older build couldn't take the change from what the registry's main holds now."""
-        main = self.on("origin/main")
-        found = breaks(read(self.service, main), self.contract, self.about) if main is not None else []
+        """Whether an older build couldn't take the change from what the registry holds now."""
+        now = self.on(self.home)
+        found = breaks(read(self.service, now), self.contract, self.about) if now is not None else []
         if found:
             say(f"This changes the {self.service} contract in a way an older build can't take:\n\n"
                 + "\n".join(f"- {line}" for line in found))
@@ -96,9 +98,24 @@ class Publish:
                 and git("rev-parse", "-q", "--verify", "MERGE_HEAD", ok=True) is None:
             raise SystemExit(f"git can't merge {ref}")
 
+    def put(self, branch: str) -> str:
+        """Commit the contract to the registry's branch <service>/<branch>, and push it."""
+        target = f"{self.service}/{branch}"
+        there = git("rev-parse", "-q", "--verify", f"origin/{target}", ok=True)
+        git("checkout", "-q", "-B", target, f"origin/{target}" if there else "origin/main")
+        if there:   # keep what is pinned, and take what main has gained since
+            self.merge("origin/main", "--no-edit")
+        self.write(f"{self.service}: the contract on {branch}")
+        git("push", "-q", "origin", f"HEAD:refs/heads/{target}")
+        return target
+
+    def by_hand(self, *branch: str) -> str:
+        return ("There is no key here to push it with, so publish it by hand: in a clone of the registry, `"
+                + " ".join(("python -m gen publish", self.service, "<document>", *branch)) + "`.")
+
     def pull_request(self, branch: str, *, push: bool) -> int:
-        if self.on("origin/main") == self.document:
-            say(f"The {self.service} contract is as it is on the registry's main.")
+        if self.on(self.home) == self.document:
+            say(f"The {self.service} contract is as the registry has it.")
             return 0
         if self.refused():
             return 1
@@ -106,21 +123,13 @@ class Publish:
             say(f"The {self.service} contract changed, in a way an older build can take. Nobody pins it, so it is published "
                 "when this merges.")
             return 0
-        target = f"{self.service}/{branch}"
         holders = [b for b in self.holders() if self.whole(f"origin/{b}")]
         if holders:
             return self.pinned(holders[0], git("rev-parse", f"origin/{holders[0]}"))
         if not push:
-            say(f"The {self.service} contract changed, and the registry doesn't have it. There is no key here to push it "
-                f"with, so publish it by hand: in a clone of the registry, `python -m gen publish {self.service} "
-                f"<document> --branch {branch}`.")
+            say(f"The {self.service} contract changed, and the registry doesn't have it. {self.by_hand('--branch', branch)}")
             return 1
-        there = git("rev-parse", "-q", "--verify", f"origin/{target}", ok=True)
-        git("checkout", "-q", "-B", target, f"origin/{target}" if there else "origin/main")
-        if there:   # keep what is pinned, and take what main has gained since
-            self.merge("origin/main", "--no-edit")
-        self.write(f"{self.service}: the contract on {branch}")
-        git("push", "-q", "origin", f"HEAD:refs/heads/{target}")
+        target = self.put(branch)
         return self.pinned(target, git("rev-parse", "HEAD"))
 
     def pinned(self, branch: str, sha: str) -> int:
@@ -129,38 +138,27 @@ class Publish:
                "typescript": f"TypeScript: `bun add -d {ARCHIVE.format(sha=sha)}`",
                "python": f"Python: `typestry @ {ARCHIVE.format(sha=sha)}` in its requirements"}
         say(f"The {self.service} contract changed. The registry has it on `{branch}`; a reader pins\n\n    {sha}\n\n"
-            + "\n".join(f"- {how[language]}" for language in self.about.languages))
+            + "\n".join(f"- {how[language]}" for language in self.about.languages)
+            + f"\n\nMerge it into the registry's main with a merge commit, before this one: {MERGE.format(branch=branch)}")
         return 0
 
     def main(self, *, push: bool) -> int:
-        began = git("rev-parse", "origin/main")
-        for _ in range(TRIES):
-            if self.on("origin/main") == self.document:
-                say(f"The registry's main has the {self.service} contract.")
-                return 0
-            if self.refused():      # main may have moved since the pull request's check
-                return 1
-            if not push:
-                say(f"The registry's main is behind the {self.service} contract, and there is no key here to push it with. "
-                    + (f"Merge the branch that holds it ({', '.join(self.holders()) or 'none does yet'})." if self.about.pinned
-                       else f"Publish it by hand: in a clone of the registry, `python -m gen publish {self.service} <document>`."))
-                return 1
-            git("checkout", "-q", "-B", "main", "origin/main")
-            held = [b for b in self.holders() if b.startswith(f"{self.service}/")]
-            if held:
-                self.merge(f"origin/{held[0]}", "--no-ff", "--no-commit")
-            self.write(f"{self.service}: the contract on main")
-            if git("push", "-q", "origin", "HEAD:refs/heads/main", ok=True) is not None:
-                for branch in held[:1]:   # its commits are on main now, unless it gained one since: then it stays
-                    git("push", "-q", f"--force-with-lease={branch}:{git('rev-parse', f'origin/{branch}')}", "origin",
-                        f":refs/heads/{branch}", ok=True)
-                say(f"The registry's main has the new {self.service} contract.")
-                return 0
-            git("fetch", "-q", "--prune", "origin")
-            if git("diff", "--quiet", began, "origin/main", "--", "gen", ok=True) is None:
-                say("The registry's generator changed while this ran, and this run would write the old one's types. Run it again.")
-                return 1
-        say(f"The registry's main kept moving: {TRIES} pushes were refused. Run this again.")
+        """What the service's main has is in the registry. A run that fails is run again once it is."""
+        if self.on(self.home) == self.document:
+            say(f"The registry has the {self.service} contract.")
+            return 0
+        if self.refused():      # it may have moved since the pull request's check
+            return 1
+        held = self.holders() if self.about.pinned else []
+        if not held and not push:
+            say(f"The registry is behind the {self.service} contract. {self.by_hand()}")
+            return 1
+        branch = held[0] if held else self.put("main")
+        if not self.about.pinned:
+            say(f"The registry has the new {self.service} contract, on `{branch}`.")
+            return 0
+        say(f"The registry's main is behind the {self.service} contract. Merge the branch that holds it with a merge "
+            f"commit, so that what a reader pins stays there: {MERGE.format(branch=branch)}")
         return 1
 
 
