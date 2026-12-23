@@ -1,5 +1,9 @@
 {
  "reader": "data-platform",
+ "at": "2026-12-23T11:27:11Z",
+ "searched": [
+  "features"
+ ],
  "programs": [
   {
    "name": "data-platform",
@@ -8,16 +12,27 @@
      "document": "features",
      "pinned": "a658d40986c3b59d29852c869c2826b1850ee51d",
      "names": [
+      "Adjustment",
+      "AgainstAverage",
       "BoardPlace",
+      "BoardRow",
       "CalendarWeek",
       "Category",
       "ChanceBin",
       "ChanceTotals",
+      "CoefficientsDoc",
       "DailyAnswer",
       "DailyRequest",
+      "EspnLine",
+      "HistoryRow",
+      "LedgerAddIn",
+      "LedgerAnswer",
+      "LedgerDropIn",
+      "LedgerGameIn",
       "LedgerMoveIn",
       "LedgerRequest",
       "LedgerScoring",
+      "LedgerWindow",
       "LedgerWindows",
       "LinesRequest",
       "LinesResponse",
@@ -26,21 +41,26 @@
       "Misses",
       "MorningAnswer",
       "MorningBuild",
+      "MorningBuilds",
       "MorningRead",
       "MorningReading",
       "MorningRequest",
       "NightScore",
       "NoteStanding",
       "NotesRead",
+      "PlayerLines",
       "PlayerRead",
       "PreseasonAnswer",
       "PreseasonLine",
       "PreseasonPlayer",
       "PreseasonRequest",
       "PreviewSide",
+      "ProjectedNight",
       "ProjectionIn",
+      "ProjectionRaw",
       "ProjectionRow",
       "ScoreAnswer",
+      "ScoreGroup",
       "ScoreRequest",
       "ScoredNight",
       "ScoredPlayer",
@@ -52,6 +72,7 @@
       "StandardRequest",
       "StandardScoring",
       "StatLine",
+      "StateRef",
       "StoredLine",
       "TeamRegular",
       "TriedNote",
@@ -65,7 +86,575 @@
       "morning_score",
       "morning_try",
       "preseason"
-     ]
+     ],
+     "fields": {
+      "Adjustment": {
+       "sent": [
+        "games",
+        "games_available",
+        "id",
+        "minutes",
+        "player_id",
+        "rates",
+        "usage"
+       ]
+      },
+      "AgainstAverage": {
+       "read": [
+        "average",
+        "said"
+       ]
+      },
+      "BoardPlace": {
+       "read": [
+        "games",
+        "rank",
+        "score",
+        "value"
+       ]
+      },
+      "BoardRow": {
+       "read": [
+        "categories",
+        "line_source",
+        "player_id",
+        "points",
+        "season_gp"
+       ]
+      },
+      "CalendarWeek": {
+       "sent": [
+        "days",
+        "number",
+        "start"
+       ]
+      },
+      "Category": {
+       "sent": [
+        "denominator",
+        "higher_is_better",
+        "key",
+        "numerator"
+       ]
+      },
+      "ChanceBin": {
+       "read": [
+        "from",
+        "n",
+        "played",
+        "said",
+        "squared"
+       ]
+      },
+      "ChanceTotals": {
+       "read": [
+        "n",
+        "played",
+        "said",
+        "squared"
+       ]
+      },
+      "CoefficientsDoc": {
+       "sent": [
+        "curve",
+        "espn_weight",
+        "gp_beta",
+        "gp_mean",
+        "gp_shrink",
+        "reg_games",
+        "reg_minutes",
+        "rookie_gp_mean",
+        "version",
+        "weights"
+       ]
+      },
+      "DailyAnswer": {
+       "read": [
+        "as_of",
+        "in_season",
+        "live_as_of",
+        "model",
+        "ms",
+        "players",
+        "season"
+       ]
+      },
+      "DailyRequest": {
+       "sent": [
+        "calendar",
+        "current_team",
+        "in_season",
+        "live",
+        "projections",
+        "scoring",
+        "season",
+        "season_rows",
+        "today"
+       ]
+      },
+      "EspnLine": {
+       "sent": [
+        "games",
+        "minutes",
+        "per_game",
+        "player_id"
+       ]
+      },
+      "HistoryRow": {
+       "sent": [
+        "age",
+        "from_year",
+        "gp",
+        "minutes",
+        "player_id",
+        "season",
+        "totals"
+       ]
+      },
+      "LedgerAddIn": {
+       "sent": [
+        "active_days",
+        "player_id"
+       ]
+      },
+      "LedgerAnswer": {
+       "read": [
+        "moves",
+        "ms"
+       ]
+      },
+      "LedgerDropIn": {
+       "sent": [
+        "player_id"
+       ]
+      },
+      "LedgerGameIn": {
+       "sent": [
+        "date",
+        "line",
+        "player_id"
+       ]
+      },
+      "LedgerMoveIn": {
+       "sent": [
+        "add",
+        "day",
+        "drop",
+        "matchup_end"
+       ]
+      },
+      "LedgerRequest": {
+       "read": [
+        "games",
+        "moves"
+       ],
+       "sent": [
+        "games",
+        "moves",
+        "scoring",
+        "stats_through"
+       ]
+      },
+      "LedgerScoring": {
+       "sent": [
+        "categories",
+        "format",
+        "point_weights"
+       ]
+      },
+      "LedgerWindow": {
+       "read": [
+        "net"
+       ]
+      },
+      "LedgerWindows": {
+       "read": [
+        "two_weeks"
+       ]
+      },
+      "LinesRequest": {
+       "read": [
+        "players",
+        "start"
+       ],
+       "sent": [
+        "end",
+        "players",
+        "start"
+       ]
+      },
+      "LinesResponse": {
+       "read": [
+        "players",
+        "state"
+       ]
+      },
+      "LiveIn": {
+       "sent": [
+        "as_of",
+        "rows"
+       ]
+      },
+      "LiveRowIn": {
+       "sent": [
+        "line",
+        "player_id",
+        "team",
+        "timeline"
+       ]
+      },
+      "Misses": {
+       "read": [
+        "had",
+        "n",
+        "off",
+        "said",
+        "squared"
+       ]
+      },
+      "MorningAnswer": {
+       "read": [
+        "as_of",
+        "build_ms",
+        "builds",
+        "coefficients",
+        "inputs",
+        "read",
+        "read_ms",
+        "reading",
+        "season",
+        "version"
+       ]
+      },
+      "MorningBuild": {
+       "read": [
+        "analyst_notes",
+        "known_absences",
+        "notes",
+        "notes_in_force",
+        "rows"
+       ]
+      },
+      "MorningBuilds": {
+       "read": [
+        "analyst",
+        "hand"
+       ]
+      },
+      "MorningRead": {
+       "read": [
+        "lines",
+        "newest_line",
+        "prior",
+        "projected",
+        "status_table",
+        "statuses"
+       ]
+      },
+      "MorningReading": {
+       "read": [
+        "games_left",
+        "players",
+        "regulars"
+       ]
+      },
+      "MorningRequest": {
+       "sent": [
+        "as_of",
+        "inputs",
+        "notes",
+        "reading",
+        "season"
+       ]
+      },
+      "NightScore": {
+       "read": [
+        "against_average",
+        "chance",
+        "chance_bins",
+        "groups",
+        "minutes",
+        "points",
+        "points_at_his_minutes",
+        "stats"
+       ]
+      },
+      "NoteStanding": {
+       "read": [
+        "games",
+        "reasons",
+        "role",
+        "state"
+       ]
+      },
+      "PlayerLines": {
+       "read": [
+        "nights",
+        "player_id",
+        "team"
+       ]
+      },
+      "PlayerRead": {
+       "read": [
+        "games_played",
+        "last_minutes",
+        "missed_in_a_row",
+        "not_yet_played",
+        "player_id",
+        "team",
+        "usual_minutes"
+       ]
+      },
+      "PreseasonAnswer": {
+       "read": [
+        "ms",
+        "players",
+        "skipped",
+        "target",
+        "version"
+       ]
+      },
+      "PreseasonLine": {
+       "read": [
+        "dd_rate",
+        "games",
+        "minutes",
+        "per_game",
+        "td_rate"
+       ]
+      },
+      "PreseasonPlayer": {
+       "read": [
+        "adjustment_id",
+        "age",
+        "blended",
+        "espn_weight",
+        "final",
+        "player_id",
+        "seasons",
+        "statistical"
+       ]
+      },
+      "PreseasonRequest": {
+       "sent": [
+        "adjustments",
+        "coefficients",
+        "espn",
+        "history",
+        "roster",
+        "target"
+       ]
+      },
+      "PreviewSide": {
+       "read": [
+        "games",
+        "line",
+        "timeline"
+       ]
+      },
+      "ProjectedNight": {
+       "read": [
+        "chance",
+        "date",
+        "line",
+        "minutes"
+       ]
+      },
+      "ProjectionIn": {
+       "sent": [
+        "dd_rate",
+        "line",
+        "player_id",
+        "projected_gp",
+        "td_rate",
+        "team"
+       ]
+      },
+      "ProjectionRaw": {
+       "read": [
+        "games",
+        "timeline"
+       ]
+      },
+      "ProjectionRow": {
+       "read": [
+        "as_of_date",
+        "min",
+        "player",
+        "raw"
+       ]
+      },
+      "ScoreAnswer": {
+       "read": [
+        "as_of",
+        "game_date",
+        "nights",
+        "played",
+        "players",
+        "score",
+        "versions"
+       ]
+      },
+      "ScoreGroup": {
+       "read": [
+        "by",
+        "chance",
+        "key",
+        "minutes",
+        "points"
+       ]
+      },
+      "ScoreRequest": {
+       "read": [
+        "as_of",
+        "game_date",
+        "players"
+       ],
+       "sent": [
+        "as_of",
+        "game_date",
+        "players",
+        "weights"
+       ]
+      },
+      "ScoredNight": {
+       "read": [
+        "had_minutes",
+        "had_points",
+        "player_id"
+       ]
+      },
+      "ScoredPlayer": {
+       "read": [
+        "player_id"
+       ],
+       "sent": [
+        "age",
+        "average",
+        "had",
+        "line",
+        "player_id",
+        "raw"
+       ]
+      },
+      "SeasonAverage": {
+       "sent": [
+        "games",
+        "line"
+       ]
+      },
+      "SeasonIn": {
+       "sent": [
+        "fpts",
+        "gp",
+        "player_id",
+        "team",
+        "totals"
+       ]
+      },
+      "StandardAnswer": {
+       "read": [
+        "league_size",
+        "ms",
+        "players",
+        "playoff_weeks",
+        "playoff_weight",
+        "rounds"
+       ]
+      },
+      "StandardIn": {
+       "sent": [
+        "dd_rate",
+        "games",
+        "line",
+        "player_id",
+        "td_rate",
+        "team"
+       ]
+      },
+      "StandardRank": {
+       "read": [
+        "category_rank",
+        "player_id",
+        "points_rank"
+       ]
+      },
+      "StandardRequest": {
+       "sent": [
+        "calendar",
+        "players",
+        "scoring"
+       ]
+      },
+      "StandardScoring": {
+       "sent": [
+        "categories",
+        "weights"
+       ]
+      },
+      "StateRef": {
+       "read": [
+        "version"
+       ]
+      },
+      "StoredLine": {
+       "read": [
+        "ast",
+        "blk",
+        "fg3a",
+        "fg3m",
+        "fga",
+        "fgm",
+        "fta",
+        "ftm",
+        "min",
+        "pts",
+        "reb",
+        "stl",
+        "tov"
+       ]
+      },
+      "TeamRegular": {
+       "read": [
+        "missed_in_a_row",
+        "not_yet_played",
+        "player_id",
+        "usual_minutes"
+       ]
+      },
+      "TriedNote": {
+       "sent": [
+        "depends_on",
+        "minutes",
+        "out_for_season",
+        "return_date",
+        "review_date",
+        "until_date",
+        "usage",
+        "written"
+       ]
+      },
+      "TryAnswer": {
+       "read": [
+        "after",
+        "as_of",
+        "before",
+        "build_ms",
+        "player_id",
+        "read_ms",
+        "standing"
+       ]
+      },
+      "TryRequest": {
+       "sent": [
+        "analyst_notes",
+        "as_of",
+        "note",
+        "player_id",
+        "season"
+       ]
+      }
+     }
     }
    ]
   }
