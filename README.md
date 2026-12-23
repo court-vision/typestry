@@ -84,6 +84,10 @@ const ask: Trending["query"] = { days: 7, direction: "up" };    // what may foll
 let answer: Trending["answers"];                                // and "takes" is the body
 ```
 
+A page whose API is served from its own repo, as the ops dashboard's is, writes the same file without `--service`. No other
+service meets those messages, so the document isn't one of the registry's: it needs no line in the table, and none of it
+comes here.
+
 ### Python
 
 ```

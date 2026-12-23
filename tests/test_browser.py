@@ -76,10 +76,14 @@ def test_what_typescript_makes_of_it(api):
 
 def test_a_file_of_the_pages_own(api, tmp_path, capsys):
     (tmp_path / "openapi.json").write_text(json.dumps(api))
-    ask = ["types", str(tmp_path / "openapi.json"), "--to", str(tmp_path / "api.ts"), "--service"]
+    ask = ["types", str(tmp_path / "openapi.json"), "--to", str(tmp_path / "api.ts")]
+    assert cli.main(ask) == 0
+    alone = (tmp_path / "api.ts").read_text()
+    ask.append("--service")
     assert cli.main([*ask, "backend-api"]) == 0
     text = (tmp_path / "api.ts").read_text()
     assert text.startswith("// Generated from backend-api's contract by typestry") and "export interface KeeperInput {" in text
+    assert alone.startswith("// Generated from this repo's own API by typestry") and alone.split("\n", 1)[1] == text.split("\n", 1)[1]
     index = text[text.index("export interface components {\n  schemas: {\n"):text.index("export interface routes {\n")]
     assert '    "Keeper-Input": KeeperInput;\n' in index and index.count(";\n") == len(api["components"]["schemas"]) + 1
     assert cli.main([*ask, "backend"]) == 1 and "backend has no readers in TypeScript" in capsys.readouterr().err

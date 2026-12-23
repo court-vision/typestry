@@ -107,10 +107,12 @@ def _route(route: Route) -> list[str]:
             f"    answers: {_item(answers) if answers else 'undefined'};", "  };"]
 
 
-def drop_in(contract: Contract) -> str:
+def drop_in(contract: Contract, shared: bool = True) -> str:
+    """`shared`: the contract is one of the registry's, which its first line says (uses.py looks for it)."""
     types = write(contract).split("\n", 1)[1]
+    whose = f"{contract.service}'s contract" if shared else "this repo's own API"
     index = [f"    {json.dumps(source)}: {name};" for source, name in contract.called.items()]
-    return "\n".join([f"// Generated from {contract.service}'s contract by typestry (python -m gen types). Do not edit.", types,
+    return "\n".join([f"// Generated from {whose} by typestry (python -m gen types). Do not edit.", types,
                       "/** Every type by the name the API gives it. */", "export interface components {", "  schemas: {",
                       *index, "  };", "}", "",
                       *_comment("Every route by its method and path: what may follow the ?, the body it takes and what it answers."),

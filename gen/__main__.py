@@ -5,9 +5,10 @@
                                       that an older build can't take (CI, against the pull request's base)
     python -m gen publish ...         put a service's new contract in the registry (publish.py)
     python -m gen uses ...            say which messages a reader's code uses (uses.py)
-    python -m gen types <document> --service <service> --to <file>
+    python -m gen types <document> [--service <service>] --to <file>
                                       write one document's TypeScript to a file of the reader's own, with every
-                                      type by its name in the API at the end (typescript.py's drop_in)
+                                      type by its name in the API at the end (typescript.py's drop_in). No
+                                      --service: the page and the API it calls are one repo's, so nobody else's
 """
 
 from __future__ import annotations
@@ -28,13 +29,13 @@ ROOT = Path(__file__).resolve().parent.parent
 def types(argv: list[str]) -> int:
     args = argparse.ArgumentParser(prog="python -m gen types")
     args.add_argument("document", type=Path)
-    args.add_argument("--service", required=True, help="which of gen/documents.py's it is")
+    args.add_argument("--service", help="which of gen/documents.py's it is, if it is one")
     args.add_argument("--to", type=Path, required=True)
     got = args.parse_args(argv)
-    if "typescript" not in about(got.service).languages:
+    if got.service and "typescript" not in about(got.service).languages:
         raise ContractError(f"{got.service} has no readers in TypeScript (gen/documents.py)")
     document = json.loads(got.document.read_text(encoding="utf-8"))
-    got.to.write_text(typescript.drop_in(read(got.service, document)), encoding="utf-8")
+    got.to.write_text(typescript.drop_in(read(got.service or "api", document), shared=bool(got.service)), encoding="utf-8")
     return 0
 
 
