@@ -1,0 +1,73 @@
+{
+ "reader": "data-platform",
+ "programs": [
+  {
+   "name": "data-platform",
+   "reads": [
+    {
+     "document": "features",
+     "pinned": "c935bacee15202d73c8bf309edec68dfbac260f0",
+     "names": [
+      "BoardPlace",
+      "CalendarWeek",
+      "Category",
+      "ChanceBin",
+      "ChanceTotals",
+      "DailyAnswer",
+      "DailyRequest",
+      "LedgerMoveIn",
+      "LedgerRequest",
+      "LedgerScoring",
+      "LedgerWindows",
+      "LinesRequest",
+      "LinesResponse",
+      "LiveIn",
+      "LiveRowIn",
+      "Misses",
+      "MorningAnswer",
+      "MorningBuild",
+      "MorningRead",
+      "MorningReading",
+      "MorningRequest",
+      "NightScore",
+      "NoteStanding",
+      "NotesRead",
+      "PlayerRead",
+      "PreseasonAnswer",
+      "PreseasonLine",
+      "PreseasonPlayer",
+      "PreseasonRequest",
+      "PreviewSide",
+      "ProjectionIn",
+      "ProjectionRow",
+      "ScoreAnswer",
+      "ScoreRequest",
+      "ScoredNight",
+      "ScoredPlayer",
+      "SeasonAverage",
+      "SeasonIn",
+      "StandardAnswer",
+      "StandardIn",
+      "StandardRank",
+      "StandardRequest",
+      "StandardScoring",
+      "StatLine",
+      "StoredLine",
+      "TeamRegular",
+      "TriedNote",
+      "TryAnswer",
+      "TryRequest",
+      "boards_daily",
+      "boards_standard",
+      "ledger_score",
+      "lines",
+      "morning",
+      "morning_score",
+      "morning_try",
+      "preseason"
+     ]
+    }
+   ]
+  }
+ ]
+}
