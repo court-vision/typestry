@@ -17,6 +17,12 @@ export type EspnPlayerId = number & { readonly __is?: "EspnPlayerId" };
 /** a play within its game: the NBA's action number */
 export type GamePlayId = number & { readonly __is?: "GamePlayId" };
 
+/** a team someone saved in Court Vision (usr.teams.team_id), not an NBA team */
+export type TeamId = number & { readonly __is?: "TeamId" };
+
+/** a stored news item (nba.news_items.id) */
+export type NewsItemId = number & { readonly __is?: "NewsItemId" };
+
 /** Standard API response statuses */
 export type ApiStatus =
   | "success"
@@ -38,7 +44,30 @@ export type TimedObject =
   /** one day's rankings, by its date: the projection, the boards, the scores and the analyst */
   | "Morning"
   /** a job of the calendar, by its name */
-  | "Calendar";
+  | "Calendar"
+  /** an outside source, by its name: read on the clock's beat */
+  | "Source"
+  /** what the stored news says about a player's next game, read by a model. The key is `nba` */
+  | "NewsReader"
+  /** a team Dime runs, by its id: its check-ins (the backend's steps) */
+  | "Team";
+
+/** Whether a player plays, as every source together has it. */
+export type Verdict =
+  /** he doesn't play */
+  | "out"
+  /** he most likely doesn't */
+  | "doubtful"
+  /** it is open */
+  | "questionable"
+  /** he is hurt, and nobody has said more about the game */
+  | "day_to_day"
+  /** he most likely plays */
+  | "probable"
+  /** he plays, or nothing says he doesn't */
+  | "available"
+  /** the sources don't settle it */
+  | "unknown";
 
 /**
  * Where a game night stands, as live stats has it. It is a state and not a change: gofer's clock sends
@@ -60,6 +89,12 @@ export interface NightState {
 export interface Taken {
   /** when it acts on it; none when it had nothing to do about it (RFC 3339) */
   due_at?: string | null;
+}
+
+/** The clock's beat for a source: read it now. */
+export interface Tick {
+  /** when the beat was (RFC 3339) */
+  at: string;
 }
 
 /** Something the pricing engine reads has changed: it prices again. */
@@ -260,6 +295,8 @@ export interface Look {
   due_at?: string | null;
   /** a Night's memory */
   night?: NightMemory | null;
+  /** the object's mark, as its last answer gave it; none: it has none yet */
+  mark?: string | null;
 }
 
 /**
@@ -273,6 +310,11 @@ export interface NightMemory {
   game_logs?: boolean;
   /** the record (nba.pipeline_batches) of the stretch of pipelines now running, while one is */
   batch?: string | null;
+  /**
+   * what the games ahead read as when the last look answered (a fingerprint), so that a change is
+   * passed on
+   */
+  schedule?: string | null;
 }
 
 /** The envelope around a look's answer. */
@@ -300,6 +342,19 @@ export interface LookAnswer {
   timed: Timer[];
   /** a Night's memory from here on */
   night?: NightMemory | null;
+  /**
+   * what the next look has to know of this one, for the object to keep and send back, unread; none:
+   * what it keeps stands. A Source's says how far it has passed on what it stored: an answer carries
+   * everything since the mark it was sent, so one that is lost loses nothing
+   */
+  mark?: string | null;
+  /**
+   * the verdict changes teams may want a swap for, oldest first: each goes to its LateScratch object.
+   * Left out, it reads as [].
+   */
+  late_scratches?: LateScratch[];
+  /** what Dime hears, by team: each goes to its Team object. Left out, it reads as []. */
+  heard?: Heard[];
 }
 
 /** When an object has to look next. */
@@ -310,6 +365,42 @@ export interface Timer {
   key: string;
   /** when it is due (RFC 3339) */
   due_at: string;
+}
+
+/** A player's verdict for a game not yet tipped has changed, and teams that have him may want a swap. */
+export interface LateScratch {
+  /** who */
+  player_id: NbaPlayerId;
+  /** the night of his game, an Eastern date (YYYY-MM-DD) */
+  game_date: string;
+  /** what it is now: out, doubtful or available */
+  verdict: Verdict;
+  /** what it was; none: he had no verdict before */
+  previous_verdict?: Verdict | null;
+  /** the injury, as the source words it */
+  reason?: string | null;
+  /** which source decided it (nba.player_availability.decided_by) */
+  source?: string | null;
+  /** when it changed: with the player and the night, which change this is (RFC 3339) */
+  changed_at: string;
+}
+
+/** What has come in about the players on a team Dime listens for. */
+export interface Heard {
+  /** which team */
+  team_id: TeamId;
+  /** the players whose verdict changed */
+  verdicts: VerdictKey[];
+  /** the news items about its players */
+  news: NewsItemId[];
+}
+
+/** A player's verdict for one night, by its key: the reader reads the rest from the database. */
+export interface VerdictKey {
+  /** who */
+  player_id: NbaPlayerId;
+  /** the night, an Eastern date (YYYY-MM-DD) */
+  game_date: string;
 }
 
 /** The envelope around the timers. */
