@@ -1,19 +1,29 @@
 """
-Which messages a reader uses, from its own code. The reader's CI runs it through uses/action.yml, from a fresh
-clone of the registry:
+Which messages a reader uses, and which of their fields, from its own code. The reader's CI runs it through
+uses/action.yml, from a fresh clone of the registry:
 
-    python -m gen uses <reader> <its checkout> [--check-only]
+    python -m gen uses <reader> <its checkout> [--check-only | --to <file>]
+    python -m gen uses <reader> --put <file>
 
 It looks for the names of the package that the reader pins (Go's `backend.SchedulePickup`, Python's
 `features.LEAGUE_VALUES`, TypeScript's imports), or of the file that it writes for itself (`python -m gen types`), and
 puts what they stand for on the registry's branch uses/<reader>, as uses/<reader>.json. The page that shows the
-messages reads it there (catalog.py). A change to it asks nobody for anything, so it needs no pull request.
+messages reads it there (catalog.py), and so does the check that nothing in use is taken away (readers.py). A change to
+it asks nobody for anything, so it needs no pull request.
 
-The registry is public and its readers aren't: what is written down is a contract's own names and the commit pinned,
-and never a file's name or a line of code. Tests don't count. A Go repo has a program per folder of its own, so what
-each may read is told apart, by the packages it is built from; any other repo is one program, by the reader's name.
+A name may be all that code says of a message, and says nothing of its fields. Those are found by the reader's own type
+checker, in a minute or so (fields/). When that can't run, because something isn't installed, the report has the names
+alone: a reader's CI isn't there to test this. So a report says which documents it "searched" for, and of any other that
+it may use whatever there is.
 
---check-only, for a pull request or a run with no key, only says what it found.
+The registry is public and its readers aren't: what is written down is a contract's own names, the commit pinned and
+when the code was committed, and never a file's name or a line of code. Tests don't count. A Go repo has a program per
+folder of its own, so what each may read is told apart, by the packages it is built from; any other repo is one program,
+by the reader's name.
+
+--check-only, for a pull request or a run with no key, only says what it found, and looks for no fields. --to writes the
+report to a file, and --put puts that in the registry: the type checker is the reader's own, so whoever runs both does the
+first where the registry's key isn't.
 """
 
 from __future__ import annotations
@@ -25,10 +35,12 @@ import re
 import tempfile
 from collections import defaultdict
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterator, Optional
+from typing import Callable, Iterable, Iterator, Optional
 
-from gen.contract import Contract, ContractError, read
+from gen import fields
+from gen.contract import Contract, ContractError, Message, read
 from gen.documents import DOCUMENTS, about
 from gen.generate import WRITERS
 from gen.publish import git, say
@@ -43,10 +55,17 @@ QUIET = re.compile(r"""//[^\n]*|/\*.*?\*/|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])
 
 @dataclass
 class Program:
-    """One program of the reader's: by document, the types and calls that its code names."""
+    """One program of the reader's: by document, the types and calls that its code names, and the fields it "read"s and
+    "sent" of each message."""
 
     name: str
     names: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
+    packages: set[str] = field(default_factory=set)        # what a Go one is built from
+    fields: dict[str, dict[str, dict[str, set[str]]]] = field(default_factory=lambda: defaultdict(lambda: defaultdict(lambda: defaultdict(set))))
+
+    def uses(self, document: str, message: str, found: dict[str, Iterable[str]]) -> None:
+        for how, names in found.items():
+            self.fields[document][message][how].update(names)
 
 
 def bare(source: str) -> str:
@@ -91,6 +110,14 @@ class Pinned:
             contract, names = self.contracts[module]
             program.names[contract.service].update(names.get(name, ()))
 
+    def uses(self, program: Program, module: str, found: dict[str, dict[str, Iterable[str]]]) -> None:
+        """The fields found of a module's messages, by the contract's own name for each."""
+        contract, names = self.contracts[module]
+        for name, hows in found.items():
+            for message in (contract.types.get(one) for one in names.get(name, ())):
+                if isinstance(message, Message):
+                    program.uses(contract.service, message.name, {how: set(those) & message.fields.keys() for how, those in hows.items()})
+
 
 def python(root: Path, reader: str, pinned: Pinned) -> list[Program]:
     program = Program(reader)
@@ -112,6 +139,15 @@ def python(root: Path, reader: str, pinned: Pinned) -> list[Program]:
             if isinstance(node, ast.Attribute) and (module := called.get(ast.unparse(node.value))):
                 pinned.note(program, module, node.attr)
     return [program]
+
+
+def python_fields(root: Path, programs: list[Program], pinned: Pinned) -> None:
+    if not pinned.contracts:
+        return
+    modules = {module: fields.Module(WRITERS["python"].write(contract), {m.name: set(m.fields) for m in contract.all(Message)})
+               for module, (contract, _) in pinned.contracts.items()}
+    for module, found in fields.python(root, list(files(root, ".py")), modules).items():
+        pinned.uses(programs[0], module, found)
 
 
 def _expression(text: object) -> bool:
@@ -148,21 +184,25 @@ def go(root: Path, reader: str, pinned: Pinned) -> list[Program]:
             if (package := todo.pop()) not in built and package in packages:
                 built.add(package)
                 todo += imports[package]
-        programs.append(Program(name))
+        programs.append(Program(name, packages=built))
         for package in built:
             for service, names in packages[package].names.items():
                 programs[-1].names[service] |= names
     return programs
 
 
+def go_fields(root: Path, programs: list[Program], pinned: Pinned) -> None:
+    for package, used in fields.go(root, GO.replace("\\", "")).items():
+        for module, found in used.items():
+            for program in programs:
+                if package in program.packages and module in pinned.contracts:
+                    pinned.uses(program, module, found)
+
+
 def typescript(root: Path, reader: str, pinned: Pinned) -> list[Program]:
     program = Program(reader)
     code = {path: bare(path.read_text(encoding="utf-8")) for path in files(root, ".ts", ".tsx")}
-    own = {}       # the files it writes for itself: the document of each, and what the names in it stand for
-    for path in code:
-        with path.open(encoding="utf-8") as text:
-            if found := OWN.match(text.readline()):
-                own[path] = found[1], _index(code[path])
+    own = {path: (service, _index(code[path])) for path, service in _own(code).items()}      # and what the names in each stand for
     for path, text in code.items():
         if path in own:
             continue
@@ -180,6 +220,28 @@ def typescript(root: Path, reader: str, pinned: Pinned) -> list[Program]:
                 for table, key in _looked_up(text):
                     program.names[service].update(index.get(f"{table}[{key}]", ()))
     return [program]
+
+
+def typescript_fields(root: Path, programs: list[Program], pinned: Pinned) -> None:
+    own = _own(files(root, ".ts", ".tsx"))
+    installed = {root / "node_modules" / "typestry" / "ts" / f"{module}.d.ts": module for module in pinned.contracts}
+    for file, found in fields.typescript(root, [*own, *installed]).items():
+        if file in installed:
+            pinned.uses(programs[0], installed[file], found["fields"])
+            continue
+        programs[0].names[own[file]].update(found["calls"])       # by its address, where no code names it
+        for message, hows in found["fields"].items():
+            programs[0].uses(own[file], message, hows)
+
+
+def _own(paths: Iterable[Path]) -> dict[Path, str]:
+    """The files that the reader writes for itself (`python -m gen types`), and the document of each."""
+    found = {}
+    for path in paths:
+        with path.open(encoding="utf-8") as text:
+            if first := OWN.match(text.readline()):
+                found[path] = first[1]
+    return found
 
 
 def _is(file: Path, source: str, importer: Path, root: Path) -> bool:
@@ -211,60 +273,97 @@ def _looked_up(code: str) -> Iterator[tuple[str, str]]:
 
 
 READ = {"go": go, "python": python, "typescript": typescript}
+FIELDS: dict[str, Callable[[Path, list[Program], Pinned], None]] = {"go": go_fields, "python": python_fields, "typescript": typescript_fields}
 
 
-def uses(reader: str, root: Path) -> dict:
-    """What uses/<reader>.json says."""
+def uses(reader: str, root: Path, *, inside: bool = True) -> dict:
+    """What uses/<reader>.json says. `inside`: with the fields of each message too."""
     languages = {language for d in DOCUMENTS.values() if (language := d.readers.get(reader))}
     if not languages:
         raise ContractError(f"{reader} reads nothing here, by gen/documents.py. Add it to the readers of what it does")
-    sha, programs = pin(root), {}
+    sha, reads, searched = pin(root), {}, []
     for language in sorted(languages):
-        for program in READ[language](root, reader, Pinned(sha, language)):
-            for service, names in program.names.items():
-                programs.setdefault(program.name, {}).setdefault(service, set()).update(names)
-    if missing := sorted({s for found in programs.values() for s, names in found.items() if names and reader not in about(s).readers}):
+        pinned = Pinned(sha, language)
+        programs, looked = READ[language](root, reader, pinned), inside
+        try:
+            if inside:
+                FIELDS[language](root, programs, pinned)
+        except (Exception, SystemExit) as error:      # whatever it is, a reader's own checks aren't the place to fail for it
+            say(f"Which fields {reader} uses couldn't be found, so nothing may be taken out of what it reads until they are. {error}")
+            looked = False
+        if looked:
+            searched += [service for service, d in DOCUMENTS.items() if d.readers.get(reader) == language]
+        for program in programs:
+            for service in program.names.keys() | program.fields.keys():
+                messages = {message: {how: sorted(some) for how, some in sorted(hows.items()) if some}
+                            for message, hows in sorted(program.fields[service].items()) if any(hows.values())}
+                if names := program.names[service] | messages.keys():       # a message may be used without a name, inside another
+                    reads.setdefault(program.name, {})[service] = {
+                        "document": service, "pinned": sha if about(service).pinned else None, "names": sorted(names),
+                        **({"fields": messages} if looked else {})}
+    if missing := sorted({s for found in reads.values() for s in found if reader not in about(s).readers}):
         raise ContractError(f"{reader} reads {' and '.join(missing)}, and gen/documents.py doesn't say so")
-    return {"reader": reader, "programs": [
-        {"name": name, "reads": [{"document": service, "pinned": sha if about(service).pinned else None, "names": sorted(names)}
-                                 for service, names in sorted(found.items()) if names]}
-        for name, found in sorted(programs.items()) if any(found.values())]}
+    return {"reader": reader, "at": committed(root), "searched": sorted(searched),
+            "programs": [{"name": name, "reads": [found[s] for s in sorted(found)]} for name, found in sorted(reads.items())]}
 
 
-def put(reader: str, text: str) -> bool:
-    """Commit the file to the registry's branch uses/<reader>, which holds nothing else. Whether it had to."""
-    branch, path = f"uses/{reader}", f"uses/{reader}.json"
-    there = git("rev-parse", "-q", "--verify", f"origin/{branch}", ok=True)
-    if there and git("show", f"{there}:{path}", ok=True) == text.strip():
-        return False
-    with tempfile.TemporaryDirectory() as folder:
-        git("worktree", "add", "-q", *(("--detach", folder, there) if there else ("--orphan", "-b", branch, folder)))
-        (Path(folder) / path).parent.mkdir(exist_ok=True)
-        (Path(folder) / path).write_text(text, encoding="utf-8")
-        git("-C", folder, "add", path)
-        git("-C", folder, "commit", "-q", "-m", f"What {reader} uses")
-        git("-C", folder, "push", "-q", "origin", f"HEAD:refs/heads/{branch}")
-        git("worktree", "remove", "--force", folder)
-    return True
+def committed(root: Path) -> Optional[str]:
+    """When the reader's code was committed, which is what a report is as of."""
+    at = git("-C", str(root), "log", "-1", "--format=%ct", ok=True)
+    return datetime.fromtimestamp(int(at), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if at else None
+
+
+def put(found: dict) -> str:
+    """Commit the report to the registry's branch uses/<reader>, which holds nothing else, and say what came of it."""
+    branch, path = f"uses/{found['reader']}", f"uses/{found['reader']}.json"
+    for last in (False, False, True):
+        there = git("rev-parse", "-q", "--verify", f"origin/{branch}", ok=True)
+        old = json.loads((there and git("show", f"{there}:{path}", ok=True)) or "{}")
+        if old == found:
+            return "had it already"
+        if (old.get("at") or "") > (found["at"] or ""):      # two runs, and the later code's was the quicker
+            return "has it from later code already"
+        with tempfile.TemporaryDirectory() as folder:
+            git("worktree", "add", "-q", *(("--detach", folder, there) if there else ("--orphan", "-b", branch, folder)))
+            (Path(folder) / path).parent.mkdir(exist_ok=True)
+            (Path(folder) / path).write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
+            git("-C", folder, "add", path)
+            git("-C", folder, "commit", "-q", "-m", f"What {found['reader']} uses")
+            pushed = git("-C", folder, "push", "-q", "origin", f"HEAD:refs/heads/{branch}", ok=not last)
+            git("worktree", "remove", "--force", folder)
+            git("branch", "-q", "-D", branch, ok=True)
+        if pushed is not None:
+            return "has it now"
+        git("fetch", "-q", "origin")        # another run got there first
+    raise AssertionError("the last push either worked or stopped the run")
 
 
 def main(argv: list[str]) -> int:
     args = argparse.ArgumentParser(prog="python -m gen uses", description=__doc__,
                                    formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("reader")
-    args.add_argument("source", type=Path)
-    args.add_argument("--check-only", action="store_true")
+    args.add_argument("source", type=Path, nargs="?")
+    what = args.add_mutually_exclusive_group()
+    what.add_argument("--check-only", action="store_true")
+    what.add_argument("--to", type=Path)
+    what.add_argument("--put", type=Path)
     got = args.parse_args(argv)
-    found = uses(got.reader, got.source.resolve())
+    if bool(got.source) == bool(got.put):
+        args.error("it is either a checkout to look through, or a report to put")
+    if got.put:
+        say(f"The registry {put({**json.loads(got.put.read_text(encoding='utf-8')), 'reader': got.reader})}, on `uses/{got.reader}`.")
+        return 0
+    found = uses(got.reader, got.source.resolve(), inside=not got.check_only)
     for program in found["programs"]:
         for reads in program["reads"]:
             say(f"{program['name']} uses {len(reads['names'])} name{'' if len(reads['names']) == 1 else 's'} of the {reads['document']} contract"
-                + (f", as of {reads['pinned'][:7]}." if reads["pinned"] else ", from a file of its own."))
+                + (f", as of {reads['pinned'][:7]}" if reads["pinned"] else ", from a file of its own")
+                + (f", and {sum(len(some) for hows in reads['fields'].values() for some in hows.values())} fields." if "fields" in reads else "."))
     read_here = {reads["document"] for program in found["programs"] for reads in program["reads"]}
     if unused := [name for name, about in DOCUMENTS.items() if got.reader in about.readers and name not in read_here]:
         say(f"It uses nothing of {' or '.join(unused)}, which gen/documents.py has it read.")
-    if got.check_only:
-        return 0
-    text = json.dumps(found, indent=1) + "\n"
-    say(f"The registry {'has it now' if put(got.reader, text) else 'had it already'}, on `uses/{got.reader}`.")
+    if got.to:
+        got.to.write_text(json.dumps(found), encoding="utf-8")
+    elif not got.check_only:
+        say(f"The registry {put(found)}, on `uses/{got.reader}`.")
     return 0

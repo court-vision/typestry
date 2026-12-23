@@ -31,9 +31,11 @@ jobs:
       - name: Every language is up to date with its schemas
         run: python -m gen --check
 
-      # With Go and pyright there, the tests also run what each makes of the types (tests/reader.py).
+      # With Go, pyright and TypeScript there, the tests also run what each makes of the types (tests/reader.py), and
+      # what it finds in a reader's code (tests/test_fields.py).
       - name: The generator
         run: |
+          npm install --no-save --no-package-lock --silent typescript@5.9.3
           pip install -q pytest pydantic pyright==1.1.414
           python -m pytest -q
 

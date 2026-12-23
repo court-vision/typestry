@@ -13,9 +13,9 @@ CI publishes the schema its code gives, and the types each reader uses are gener
 | `ts/<service>.d.ts` | The TypeScript types: an interface per message, a type per kind of id, a union per set of words. Types only: nothing of it reaches a browser |
 | `python/typestry/<service>.py` | The Python types: a `TypedDict` per message, a `Literal` per set of words, and a `Route` per route, which knows its path, what it takes and what it answers |
 | `catalog/` | The same contracts for [the page that shows them](#seeing-every-message), and the table of documents |
-| `gen/` | The generator, the change check, the publish step and the search for what a reader uses. Standard library only |
+| `gen/` | The generator, the change check, the publish step and the search for what a reader uses. Standard library only, but for the readers' own type checkers in `gen/fields/` |
 | `action.yml` | What a service's CI runs to publish |
-| `uses/action.yml` | What a reader's CI runs to say which messages it uses |
+| `uses/action.yml` | What a reader's CI runs to say which messages it uses, and which of their fields |
 
 The documents, which `gen/documents.py` lists with who reads each, in which language, and whether its messages
 are kept or live ([Changing a contract](#changing-a-contract)):
@@ -133,9 +133,17 @@ it on the branch `uses/<reader>` here, which holds that one file:
     key: ${{ secrets.TYPESTRY_DEPLOY_KEY }}
 ```
 
-It writes down the contract's own names and the commit that is pinned. This repo is public and the readers aren't, so
-no file's name and no code of theirs is in it. Without the key, or on a pull request, it only says what it found, and the page
-says that the reader hasn't reported. To see it from a clone of a reader: `python -m gen uses gofer ../gofer --check-only`.
+It writes down the contract's own names, the commit that is pinned and when the code was committed. This repo is public and
+the readers aren't, so no file's name and no code of theirs is in it. Without the key, or on a pull request, it only says what
+it found, and the page says that the reader hasn't reported. To see it from a clone of a reader:
+`python -m gen uses gofer ../gofer --check-only`.
+
+On the reader's main it also finds each field that the code reads or fills in, which
+[holds a field in place](#taking-something-away) for as long as it is used. A search for a field's name would be no good,
+since half of them share it with something else. So it asks the reader's own type checker (`gen/fields/`): Go's, pyright or
+TypeScript's. That takes up to a minute or two, and what the reader's own type check needs has to be there, so the step goes after
+the reader's dependencies are installed. When it can't be found, the report has the messages alone and the log says why. A
+reader's CI never fails for it.
 
 ## Changing a contract
 
@@ -166,6 +174,38 @@ depends on the document:
 
 Anything else is a new field, message or route beside the old one. **What is going away is marked `deprecated` in
 its code first.** Once that is on `main` here, it may be deleted, under either rule.
+
+### Taking something away
+
+Marking it is not enough: a pull request that deletes a field, a route or a command is also refused while a reader still uses it
+(`gen/readers.py`), and the summary says which reader, and what:
+
+```
+This takes away what is still used of the backend-api contract:
+
+- frontend reads `Week.score`, as of 2026-12-23 09:30 UTC.
+```
+
+So the order is:
+
+1. Mark it `deprecated` in the service, and merge that. In Python the field may be missing from then on (`NotRequired`), so a
+   reader that pins the new commit is shown each place that still reads it by its own type check.
+2. Let go of it in the readers. Their checks on main then renew their reports.
+3. Delete it in the service.
+
+A Python reader checks an answer whole (`Route.read`), so there a field that the pinned types have always there counts as
+used, whether or not the code reads it: step 2 is then only to pin the commit from step 1.
+
+What the reports can't tell:
+
+- **A reader that hasn't said which fields it uses** may use any. Nothing can be taken away until it has.
+- **What a reader starts to use later.** The check goes by the reports of the moment that the service's pull request is checked.
+- **A message handed on whole**, or read through types that the reader wrote for itself. When a reader calls for a message
+  and reads none of its fields, the pull request passes with a warning that names it.
+- **A program that isn't in the table of documents**, a page that was opened before the readers let go, a query parameter,
+  and whatever a service gives no shape for.
+
+### Passing a message on
 
 In a kept document a Go service that passes a message on drops the fields it doesn't know, so there too the readers
 deploy first. For the same reason a reader isn't rolled back past a word that has been sent: the journal still
@@ -246,7 +286,7 @@ that file removed. A writer works from `gen/contract.py`'s plain types, not from
 
 ```bash
 python -m gen            # write every language's types from schemas/
-python -m pytest -q      # needs pytest and pydantic; what Go and pyright make of the types needs those
+python -m pytest -q      # needs pytest and pydantic; the parts on Go, pyright and TypeScript need those
 npx -p typescript tsc -p tests   # what TypeScript makes of them
 cd go && go test ./...
 ```

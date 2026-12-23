@@ -1,8 +1,10 @@
 name: Say which messages a reader uses
 description: >-
-  Looks through a reader's code for the names it uses from the registry's types, and puts them on the registry's branch
-  uses/<reader>, where the page that shows every message reads them. A contract's own names and the commit pinned are
-  all that leaves the reader's repo (gen/uses.py). On a pull request, or without a key, it only says what it found.
+  Looks through a reader's code for the names and the fields it uses from the registry's types, and puts them on the
+  registry's branch uses/<reader>. The page that shows every message reads them there, and so does the check that nothing in
+  use is taken away. A contract's own names, the commit pinned and the time of the code are all that leaves the reader's repo
+  (gen/uses.py). The fields are found by the reader's own type checker, so it goes after the step that installs what that needs.
+  On a pull request, or without a key, it only says which names it found.
 
 inputs:
   reader:
@@ -18,37 +20,54 @@ inputs:
 runs:
   using: composite
   steps:
+    # The type checker is the reader's own, so the registry's key isn't here yet
     - name: Uses
+      id: uses
       shell: bash
       env:
         READER: ${{ inputs.reader }}
         SOURCE: ${{ inputs.source }}
-        KEY: ${{ inputs.key }}
+        KEYED: ${{ inputs.key != '' }}
         # What the page shows is what is on the reader's main
         MAIN: ${{ github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch }}
         REGISTRY: court-vision/typestry
       run: |
         source=$(realpath "$SOURCE")
+        found=$(mktemp)
+        clone=$(mktemp -d)
+        git clone -q "https://github.com/$REGISTRY" "$clone"
+        cd "$clone"
+
+        args=("$READER" "$source" --check-only)
+        if [ "$MAIN" = true ] && [ "$KEYED" = true ]; then
+          args=("$READER" "$source" --to "$found")
+          echo "found=$found" >> "$GITHUB_OUTPUT"
+        elif [ "$MAIN" = true ]; then
+          echo "There is no TYPESTRY_DEPLOY_KEY here, so the registry isn't told what $READER uses." | tee -a "$GITHUB_STEP_SUMMARY"
+        fi
+        python3 -m gen uses "${args[@]}"
+
+    - name: Tell the registry
+      if: steps.uses.outputs.found != ''
+      shell: bash
+      env:
+        READER: ${{ inputs.reader }}
+        FOUND: ${{ steps.uses.outputs.found }}
+        KEY: ${{ inputs.key }}
+        REGISTRY: court-vision/typestry
+      run: |
         clone=$(mktemp -d)
         git clone -q "https://github.com/$REGISTRY" "$clone"
         cd "$clone"
         git config user.name "type registry"
         git config user.email "actions@users.noreply.github.com"
 
-        args=("$READER" "$source")
-        if [ "$MAIN" != true ]; then
-          args+=(--check-only)
-        elif [ -z "$KEY" ]; then
-          args+=(--check-only)
-          echo "There is no TYPESTRY_DEPLOY_KEY here, so the registry isn't told what $READER uses." | tee -a "$GITHUB_STEP_SUMMARY"
-        else
-          ssh=$(mktemp -d)
-          trap 'rm -rf "$ssh"' EXIT
-          printf '%s\n' "$KEY" > "$ssh/key"
-          chmod 600 "$ssh/key"
-          # GitHub's own host key, from https://api.github.com/meta
-          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh/known_hosts"
-          git remote set-url --push origin "git@github.com:$REGISTRY.git"
-          export GIT_SSH_COMMAND="ssh -i $ssh/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh/known_hosts"
-        fi
-        python3 -m gen uses "${args[@]}"
+        ssh=$(mktemp -d)
+        trap 'rm -rf "$ssh"' EXIT
+        printf '%s\n' "$KEY" > "$ssh/key"
+        chmod 600 "$ssh/key"
+        # GitHub's own host key, from https://api.github.com/meta
+        echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh/known_hosts"
+        git remote set-url --push origin "git@github.com:$REGISTRY.git"
+        export GIT_SSH_COMMAND="ssh -i $ssh/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh/known_hosts"
+        python3 -m gen uses "$READER" --put "$FOUND"

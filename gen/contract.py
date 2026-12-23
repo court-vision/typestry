@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field, replace
-from typing import Any, Iterator, Optional, Union
+from typing import Any, Iterable, Iterator, Optional, Union
 
 METHODS = ("get", "put", "post", "delete", "patch")
 SCALARS = {"string": "text", "integer": "int", "number": "number", "boolean": "bool"}
@@ -177,6 +177,19 @@ class Contract:
 
     def all(self, kind: type) -> Iterator[Any]:
         return (t for t in self.types.values() if isinstance(t, kind))
+
+    def within(self, shapes: Iterable[Optional[Shape]]) -> set[str]:
+        """The messages that values of these shapes hold, by name, however deep."""
+        found, todo = set(), [shape for shape in shapes if shape]
+        while todo:
+            shape = todo.pop()
+            todo += shape.inside()
+            if shape.kind == "named" and shape.name not in found:
+                found.add(shape.name)
+                t = self.types[shape.name]
+                todo += [f.shape for f in t.fields.values()] if isinstance(t, Message) else ()
+                todo += [Shape("named", name) for name in t.cases.values()] if isinstance(t, Choice) else ()
+        return {name for name in found if isinstance(self.types[name], Message)}
 
 
 class Names:
