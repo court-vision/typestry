@@ -1,5 +1,10 @@
 {
  "reader": "frontend",
+ "at": "2026-12-23T12:27:20Z",
+ "searched": [
+  "backend-api",
+  "data-platform"
+ ],
  "programs": [
   {
    "name": "frontend",
@@ -9,6 +14,16 @@
      "pinned": null,
      "names": [
       "AcquisitionState",
+      "ActAdd",
+      "ActAutoslot",
+      "ActClear",
+      "ActDrop",
+      "ActMove",
+      "ActReset",
+      "ActRow",
+      "ActRows",
+      "ActSent",
+      "ActUnmove",
       "ActivityCheckin",
       "ActivityEmail",
       "ActivityEntry",
@@ -29,7 +44,9 @@
       "AiBlockPart",
       "AiCancelPickupAction",
       "AiChart",
+      "AiChartAxis",
       "AiChartSeries",
+      "AiCheckinEvent",
       "AiCheckinResp",
       "AiCheckinRunReq",
       "AiCheckinSlot",
@@ -65,11 +82,13 @@
       "AiSettingsResp",
       "AiSteerAction",
       "AiTable",
+      "AiTableColumn",
       "AiTextPart",
       "AiTimelineCall",
       "AiTimelineCheckin",
       "AiTimelineData",
       "AiTimelineResp",
+      "AiTurnCommentData",
       "AiTurnCommentResp",
       "AiTurnFeedbackResp",
       "AiTurnView",
@@ -103,6 +122,21 @@
       "CvLoginWaitingResp",
       "CvTerminal",
       "CvTerminalsResp",
+      "DELETE /v1/internal/ai/asks/{ask_id}",
+      "DELETE /v1/internal/ai/conversations/{conversation_id}",
+      "DELETE /v1/internal/ai/notes/{note_id}",
+      "DELETE /v1/internal/api-keys/{key_id}",
+      "DELETE /v1/internal/connections/{connection_id}",
+      "DELETE /v1/internal/cv/terminals/{terminal_id}",
+      "DELETE /v1/internal/drafts/{session_id}",
+      "DELETE /v1/internal/drafts/{session_id}/picks/{overall_pick}",
+      "DELETE /v1/internal/notifications/team-preferences/{team_id}",
+      "DELETE /v1/internal/teams/remove",
+      "DELETE /v1/internal/teams/{team_id}/holds/{hold_id}",
+      "DELETE /v1/internal/teams/{team_id}/pickups/{pickup_id}",
+      "DELETE /v1/internal/teams/{team_id}/protections/{player_id}",
+      "DELETE /v1/internal/teams/{team_id}/stream-lanes/{lane_id}",
+      "DELETE /v1/internal/terminal/{team_id}/plans/{plan_id}",
       "DailyAction",
       "DailyActionPlayer",
       "DailyActionTransaction",
@@ -120,19 +154,29 @@
       "DimeDraftSeat",
       "DraftBoardMeta",
       "DraftBoardRow",
+      "DraftCapResp",
+      "DraftCongestionResp",
       "DraftImportResp",
       "DraftInitSyncRequest",
       "DraftInitSyncResp",
       "DraftKeeperInput",
       "DraftKeeperOutput",
+      "DraftLeagueAdoption",
+      "DraftLineupResp",
+      "DraftLiveRanksResp",
+      "DraftOpenSlotResp",
       "DraftPickCreate",
       "DraftPickResp",
+      "DraftPlayoffsResp",
       "DraftRecommendation",
       "DraftRosterEntry",
+      "DraftSeatResp",
       "DraftSessionCreate",
       "DraftSessionResp",
       "DraftSessionUpdate",
+      "DraftStackResp",
       "DraftSyncConflict",
+      "DraftedPlayer",
       "ESPNMarketData",
       "ESPNMarketMovementData",
       "ESPNMarketMovementPlayer",
@@ -144,7 +188,98 @@
       "FantasyProvider",
       "FoundTrade",
       "FreeAgentMove",
+      "GET /health",
+      "GET /v1/games/{game_date}",
+      "GET /v1/games/{game_date}/{game_id}",
+      "GET /v1/games/{game_date}/{game_id}/plays",
+      "GET /v1/internal/ai/asks",
+      "GET /v1/internal/ai/checkins",
+      "GET /v1/internal/ai/conversations",
+      "GET /v1/internal/ai/conversations/{conversation_id}",
+      "GET /v1/internal/ai/notes",
+      "GET /v1/internal/ai/proposals/{proposal_id}",
+      "GET /v1/internal/ai/timeline",
+      "GET /v1/internal/ai/usage",
+      "GET /v1/internal/api-keys/",
+      "GET /v1/internal/connections/",
+      "GET /v1/internal/connections/{connection_id}/espn/teams",
+      "GET /v1/internal/cv/logins/{code}",
+      "GET /v1/internal/cv/terminals",
+      "GET /v1/internal/drafts",
+      "GET /v1/internal/drafts/{session_id}",
+      "GET /v1/internal/drafts/{session_id}/board",
+      "GET /v1/internal/drafts/{session_id}/dime",
+      "GET /v1/internal/drafts/{session_id}/recap",
+      "GET /v1/internal/matchups/current/{team_id}",
+      "GET /v1/internal/matchups/history/{team_id}",
+      "GET /v1/internal/matchups/live/{team_id}",
+      "GET /v1/internal/matchups/past-weeks/{team_id}",
+      "GET /v1/internal/matchups/week/{team_id}",
+      "GET /v1/internal/notifications/preferences",
+      "GET /v1/internal/notifications/push",
+      "GET /v1/internal/notifications/team-preferences",
+      "GET /v1/internal/rankings/{team_id}",
+      "GET /v1/internal/sqlmate/users/get_table_data",
+      "GET /v1/internal/sqlmate/users/get_tables",
+      "GET /v1/internal/streamers/breakout",
+      "GET /v1/internal/teams/",
+      "GET /v1/internal/teams/overview",
+      "GET /v1/internal/teams/{team_id}/actions",
+      "GET /v1/internal/teams/{team_id}/activity",
+      "GET /v1/internal/teams/{team_id}/availability",
+      "GET /v1/internal/teams/{team_id}/holds",
+      "GET /v1/internal/teams/{team_id}/league",
+      "GET /v1/internal/teams/{team_id}/league/projections",
+      "GET /v1/internal/teams/{team_id}/league/streaming-line",
+      "GET /v1/internal/teams/{team_id}/league/trades",
+      "GET /v1/internal/teams/{team_id}/league/values",
+      "GET /v1/internal/teams/{team_id}/lineup",
+      "GET /v1/internal/teams/{team_id}/lineup/plan",
+      "GET /v1/internal/teams/{team_id}/move-outcomes",
+      "GET /v1/internal/teams/{team_id}/pickups",
+      "GET /v1/internal/teams/{team_id}/player-lines",
+      "GET /v1/internal/teams/{team_id}/protections",
+      "GET /v1/internal/teams/{team_id}/stream-lanes",
+      "GET /v1/internal/terminal/{team_id}/fa",
+      "GET /v1/internal/terminal/{team_id}/games",
+      "GET /v1/internal/terminal/{team_id}/log",
+      "GET /v1/internal/terminal/{team_id}/macros/{name}",
+      "GET /v1/internal/terminal/{team_id}/matchup",
+      "GET /v1/internal/terminal/{team_id}/news",
+      "GET /v1/internal/terminal/{team_id}/pickups",
+      "GET /v1/internal/terminal/{team_id}/roster",
+      "GET /v1/internal/terminal/{team_id}/today",
+      "GET /v1/internal/terminal/{team_id}/week",
+      "GET /v1/internal/terminal/{team_id}/whereis",
+      "GET /v1/internal/yahoo/authorize",
+      "GET /v1/internal/yahoo/leagues",
+      "GET /v1/internal/yahoo/teams",
+      "GET /v1/live/players/today",
       "GET /v1/ownership/trending",
+      "GET /v1/players/search",
+      "GET /v1/players/stats",
+      "GET /v1/players/{player_id}/news",
+      "GET /v1/players/{player_id}/ownership",
+      "GET /v1/players/{player_id}/percentiles",
+      "GET /v1/players/{player_id}/profile",
+      "GET /v1/players/{player_id}/projection",
+      "GET /v1/players/{player_id}/status",
+      "GET /v1/players/{player_id}/trends",
+      "GET /v1/rankings/",
+      "GET /v1/rankings/espn",
+      "GET /v1/rankings/espn/movement",
+      "GET /v1/rankings/live",
+      "GET /v1/rankings/live/players/{player_id}",
+      "GET /v1/schedule/weeks",
+      "GET /v1/sqlmate/schema",
+      "GET /v1/teams/{team_abbrev}/live-game",
+      "GET /v1/teams/{team_abbrev}/roster",
+      "GET /v1/teams/{team_abbrev}/schedule",
+      "GET /v1/teams/{team_abbrev}/stats",
+      "GET /v1/terminal/games",
+      "GET /v1/terminal/news",
+      "GET /v1/week/sample",
+      "GET /v1/week/sample/player-lines",
       "GameDetailData",
       "GameInfo",
       "GameLine",
@@ -157,6 +292,7 @@
       "LanePlayer",
       "LaneProjection",
       "LaneProjectionDay",
+      "LeagueBenchmarks",
       "LeagueDetail",
       "LeagueGetResp",
       "LeagueInfoPublic",
@@ -170,7 +306,9 @@
       "LeagueTradesResp",
       "LeagueValuesData",
       "LeagueValuesResp",
+      "LineLane",
       "LinePlayerValue",
+      "LineSpot",
       "LineupMoveReq",
       "LineupMoveResult",
       "LineupPlanData",
@@ -185,13 +323,17 @@
       "LiveMatchupPlayer",
       "LiveMatchupResp",
       "LiveMatchupTeam",
+      "LivePlayerEspn",
       "LivePlayerItem",
       "LivePlayerRankData",
       "LivePlayersData",
       "LivePlayersResp",
       "LiveRankDay",
+      "LiveRankingsCompared",
       "LiveRankingsData",
       "LiveRankingsPlayer",
+      "MarketChanges",
+      "MarketMeasurements",
       "MatchupBenchmark",
       "MatchupData",
       "MatchupPlayerResp",
@@ -214,6 +356,7 @@
       "NBATeamStatsData",
       "NewsItemResp",
       "NewsListData",
+      "NewsPlayerRef",
       "NotificationPreferenceReq",
       "NotificationPreferenceResp",
       "NotificationPreferenceResponse",
@@ -222,14 +365,75 @@
       "NotificationTeamPreferenceResp",
       "NotificationTeamPreferenceSingleResponse",
       "OverviewAutomation",
+      "OverviewCategories",
       "OverviewDay",
+      "OverviewError",
       "OverviewItem",
       "OverviewMatchup",
       "OverviewNext",
       "OverviewSeason",
       "OverviewSeat",
       "OverviewTonight",
+      "OwnershipTrend",
       "OwnershipTrendingData",
+      "PATCH /v1/internal/ai/notes/{note_id}",
+      "PATCH /v1/internal/drafts/{session_id}",
+      "PATCH /v1/internal/teams/{team_id}/stream-lanes/{lane_id}",
+      "POST /v1/internal/ai/checkins",
+      "POST /v1/internal/ai/conversations",
+      "POST /v1/internal/ai/conversations/{conversation_id}/turns",
+      "POST /v1/internal/ai/notes",
+      "POST /v1/internal/ai/proposals/{proposal_id}/dismiss",
+      "POST /v1/internal/ai/turns/{turn_id}/comment",
+      "POST /v1/internal/ai/turns/{turn_id}/feedback",
+      "POST /v1/internal/api-keys/",
+      "POST /v1/internal/app-map/sign-in-token",
+      "POST /v1/internal/connections/espn",
+      "POST /v1/internal/connections/{connection_id}/verify",
+      "POST /v1/internal/cv/logins/{code}/approve",
+      "POST /v1/internal/cv/logins/{code}/deny",
+      "POST /v1/internal/drafts",
+      "POST /v1/internal/drafts/{session_id}/dime/chat",
+      "POST /v1/internal/drafts/{session_id}/dime/notes",
+      "POST /v1/internal/drafts/{session_id}/dime/seat",
+      "POST /v1/internal/drafts/{session_id}/import",
+      "POST /v1/internal/drafts/{session_id}/mock/advance",
+      "POST /v1/internal/drafts/{session_id}/picks",
+      "POST /v1/internal/drafts/{session_id}/sync/init",
+      "POST /v1/internal/notifications/push/devices",
+      "POST /v1/internal/notifications/push/devices/remove",
+      "POST /v1/internal/notifications/push/test",
+      "POST /v1/internal/sqlmate/users/delete_table",
+      "POST /v1/internal/sqlmate/users/save_table",
+      "POST /v1/internal/teams/add",
+      "POST /v1/internal/teams/{team_id}/desk",
+      "POST /v1/internal/teams/{team_id}/desk/market",
+      "POST /v1/internal/teams/{team_id}/holds",
+      "POST /v1/internal/teams/{team_id}/league/sync",
+      "POST /v1/internal/teams/{team_id}/lineup/moves",
+      "POST /v1/internal/teams/{team_id}/pickups",
+      "POST /v1/internal/teams/{team_id}/roster/transactions",
+      "POST /v1/internal/teams/{team_id}/stream-lanes",
+      "POST /v1/internal/teams/{team_id}/stream-lanes/plan",
+      "POST /v1/internal/teams/{team_id}/streamers/find",
+      "POST /v1/internal/terminal/{team_id}/plans",
+      "POST /v1/internal/terminal/{team_id}/plans/{plan_id}/send",
+      "POST /v1/sqlmate/query",
+      "POST /v1/week/sample/actions",
+      "POST /v1/week/sample/desk",
+      "POST /v1/week/sample/desk/market",
+      "POST /v1/week/sample/lane-plan",
+      "POST /v1/week/sample/terminal/macros/{name}",
+      "POST /v1/week/sample/terminal/plans",
+      "POST /v1/week/sample/terminal/week",
+      "POST /v1/week/sample/terminal/{what}",
+      "PUT /v1/internal/ai/autopilot/{team_id}",
+      "PUT /v1/internal/ai/decisions/{decision_id}/verdict",
+      "PUT /v1/internal/ai/settings",
+      "PUT /v1/internal/notifications/preferences",
+      "PUT /v1/internal/notifications/team-preferences/{team_id}",
+      "PUT /v1/internal/teams/update",
+      "PUT /v1/internal/teams/{team_id}/protections/{player_id}",
       "PartnerFreeAgentMove",
       "PastWeek",
       "PastWeeksData",
@@ -299,6 +503,16 @@
       "SeasonInfo",
       "SeasonSummaryData",
       "SeasonSummaryResp",
+      "SentCancel",
+      "SentDay",
+      "SentLane",
+      "SentLaneStop",
+      "SentLaneUpdate",
+      "SentLineup",
+      "SentLineups",
+      "SentPickup",
+      "SentProtect",
+      "SentRoster",
       "StreamLane",
       "StreamLaneEvent",
       "StreamLaneListData",
@@ -323,6 +537,7 @@
       "TeamAvailabilityResp",
       "TeamGetResp",
       "TeamHold",
+      "TeamHoldPlayer",
       "TeamHoldsData",
       "TeamHoldsResp",
       "TeamOverview",
@@ -341,6 +556,7 @@
       "TrendingPlayer",
       "ValueWindow",
       "Verdict",
+      "WeekAdd",
       "WeekDeskData",
       "WeekDeskMarketData",
       "WeekDeskMarketReq",
@@ -350,6 +566,9 @@
       "WeekLook",
       "WeekResult",
       "WeekRow",
+      "WeekRowAdd",
+      "WeekRowMove",
+      "WeekRowPickup",
       "WeeklyMatchupData",
       "WeeklyMatchupResp",
       "YahooAuthUrlResponse",
@@ -357,17 +576,5332 @@
       "YahooLeaguesResponse",
       "YahooTeamResponse",
       "YahooTeamsResponse"
-     ]
+     ],
+     "fields": {
+      "AcquisitionState": {
+       "sent": [
+        "game_days",
+        "limit",
+        "matchup_end",
+        "matchup_period_id",
+        "matchup_start",
+        "matchup_used",
+        "per",
+        "per_game_day",
+        "season_limit",
+        "season_used",
+        "waiver_hours"
+       ]
+      },
+      "ActAdd": {
+       "read": [
+        "do",
+        "pick"
+       ],
+       "sent": [
+        "do",
+        "pick"
+       ]
+      },
+      "ActAutoslot": {
+       "read": [
+        "days",
+        "do"
+       ],
+       "sent": [
+        "days",
+        "do"
+       ]
+      },
+      "ActClear": {
+       "read": [
+        "day",
+        "do"
+       ],
+       "sent": [
+        "day",
+        "do"
+       ]
+      },
+      "ActDrop": {
+       "read": [
+        "do",
+        "player"
+       ],
+       "sent": [
+        "do",
+        "player"
+       ]
+      },
+      "ActMove": {
+       "read": [
+        "day",
+        "do"
+       ],
+       "sent": [
+        "day",
+        "do",
+        "moves"
+       ]
+      },
+      "ActReset": {
+       "read": [
+        "do"
+       ],
+       "sent": [
+        "do"
+       ]
+      },
+      "ActRow": {
+       "read": [
+        "do"
+       ],
+       "sent": [
+        "do",
+        "id"
+       ]
+      },
+      "ActRows": {
+       "read": [
+        "do"
+       ],
+       "sent": [
+        "do"
+       ]
+      },
+      "ActSent": {
+       "read": [
+        "days",
+        "do"
+       ],
+       "sent": [
+        "add",
+        "days",
+        "do",
+        "drops"
+       ]
+      },
+      "ActUnmove": {
+       "read": [
+        "day",
+        "do",
+        "player"
+       ],
+       "sent": [
+        "day",
+        "do",
+        "player"
+       ]
+      },
+      "ActivityCheckin": {
+       "read": [
+        "changes",
+        "checkin_id",
+        "decisions",
+        "kind",
+        "manual",
+        "reason",
+        "sent",
+        "state"
+       ],
+       "sent": [
+        "changes",
+        "checkin_id",
+        "decisions",
+        "kind",
+        "manual",
+        "reason",
+        "sent",
+        "state"
+       ]
+      },
+      "ActivityEmail": {
+       "read": [
+        "moves",
+        "outcome",
+        "reason",
+        "type",
+        "unfilled"
+       ],
+       "sent": [
+        "moves",
+        "outcome",
+        "reason",
+        "type",
+        "unfilled"
+       ]
+      },
+      "ActivityEntry": {
+       "read": [
+        "at",
+        "by",
+        "checkin",
+        "conversation_id",
+        "email",
+        "espn",
+        "id",
+        "kind",
+        "lane_event",
+        "nba_date",
+        "pickup",
+        "spot",
+        "write"
+       ],
+       "sent": [
+        "at",
+        "by",
+        "checkin",
+        "conversation_id",
+        "email",
+        "espn",
+        "id",
+        "kind",
+        "lane_event",
+        "nba_date",
+        "pickup",
+        "spot",
+        "write"
+       ]
+      },
+      "ActivityEspn": {
+       "read": [
+        "how",
+        "moves"
+       ],
+       "sent": [
+        "how",
+        "moves",
+        "transaction_id"
+       ]
+      },
+      "ActivityMove": {
+       "read": [
+        "action",
+        "from_slot",
+        "name",
+        "note",
+        "to_slot"
+       ],
+       "sent": [
+        "action",
+        "from_slot",
+        "name",
+        "nba_player_id",
+        "note",
+        "player_id",
+        "to_slot"
+       ]
+      },
+      "ActivityWrite": {
+       "read": [
+        "audit_id",
+        "emailed",
+        "error",
+        "kind",
+        "moves",
+        "status",
+        "trigger"
+       ],
+       "sent": [
+        "audit_id",
+        "emailed",
+        "error",
+        "kind",
+        "moves",
+        "status",
+        "trigger"
+       ]
+      },
+      "AdvancedStatsData": {
+       "read": [
+        "ast_pct",
+        "ast_to_tov",
+        "def_rating",
+        "dreb_pct",
+        "net_rating",
+        "off_rating",
+        "oreb_pct",
+        "pace",
+        "pie",
+        "plus_minus",
+        "reb_pct",
+        "tov_pct",
+        "usg_pct"
+       ]
+      },
+      "AiActing": {
+       "read": [
+        "available",
+        "policy"
+       ],
+       "sent": [
+        "available",
+        "policy",
+        "writes"
+       ]
+      },
+      "AiActingPolicy": {
+       "read": [
+        "adds_per_day",
+        "pause_refused",
+        "pause_same_block",
+        "seed_protected"
+       ],
+       "sent": [
+        "adds_per_day",
+        "pause_refused",
+        "pause_same_block",
+        "seed_protected"
+       ]
+      },
+      "AiAskBlock": {
+       "read": [
+        "ask_id",
+        "conversation_id",
+        "due_at",
+        "id",
+        "reason",
+        "state",
+        "team_id",
+        "type",
+        "what"
+       ],
+       "sent": [
+        "id",
+        "reason",
+        "state",
+        "team_id",
+        "type"
+       ]
+      },
+      "AiAskResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiAskView": {
+       "read": [
+        "ask_id",
+        "conversation_id",
+        "due_at",
+        "reason",
+        "state",
+        "what"
+       ],
+       "sent": [
+        "ask_id",
+        "conversation_id",
+        "due_at",
+        "reason",
+        "state",
+        "what"
+       ]
+      },
+      "AiAsksData": {
+       "read": [
+        "recent",
+        "waiting"
+       ],
+       "sent": [
+        "recent",
+        "team_id",
+        "waiting"
+       ]
+      },
+      "AiAsksResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiAutomationRow": {
+       "read": [
+        "label",
+        "level",
+        "note",
+        "options",
+        "row"
+       ],
+       "sent": [
+        "label",
+        "level",
+        "note",
+        "options",
+        "row"
+       ]
+      },
+      "AiAutopilotResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiAutopilotTeam": {
+       "read": [
+        "autopilot",
+        "next",
+        "on",
+        "paused_at",
+        "paused_by",
+        "paused_reason",
+        "rows",
+        "team_id"
+       ],
+       "sent": [
+        "active_since",
+        "autopilot",
+        "next",
+        "on",
+        "paused_at",
+        "paused_by",
+        "paused_reason",
+        "rows",
+        "team_id"
+       ]
+      },
+      "AiBlockPart": {
+       "read": [
+        "block",
+        "kind"
+       ],
+       "sent": [
+        "block",
+        "kind"
+       ]
+      },
+      "AiCancelPickupAction": {
+       "read": [
+        "add",
+        "date",
+        "drop",
+        "lane_id",
+        "pickup_id"
+       ]
+      },
+      "AiChart": {
+       "read": [
+        "categories",
+        "id",
+        "kind",
+        "result_ids",
+        "series",
+        "title",
+        "tools",
+        "total_rows",
+        "type",
+        "x"
+       ],
+       "sent": [
+        "categories",
+        "id",
+        "kind",
+        "result_ids",
+        "series",
+        "title",
+        "tools",
+        "total_rows",
+        "type",
+        "x"
+       ]
+      },
+      "AiChartAxis": {
+       "read": [
+        "key",
+        "label"
+       ],
+       "sent": [
+        "key",
+        "label"
+       ]
+      },
+      "AiChartSeries": {
+       "read": [
+        "key",
+        "label",
+        "values"
+       ],
+       "sent": [
+        "key",
+        "label",
+        "values"
+       ]
+      },
+      "AiCheckinEvent": {
+       "read": [
+        "player_id",
+        "source",
+        "summary"
+       ],
+       "sent": [
+        "news_id",
+        "player_id",
+        "received_at",
+        "source",
+        "summary",
+        "verdict"
+       ]
+      },
+      "AiCheckinResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiCheckinRunReq": {
+       "read": [
+        "kind"
+       ]
+      },
+      "AiCheckinSlot": {
+       "read": [
+        "date",
+        "due_at",
+        "kind"
+       ],
+       "sent": [
+        "date",
+        "due_at",
+        "kind"
+       ]
+      },
+      "AiCheckinSummary": {
+       "read": [
+        "checkin_id",
+        "conversation_id",
+        "events",
+        "finished_at",
+        "kind",
+        "started_at",
+        "state",
+        "team_id",
+        "title"
+       ],
+       "sent": [
+        "agree",
+        "changes",
+        "checkin_id",
+        "conversation_id",
+        "cost_usd",
+        "date",
+        "decisions",
+        "disagree",
+        "due_at",
+        "events",
+        "finished_at",
+        "kind",
+        "manual",
+        "reason",
+        "sent",
+        "started_at",
+        "state",
+        "team_id",
+        "title"
+       ]
+      },
+      "AiCheckinsData": {
+       "read": [
+        "acting",
+        "checkins",
+        "features",
+        "teams"
+       ],
+       "sent": [
+        "acting",
+        "cap_usd",
+        "checkins",
+        "features",
+        "month_usd",
+        "teams"
+       ]
+      },
+      "AiCheckinsResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiConversationDetail": {
+       "read": [
+        "created_at",
+        "full",
+        "history",
+        "id",
+        "kind",
+        "pending",
+        "team_id",
+        "title",
+        "turns",
+        "updated_at"
+       ],
+       "sent": [
+        "checkin",
+        "created_at",
+        "full",
+        "history",
+        "id",
+        "kind",
+        "pending",
+        "team_id",
+        "title",
+        "turns",
+        "updated_at"
+       ]
+      },
+      "AiConversationListResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiConversationResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiConversationSummary": {
+       "read": [
+        "id",
+        "title",
+        "turns",
+        "updated_at"
+       ],
+       "sent": [
+        "created_at",
+        "id",
+        "kind",
+        "team_id",
+        "title",
+        "turns",
+        "updated_at"
+       ]
+      },
+      "AiDecisionAction": {
+       "read": [
+        "message",
+        "outcome"
+       ],
+       "sent": [
+        "at",
+        "message",
+        "outcome",
+        "rule"
+       ]
+      },
+      "AiDecisionBlock": {
+       "read": [
+        "action",
+        "area",
+        "automation",
+        "call",
+        "decision_id",
+        "id",
+        "proposal_id",
+        "reason",
+        "summary",
+        "type",
+        "verdict"
+       ],
+       "sent": [
+        "action",
+        "area",
+        "automation",
+        "call",
+        "decision_id",
+        "id",
+        "proposal_id",
+        "reason",
+        "summary",
+        "type",
+        "verdict"
+       ]
+      },
+      "AiFeatures": {
+       "read": [
+        "draft_rooms",
+        "memory"
+       ],
+       "sent": [
+        "draft_rooms",
+        "memory"
+       ]
+      },
+      "AiHoldChange": {
+       "read": [
+        "effect",
+        "ends_on",
+        "kind",
+        "player",
+        "share",
+        "starts_on"
+       ]
+      },
+      "AiHoldCleared": {
+       "read": [
+        "ends_on",
+        "hold_id",
+        "kind",
+        "player",
+        "reason",
+        "starts_on"
+       ]
+      },
+      "AiLaneAction": {
+       "read": [
+        "adds",
+        "end_date",
+        "gain",
+        "holder",
+        "lane_id",
+        "op"
+       ]
+      },
+      "AiLevelOption": {
+       "read": [
+        "available",
+        "level",
+        "reason"
+       ],
+       "sent": [
+        "available",
+        "level",
+        "reason"
+       ]
+      },
+      "AiNote": {
+       "read": [
+        "author",
+        "kind",
+        "note_id",
+        "recheck_on",
+        "retired_by",
+        "retired_on",
+        "retired_reason",
+        "team_id",
+        "text",
+        "written_on"
+       ],
+       "sent": [
+        "author",
+        "kind",
+        "note_id",
+        "recheck_on",
+        "retired_by",
+        "retired_on",
+        "retired_reason",
+        "team_id",
+        "text",
+        "written_on"
+       ]
+      },
+      "AiNoteCreateReq": {
+       "sent": [
+        "kind",
+        "recheck_on",
+        "team_id",
+        "text"
+       ]
+      },
+      "AiNoteEditReq": {
+       "sent": [
+        "text"
+       ]
+      },
+      "AiNoteListResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiNoteResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiPendingTurn": {
+       "read": [
+        "message",
+        "parts",
+        "status"
+       ]
+      },
+      "AiPlace": {
+       "read": [
+        "desk",
+        "direct",
+        "href",
+        "id",
+        "matches_build",
+        "steps",
+        "type"
+       ],
+       "sent": [
+        "id",
+        "type"
+       ]
+      },
+      "AiProposal": {
+       "read": [
+        "add",
+        "change",
+        "date",
+        "day",
+        "dow",
+        "drop",
+        "expires_at",
+        "id",
+        "kind",
+        "lane",
+        "moves",
+        "pickup",
+        "proposal_id",
+        "reason",
+        "scoring",
+        "scoring_period_id",
+        "sent_at",
+        "state",
+        "steer",
+        "summary",
+        "team_id",
+        "type"
+       ],
+       "sent": [
+        "id",
+        "kind",
+        "proposal_id",
+        "reason",
+        "sent_at",
+        "state",
+        "summary",
+        "team_id",
+        "type"
+       ]
+      },
+      "AiProposalCheckData": {
+       "read": [
+        "chip",
+        "problems"
+       ]
+      },
+      "AiProposalChip": {
+       "read": [
+        "add",
+        "change",
+        "date",
+        "day",
+        "dow",
+        "drop",
+        "expires_at",
+        "kind",
+        "lane",
+        "moves",
+        "pickup",
+        "proposal_id",
+        "reason",
+        "scoring",
+        "scoring_period_id",
+        "sent_at",
+        "state",
+        "steer",
+        "summary",
+        "team_id"
+       ],
+       "sent": [
+        "add",
+        "change",
+        "date",
+        "day",
+        "dow",
+        "drop",
+        "expires_at",
+        "kind",
+        "lane",
+        "moves",
+        "pickup",
+        "proposal_id",
+        "reason",
+        "scoring",
+        "scoring_period_id",
+        "sent_at",
+        "state",
+        "steer",
+        "summary",
+        "team_id"
+       ]
+      },
+      "AiProposalDismissResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiProposalMove": {
+       "read": [
+        "espn_id",
+        "from_slot",
+        "from_slot_id",
+        "name",
+        "nba_player_id",
+        "note",
+        "role",
+        "to_slot",
+        "to_slot_id"
+       ]
+      },
+      "AiProposalPlayer": {
+       "read": [
+        "espn_id",
+        "name",
+        "nba_player_id",
+        "team"
+       ]
+      },
+      "AiProposalResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiSettingsResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiSteerAction": {
+       "read": [
+        "clear",
+        "holds"
+       ]
+      },
+      "AiTable": {
+       "read": [
+        "columns",
+        "id",
+        "result_ids",
+        "rows",
+        "title",
+        "tools",
+        "total_rows",
+        "type"
+       ],
+       "sent": [
+        "columns",
+        "id",
+        "result_ids",
+        "rows",
+        "title",
+        "tools",
+        "total_rows",
+        "type"
+       ]
+      },
+      "AiTableColumn": {
+       "sent": [
+        "key",
+        "label"
+       ]
+      },
+      "AiTextPart": {
+       "read": [
+        "kind",
+        "text"
+       ],
+       "sent": [
+        "kind",
+        "text"
+       ]
+      },
+      "AiTimelineCall": {
+       "read": [
+        "action",
+        "area",
+        "automation",
+        "call",
+        "decision_id",
+        "proposal_id",
+        "reason",
+        "result",
+        "summary",
+        "verdict"
+       ],
+       "sent": [
+        "action",
+        "area",
+        "automation",
+        "call",
+        "decision_id",
+        "proposal_id",
+        "reason",
+        "result",
+        "summary",
+        "verdict"
+       ]
+      },
+      "AiTimelineCheckin": {
+       "read": [
+        "agree",
+        "ask",
+        "calls",
+        "changes",
+        "checkin_id",
+        "conversation_id",
+        "cost_usd",
+        "date",
+        "decisions",
+        "disagree",
+        "due_at",
+        "events",
+        "finished_at",
+        "kind",
+        "manual",
+        "notes",
+        "reason",
+        "sent",
+        "started_at",
+        "state",
+        "team_id",
+        "title"
+       ],
+       "sent": [
+        "agree",
+        "ask",
+        "calls",
+        "changes",
+        "checkin_id",
+        "conversation_id",
+        "cost_usd",
+        "date",
+        "decisions",
+        "disagree",
+        "due_at",
+        "events",
+        "finished_at",
+        "kind",
+        "manual",
+        "notes",
+        "reason",
+        "sent",
+        "started_at",
+        "state",
+        "team_id",
+        "title"
+       ]
+      },
+      "AiTimelineData": {
+       "read": [
+        "asks",
+        "checkins",
+        "checkins_on",
+        "date",
+        "ends_at",
+        "first_tip",
+        "notes_due",
+        "starts_at",
+        "today",
+        "upcoming"
+       ],
+       "sent": [
+        "asks",
+        "checkins",
+        "checkins_on",
+        "date",
+        "ends_at",
+        "first_tip",
+        "notes_due",
+        "starts_at",
+        "team_id",
+        "today",
+        "upcoming"
+       ]
+      },
+      "AiTimelineResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AiTurnCommentData": {
+       "read": [
+        "comment"
+       ]
+      },
+      "AiTurnCommentResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "AiTurnView": {
+       "read": [
+        "comment",
+        "cost_usd",
+        "created_at",
+        "feedback",
+        "id",
+        "message",
+        "outcome",
+        "parts"
+       ],
+       "sent": [
+        "comment",
+        "cost_usd",
+        "created_at",
+        "feedback",
+        "id",
+        "message",
+        "outcome",
+        "parts"
+       ]
+      },
+      "AiUsageData": {
+       "read": [
+        "access",
+        "cap_usd",
+        "model",
+        "month_usd"
+       ]
+      },
+      "AiUsageResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "ApiKeyListItem": {
+       "read": [
+        "created_at",
+        "expires_at",
+        "id",
+        "key_prefix",
+        "last_used_at",
+        "name",
+        "rate_limit",
+        "scopes"
+       ],
+       "sent": [
+        "created_at",
+        "expires_at",
+        "id",
+        "is_active",
+        "key_prefix",
+        "last_used_at",
+        "name",
+        "rate_limit",
+        "scopes"
+       ]
+      },
+      "ApiKeyListResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "ApplyLineupMovesData": {
+       "read": [
+        "lineup",
+        "verified"
+       ],
+       "sent": [
+        "lineup",
+        "verified"
+       ]
+      },
+      "ApplyLineupMovesReq": {
+       "sent": [
+        "expected_scoring_period_id",
+        "moves",
+        "proposal_id",
+        "roster_version"
+       ]
+      },
+      "ApplyLineupMovesResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "AvgStats": {
+       "read": [
+        "avg_assists",
+        "avg_blocks",
+        "avg_efg_pct",
+        "avg_fg3_pct",
+        "avg_fg3a",
+        "avg_fg3m",
+        "avg_fg_pct",
+        "avg_fga",
+        "avg_fgm",
+        "avg_fpts",
+        "avg_ft_pct",
+        "avg_ft_rate",
+        "avg_fta",
+        "avg_ftm",
+        "avg_minutes",
+        "avg_points",
+        "avg_rebounds",
+        "avg_steals",
+        "avg_three_rate",
+        "avg_ts_pct",
+        "avg_turnovers"
+       ]
+      },
+      "BaseResponse": {
+       "read": [
+        "message",
+        "status"
+       ]
+      },
+      "Benchmark": {
+       "read": [
+        "best",
+        "line",
+        "median",
+        "rank",
+        "you"
+       ],
+       "sent": [
+        "best",
+        "high",
+        "line",
+        "low",
+        "median",
+        "rank",
+        "teams",
+        "worst",
+        "you"
+       ]
+      },
+      "BreakoutBeneficiary": {
+       "read": [
+        "name",
+        "nba_player_id",
+        "player_id",
+        "position",
+        "team"
+       ]
+      },
+      "BreakoutCandidateResp": {
+       "read": [
+        "beneficiary",
+        "injured_player",
+        "signals"
+       ]
+      },
+      "BreakoutData": {
+       "read": [
+        "candidates"
+       ]
+      },
+      "BreakoutInjuredPlayer": {
+       "read": [
+        "avg_min",
+        "expected_return",
+        "name",
+        "status"
+       ]
+      },
+      "BreakoutResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "BreakoutSignals": {
+       "read": [
+        "depth_rank",
+        "opp_fpts_avg",
+        "opp_game_count",
+        "projected_min_boost"
+       ]
+      },
+      "CategoryComparison": {
+       "read": [
+        "ties"
+       ]
+      },
+      "CategoryDefResp": {
+       "read": [
+        "higher_is_better",
+        "is_rate",
+        "key",
+        "label"
+       ],
+       "sent": [
+        "higher_is_better",
+        "is_rate",
+        "key",
+        "label"
+       ]
+      },
+      "CategoryNeedResp": {
+       "read": [
+        "key",
+        "label",
+        "mine",
+        "my_rank",
+        "need",
+        "pace",
+        "punted",
+        "seats",
+        "weight"
+       ],
+       "sent": [
+        "key",
+        "label",
+        "mine",
+        "my_rank",
+        "need",
+        "pace",
+        "punted",
+        "seats",
+        "weight"
+       ]
+      },
+      "CategoryScoreItem": {
+       "read": [
+        "winner"
+       ]
+      },
+      "ConnectionTeamInfo": {
+       "read": [
+        "league_id",
+        "league_name",
+        "team_id",
+        "team_name",
+        "year"
+       ],
+       "sent": [
+        "league_id",
+        "league_name",
+        "team_id",
+        "team_name",
+        "year"
+       ]
+      },
+      "CreateApiKeyData": {
+       "read": [
+        "key",
+        "raw_key"
+       ]
+      },
+      "CreateApiKeyRequest": {
+       "read": [
+        "expires_days",
+        "name",
+        "scopes"
+       ],
+       "sent": [
+        "expires_days",
+        "name",
+        "scopes"
+       ]
+      },
+      "CreateApiKeyResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "CvLoginWaiting": {
+       "read": [
+        "asked_at",
+        "code",
+        "name",
+        "state"
+       ]
+      },
+      "CvLoginWaitingResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "CvTerminal": {
+       "read": [
+        "id",
+        "last_used_at",
+        "name",
+        "signed_in_at"
+       ],
+       "sent": [
+        "id",
+        "last_used_at",
+        "name",
+        "signed_in_at"
+       ]
+      },
+      "CvTerminalsResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "DailyAction": {
+       "read": [
+        "blocked_reason",
+        "counterpart",
+        "detail",
+        "game_time_et",
+        "id",
+        "kind",
+        "moves",
+        "player",
+        "title",
+        "transaction"
+       ],
+       "sent": [
+        "blocked_reason",
+        "counterpart",
+        "detail",
+        "game_time_et",
+        "id",
+        "kind",
+        "moves",
+        "player",
+        "title",
+        "transaction"
+       ]
+      },
+      "DailyActionPlayer": {
+       "read": [
+        "avg_points",
+        "injury_status",
+        "lineup_slot",
+        "name",
+        "nba_player_id",
+        "player_id",
+        "team"
+       ],
+       "sent": [
+        "avg_points",
+        "injury_status",
+        "lineup_slot",
+        "lineup_slot_id",
+        "name",
+        "nba_player_id",
+        "player_id",
+        "team"
+       ]
+      },
+      "DailyActionTransaction": {
+       "read": [
+        "drop_player_id",
+        "pickup"
+       ],
+       "sent": [
+        "drop_player_id",
+        "pickup"
+       ]
+      },
+      "DailyActionsData": {
+       "read": [
+        "actions",
+        "adds_blocked",
+        "lineup",
+        "nba_date",
+        "roster_version",
+        "scoring_period_id",
+        "streamers_error"
+       ],
+       "sent": [
+        "adds_blocked",
+        "lineup",
+        "roster_version",
+        "scoring_period_id",
+        "streamers_error"
+       ]
+      },
+      "DailyActionsResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "DimeDraftNote": {
+       "read": [
+        "conversation_id",
+        "facts",
+        "for_pick",
+        "id",
+        "kind",
+        "pick",
+        "reason",
+        "seat",
+        "state",
+        "text",
+        "took"
+       ],
+       "sent": [
+        "conversation_id",
+        "facts",
+        "for_pick",
+        "id",
+        "kind",
+        "pick",
+        "reason",
+        "seat",
+        "state"
+       ]
+      },
+      "DimeDraftNoteResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "DimeDraftRoom": {
+       "read": [
+        "available",
+        "can_seat",
+        "chat_id",
+        "lead",
+        "notes",
+        "running",
+        "seat",
+        "seat_blocker",
+        "switched_off"
+       ],
+       "sent": [
+        "chat_id",
+        "notes",
+        "running",
+        "seat"
+       ]
+      },
+      "DimeDraftRoomResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "DimeDraftSeat": {
+       "read": [
+        "live",
+        "reason",
+        "state"
+       ]
+      },
+      "DraftBoardMeta": {
+       "read": [
+        "categories",
+        "category_need",
+        "congestion",
+        "format",
+        "lineup",
+        "live_ranks",
+        "market_as_of",
+        "market_rank_type",
+        "pace_source",
+        "playoffs",
+        "projections_as_of",
+        "punts",
+        "rank_basis",
+        "rank_basis_reason",
+        "rank_basis_requested",
+        "rank_source",
+        "roster_slots",
+        "seats_drafted",
+        "value_kind"
+       ],
+       "sent": [
+        "available",
+        "baseline_count",
+        "categories",
+        "category_need",
+        "congestion",
+        "format",
+        "league_size",
+        "lineup",
+        "market_as_of",
+        "market_only_count",
+        "market_rank_type",
+        "pace_source",
+        "playoffs",
+        "pool_size",
+        "position_limits",
+        "position_source",
+        "projection_count",
+        "projection_source",
+        "projections_as_of",
+        "punts",
+        "rank_basis",
+        "rank_basis_reason",
+        "rank_basis_requested",
+        "rank_source",
+        "rank_source_requested",
+        "roster_slots",
+        "season",
+        "seats_drafted",
+        "session_id",
+        "settings_synced",
+        "unsupported",
+        "value_kind"
+       ]
+      },
+      "DraftBoardRow": {
+       "read": [
+        "adp",
+        "auction_value",
+        "availability",
+        "board_rank",
+        "cap_blocked",
+        "categories",
+        "category_z",
+        "cv_rank",
+        "espn_id",
+        "espn_rank_since",
+        "espn_rank_since_first_stored",
+        "fit_rank",
+        "fit_value",
+        "injury_status",
+        "last_season_gp",
+        "market_delta",
+        "market_rank",
+        "move_1d",
+        "move_7d",
+        "name",
+        "player_id",
+        "playoff_games",
+        "playoff_games_by_week",
+        "playoff_light_games",
+        "position",
+        "positions",
+        "primary_position",
+        "projected_gp",
+        "rank_reason",
+        "room_rank",
+        "room_score",
+        "season_games",
+        "team",
+        "value",
+        "value_season",
+        "value_source"
+       ],
+       "sent": [
+        "adp",
+        "auction_value",
+        "availability",
+        "board_rank",
+        "cap_blocked",
+        "categories",
+        "category_z",
+        "cv_rank",
+        "espn_id",
+        "espn_rank_since",
+        "espn_rank_since_first_stored",
+        "fit_rank",
+        "fit_value",
+        "fpts_avg",
+        "injury_status",
+        "last_season_gp",
+        "market_delta",
+        "market_rank",
+        "move_1d",
+        "move_7d",
+        "name",
+        "player_id",
+        "playoff_games",
+        "playoff_games_by_week",
+        "playoff_light_games",
+        "position",
+        "positions",
+        "primary_position",
+        "projected_gp",
+        "room_rank",
+        "room_score",
+        "score",
+        "season_games",
+        "team",
+        "value",
+        "value_season",
+        "value_source"
+       ]
+      },
+      "DraftCapResp": {
+       "read": [
+        "count",
+        "limit",
+        "position"
+       ]
+      },
+      "DraftCongestionResp": {
+       "read": [
+        "benched_per_week",
+        "benched_season",
+        "evaluated",
+        "sample_weeks",
+        "season_weeks",
+        "slots",
+        "stacks"
+       ],
+       "sent": [
+        "benched_per_week",
+        "benched_season",
+        "evaluated",
+        "no_team",
+        "sample_weeks",
+        "season_weeks",
+        "slots",
+        "stacks"
+       ]
+      },
+      "DraftImportResp": {
+       "read": [
+        "session"
+       ]
+      },
+      "DraftInitSyncResp": {
+       "read": [
+        "draft_state",
+        "espn_front",
+        "espn_league_id",
+        "espn_team_id",
+        "league_adopted",
+        "league_adoption_error",
+        "session"
+       ]
+      },
+      "DraftKeeperInput": {
+       "read": [
+        "espn_player_id",
+        "name",
+        "player_id",
+        "round"
+       ],
+       "sent": [
+        "espn_player_id",
+        "name",
+        "player_id",
+        "round"
+       ]
+      },
+      "DraftKeeperOutput": {
+       "read": [
+        "espn_player_id",
+        "name",
+        "overall_pick",
+        "player_id",
+        "round"
+       ],
+       "sent": [
+        "espn_player_id",
+        "name",
+        "overall_pick",
+        "player_id",
+        "round"
+       ]
+      },
+      "DraftLeagueAdoption": {
+       "read": [
+        "espn_league_id",
+        "league_name",
+        "team_created",
+        "team_name"
+       ]
+      },
+      "DraftLineupResp": {
+       "read": [
+        "caps",
+        "open",
+        "overflow",
+        "seats"
+       ],
+       "sent": [
+        "caps",
+        "open",
+        "overflow",
+        "seats"
+       ]
+      },
+      "DraftLiveRanksResp": {
+       "read": [
+        "as_of",
+        "board",
+        "day",
+        "espn_as_of",
+        "week"
+       ]
+      },
+      "DraftOpenSlotResp": {
+       "read": [
+        "count",
+        "slot"
+       ],
+       "sent": [
+        "count",
+        "slot"
+       ]
+      },
+      "DraftPickCreate": {
+       "read": [
+        "bid",
+        "by_me",
+        "espn_player_id",
+        "espn_team_id",
+        "overall_pick",
+        "player_id",
+        "player_name",
+        "source"
+       ],
+       "sent": [
+        "bid",
+        "by_me",
+        "espn_player_id",
+        "espn_team_id",
+        "overall_pick",
+        "player_id",
+        "player_name",
+        "source"
+       ]
+      },
+      "DraftPickResp": {
+       "read": [
+        "by_me",
+        "espn_player_id",
+        "overall_pick",
+        "player_id",
+        "player_name",
+        "round",
+        "slot",
+        "source"
+       ],
+       "sent": [
+        "bid",
+        "by_me",
+        "created_at",
+        "espn_player_id",
+        "espn_team_id",
+        "overall_pick",
+        "player_id",
+        "player_name",
+        "round",
+        "slot",
+        "source"
+       ]
+      },
+      "DraftPlayoffsResp": {
+       "read": [
+        "games_max",
+        "games_mean",
+        "games_min",
+        "label",
+        "weeks",
+        "weight",
+        "weights"
+       ],
+       "sent": [
+        "games_max",
+        "games_mean",
+        "games_min",
+        "label",
+        "rounds",
+        "source",
+        "weeks",
+        "weight",
+        "weights"
+       ]
+      },
+      "DraftRecommendation": {
+       "read": [
+        "components",
+        "cv_rank",
+        "market_rank",
+        "name",
+        "player_id",
+        "primary_position",
+        "reason",
+        "score",
+        "vorp"
+       ],
+       "sent": [
+        "components",
+        "cv_rank",
+        "market_rank",
+        "name",
+        "player_id",
+        "primary_position",
+        "reason",
+        "score",
+        "season_value",
+        "source",
+        "value",
+        "vorp"
+       ]
+      },
+      "DraftRosterEntry": {
+       "read": [
+        "name",
+        "player_id",
+        "positions"
+       ],
+       "sent": [
+        "injury_status",
+        "name",
+        "player_id",
+        "positions",
+        "primary_position",
+        "team",
+        "value",
+        "value_source"
+       ]
+      },
+      "DraftSeatResp": {
+       "read": [
+        "holder",
+        "slot"
+       ],
+       "sent": [
+        "holder",
+        "slot"
+       ]
+      },
+      "DraftSessionCreate": {
+       "read": [
+        "my_slot",
+        "name",
+        "pick_order",
+        "rounds",
+        "scoring_format"
+       ],
+       "sent": [
+        "draft_type",
+        "keepers",
+        "kind",
+        "my_slot",
+        "name",
+        "pick_order",
+        "rounds",
+        "scoring_format",
+        "team_id"
+       ]
+      },
+      "DraftSessionResp": {
+       "read": [
+        "created_at",
+        "draft_type",
+        "espn_league_id",
+        "id",
+        "keeper_count",
+        "keepers",
+        "kind",
+        "league_pending",
+        "league_size",
+        "my_next_pick",
+        "my_slot",
+        "name",
+        "next_overall_pick",
+        "pick_count",
+        "pick_order",
+        "picks",
+        "picks_until_my_turn",
+        "punts",
+        "rounds",
+        "scoring_format",
+        "status",
+        "total_picks",
+        "updated_at"
+       ],
+       "sent": [
+        "completed_at",
+        "created_at",
+        "draft_type",
+        "espn_league_id",
+        "id",
+        "keeper_count",
+        "keepers",
+        "kind",
+        "league_id",
+        "league_pending",
+        "league_size",
+        "my_next_pick",
+        "my_slot",
+        "name",
+        "next_overall_pick",
+        "pick_count",
+        "pick_order",
+        "picks",
+        "picks_until_my_turn",
+        "punts",
+        "rounds",
+        "scoring_format",
+        "started_at",
+        "status",
+        "team_id",
+        "total_picks",
+        "updated_at"
+       ]
+      },
+      "DraftSessionUpdate": {
+       "read": [
+        "keepers",
+        "my_slot",
+        "name",
+        "punts",
+        "status"
+       ],
+       "sent": [
+        "espn_league_id",
+        "keepers",
+        "my_slot",
+        "name",
+        "punts",
+        "status"
+       ]
+      },
+      "DraftStackResp": {
+       "read": [
+        "count",
+        "team"
+       ]
+      },
+      "DraftedPlayer": {
+       "read": [
+        "pick",
+        "player_id"
+       ],
+       "sent": [
+        "pick",
+        "player_id"
+       ]
+      },
+      "ESPNMarketData": {
+       "read": [
+        "players"
+       ]
+      },
+      "ESPNMarketMovementData": {
+       "read": [
+        "from_as_of_date",
+        "players",
+        "to_as_of_date"
+       ]
+      },
+      "ESPNMarketMovementPlayer": {
+       "read": [
+        "after",
+        "before",
+        "changes",
+        "name",
+        "player_id"
+       ]
+      },
+      "ESPNMarketPlayer": {
+       "read": [
+        "adp",
+        "auction_value",
+        "overall_rank",
+        "player_id"
+       ]
+      },
+      "EspnAccountTeam": {
+       "read": [
+        "espn_team_id",
+        "league_id",
+        "league_name",
+        "league_size",
+        "previous_season_team_id",
+        "scoring_type",
+        "season",
+        "team_abbrev",
+        "team_name",
+        "tracked_team_id"
+       ],
+       "sent": [
+        "espn_team_id",
+        "league_id",
+        "league_name",
+        "league_size",
+        "previous_season_team_id",
+        "scoring_type",
+        "season",
+        "team_abbrev",
+        "team_name",
+        "tracked_team_id"
+       ]
+      },
+      "EspnAccountTeamsResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "EspnConnectReq": {
+       "sent": [
+        "espn_s2",
+        "swid"
+       ]
+      },
+      "EspnRankAge": {
+       "read": [
+        "rank",
+        "since_first_stored",
+        "unchanged_since"
+       ]
+      },
+      "FoundTrade": {
+       "read": [
+        "add",
+        "drop",
+        "get",
+        "give",
+        "kind",
+        "partner_adds",
+        "partner_drops",
+        "partner_league_team_id",
+        "partner_name",
+        "them_gain",
+        "them_gain_week",
+        "you_gain",
+        "you_gain_week"
+       ],
+       "sent": [
+        "add",
+        "drop",
+        "get",
+        "give",
+        "kind",
+        "partner_adds",
+        "partner_drops",
+        "partner_league_team_id",
+        "partner_name",
+        "them_gain",
+        "them_gain_week",
+        "you_gain",
+        "you_gain_week"
+       ]
+      },
+      "FreeAgentMove": {
+       "read": [
+        "add",
+        "drop",
+        "gain",
+        "gain_week"
+       ],
+       "sent": [
+        "add",
+        "drop",
+        "gain",
+        "gain_week"
+       ]
+      },
+      "GameDetailData": {
+       "read": [
+        "away_periods",
+        "game",
+        "home_periods",
+        "lines",
+        "lines_source",
+        "score_history"
+       ]
+      },
+      "GameInfo": {
+       "read": [
+        "arena",
+        "away_score",
+        "away_team",
+        "game_clock",
+        "game_date",
+        "game_id",
+        "home_score",
+        "home_team",
+        "period",
+        "start_time_et",
+        "status"
+       ],
+       "sent": [
+        "arena",
+        "away_score",
+        "away_team",
+        "game_clock",
+        "game_date",
+        "game_id",
+        "home_score",
+        "home_team",
+        "period",
+        "start_time_et",
+        "status"
+       ]
+      },
+      "GameLine": {
+       "read": [
+        "ast",
+        "blk",
+        "fga",
+        "fgm",
+        "fpts",
+        "min",
+        "player_id",
+        "player_name",
+        "pts",
+        "reb",
+        "stl",
+        "team",
+        "tov"
+       ]
+      },
+      "GameLog": {
+       "read": [
+        "ast",
+        "blk",
+        "date",
+        "fg3a",
+        "fg3m",
+        "fga",
+        "fgm",
+        "fpts",
+        "fta",
+        "ftm",
+        "game_id",
+        "home",
+        "min",
+        "opp_score",
+        "opponent",
+        "pts",
+        "reb",
+        "stl",
+        "team_score",
+        "tov"
+       ]
+      },
+      "GamePlay": {
+       "read": [
+        "away_score",
+        "clock",
+        "home_score",
+        "kind",
+        "made",
+        "note",
+        "period",
+        "play_id",
+        "player",
+        "player_id",
+        "players",
+        "points",
+        "position",
+        "team",
+        "words"
+       ],
+       "sent": [
+        "away_score",
+        "clock",
+        "happened_at",
+        "home_score",
+        "kind",
+        "made",
+        "note",
+        "period",
+        "play_id",
+        "player",
+        "player_id",
+        "players",
+        "points",
+        "position",
+        "team",
+        "words"
+       ]
+      },
+      "GamePlaysData": {
+       "read": [
+        "final",
+        "plays",
+        "rev"
+       ],
+       "sent": [
+        "final",
+        "game_id",
+        "plays",
+        "rev"
+       ]
+      },
+      "GameScoreSnapshot": {
+       "read": [
+        "away_score",
+        "captured_at",
+        "game_clock",
+        "game_status",
+        "home_score",
+        "home_win_chance",
+        "period"
+       ]
+      },
+      "GamesOnDateData": {
+       "read": [
+        "count",
+        "games",
+        "live_age_ms"
+       ],
+       "sent": [
+        "count",
+        "date",
+        "games",
+        "live_age_ms"
+       ]
+      },
+      "InjuredPlayer": {
+       "read": [
+        "expected_return",
+        "injury_type",
+        "name",
+        "player_id",
+        "status"
+       ]
+      },
+      "LanePlayer": {
+       "read": [
+        "name",
+        "nba_player_id",
+        "player_id",
+        "team"
+       ]
+      },
+      "LaneProjection": {
+       "read": [
+        "adds",
+        "adds_left",
+        "as_of",
+        "days",
+        "gain",
+        "lanes"
+       ]
+      },
+      "LaneProjectionDay": {
+       "read": [
+        "nba_date",
+        "player",
+        "switch",
+        "value"
+       ]
+      },
+      "LeagueBenchmarks": {
+       "read": [
+        "playoffs",
+        "regular_season"
+       ],
+       "sent": [
+        "playoffs",
+        "regular_season"
+       ]
+      },
+      "LeagueDetail": {
+       "read": [
+        "categories",
+        "category_win_mode",
+        "draft_settings",
+        "id",
+        "matchup_periods",
+        "name",
+        "point_weights",
+        "position_limits",
+        "provider",
+        "provider_league_id",
+        "roster_slots",
+        "scoring_preview",
+        "scoring_type",
+        "season",
+        "settings_synced",
+        "settings_synced_at",
+        "unsupported",
+        "warnings"
+       ],
+       "sent": [
+        "categories",
+        "category_win_mode",
+        "draft_settings",
+        "id",
+        "matchup_periods",
+        "name",
+        "point_weights",
+        "position_limits",
+        "provider",
+        "provider_league_id",
+        "roster_slots",
+        "scoring_preview",
+        "scoring_type",
+        "season",
+        "settings_synced",
+        "settings_synced_at",
+        "unsupported",
+        "warnings"
+       ]
+      },
+      "LeagueGetResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "LeagueInfoPublic": {
+       "read": [
+        "has_espn_credentials",
+        "has_yahoo_credentials",
+        "league_id",
+        "league_name",
+        "provider",
+        "scoring_preview",
+        "team_name",
+        "yahoo_team_key",
+        "year"
+       ],
+       "sent": [
+        "espn_team_id",
+        "has_espn_credentials",
+        "has_yahoo_credentials",
+        "league_id",
+        "league_name",
+        "provider",
+        "scoring_preview",
+        "team_name",
+        "yahoo_team_key",
+        "year"
+       ]
+      },
+      "LeagueInfoWrite": {
+       "read": [
+        "espn_connection_id",
+        "espn_s2",
+        "league_id",
+        "league_name",
+        "provider",
+        "scoring_preview",
+        "swid",
+        "team_name",
+        "yahoo_connection_id",
+        "yahoo_team_key",
+        "year"
+       ],
+       "sent": [
+        "espn_connection_id",
+        "espn_s2",
+        "league_id",
+        "league_name",
+        "provider",
+        "scoring_preview",
+        "swid",
+        "team_name",
+        "yahoo_connection_id",
+        "yahoo_team_key",
+        "year"
+       ]
+      },
+      "LeagueProjectionData": {
+       "read": [
+        "benchmarks",
+        "incomplete_weeks",
+        "league_name",
+        "matchups",
+        "notes",
+        "playoff_matchups",
+        "playoff_teams",
+        "projection_as_of",
+        "simulations",
+        "teams",
+        "teams_count",
+        "today"
+       ],
+       "sent": [
+        "benchmarks",
+        "current_matchup",
+        "format",
+        "in_playoffs",
+        "incomplete_weeks",
+        "league_name",
+        "lineup_slots",
+        "matchups",
+        "notes",
+        "playoff_matchups",
+        "playoff_teams",
+        "playoff_weeks",
+        "projection_as_of",
+        "regular_season_matchups",
+        "seed_tiebreaker",
+        "simulations",
+        "teams",
+        "teams_count",
+        "today",
+        "typical_week"
+       ]
+      },
+      "LeagueProjectionResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "LeagueSummary": {
+       "read": [
+        "categories",
+        "category_win_mode",
+        "id",
+        "name",
+        "point_weights",
+        "provider",
+        "provider_league_id",
+        "scoring_preview",
+        "scoring_type",
+        "season",
+        "settings_synced",
+        "settings_synced_at"
+       ],
+       "sent": [
+        "categories",
+        "category_win_mode",
+        "id",
+        "name",
+        "point_weights",
+        "provider",
+        "provider_league_id",
+        "scoring_preview",
+        "scoring_type",
+        "season",
+        "settings_synced",
+        "settings_synced_at"
+       ]
+      },
+      "LeagueSyncResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "LeagueTrack": {
+       "read": [
+        "best",
+        "id",
+        "line",
+        "median",
+        "rank",
+        "teams",
+        "worst",
+        "you"
+       ],
+       "sent": [
+        "best",
+        "higher",
+        "id",
+        "line",
+        "median",
+        "rank",
+        "teams",
+        "worst",
+        "you"
+       ]
+      },
+      "LeagueTradesData": {
+       "read": [
+        "both_gain",
+        "free_agent_moves",
+        "min_gain_week",
+        "notes",
+        "partner_free_agent_moves",
+        "protections_read",
+        "trades",
+        "tried",
+        "window"
+       ],
+       "sent": [
+        "both_gain",
+        "complete",
+        "format",
+        "free_agent_moves",
+        "from_day",
+        "league_name",
+        "min_gain_week",
+        "notes",
+        "partner_free_agent_moves",
+        "projection_as_of",
+        "protected",
+        "protections_read",
+        "today",
+        "trades",
+        "tried",
+        "valued",
+        "window"
+       ]
+      },
+      "LeagueTradesResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "LeagueValuesData": {
+       "read": [
+        "current_matchup",
+        "edge",
+        "format",
+        "league_name",
+        "notes",
+        "players",
+        "projection_as_of",
+        "regular_season_matchups",
+        "starters",
+        "tiers",
+        "today",
+        "tracks",
+        "window"
+       ],
+       "sent": [
+        "current_matchup",
+        "edge",
+        "final_matchup",
+        "format",
+        "free_agents_read",
+        "league_name",
+        "notes",
+        "players",
+        "projection_as_of",
+        "ranked_players",
+        "regular_season_matchups",
+        "season_end",
+        "starters",
+        "tiers",
+        "today",
+        "tracks",
+        "window"
+       ]
+      },
+      "LeagueValuesResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "LineLane": {
+       "sent": [
+        "adds",
+        "gain",
+        "holder",
+        "holder_espn_id",
+        "lane",
+        "total"
+       ]
+      },
+      "LinePlayerValue": {
+       "read": [
+        "below_line",
+        "espn_id",
+        "injury_status",
+        "name",
+        "nba_team",
+        "on_ir",
+        "per_game",
+        "player_id",
+        "positions",
+        "protected",
+        "streamed_in"
+       ],
+       "sent": [
+        "below_line",
+        "by_matchup",
+        "espn_id",
+        "injury_status",
+        "name",
+        "nba_team",
+        "on_ir",
+        "per_game",
+        "player_id",
+        "positions",
+        "protected",
+        "slot",
+        "streamed_in",
+        "worth"
+       ]
+      },
+      "LineSpot": {
+       "read": [
+        "name"
+       ],
+       "sent": [
+        "espn_id",
+        "name"
+       ]
+      },
+      "LineupMoveReq": {
+       "read": [
+        "from_slot_id",
+        "player_id",
+        "to_slot_id"
+       ],
+       "sent": [
+        "from_slot_id",
+        "player_id",
+        "to_slot_id"
+       ]
+      },
+      "LineupMoveResult": {
+       "read": [
+        "from_slot",
+        "name",
+        "player_id",
+        "role",
+        "to_slot",
+        "to_slot_id"
+       ],
+       "sent": [
+        "from_slot",
+        "from_slot_id",
+        "name",
+        "note",
+        "player_id",
+        "role",
+        "to_slot",
+        "to_slot_id"
+       ]
+      },
+      "LineupPlanData": {
+       "sent": [
+        "moves",
+        "nba_date",
+        "roster_version",
+        "scoring_period_id",
+        "summary",
+        "unfilled"
+       ]
+      },
+      "LineupPlanResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "LineupPlayer": {
+       "read": [
+        "default_position_id",
+        "eligible_slot_ids",
+        "game_started",
+        "game_time_et",
+        "has_game_today",
+        "injured",
+        "injury_status",
+        "lineup_locked",
+        "lineup_slot_id",
+        "locked",
+        "name",
+        "opponent",
+        "player_id"
+       ],
+       "sent": [
+        "avg_points",
+        "default_position_id",
+        "eligible_slot_ids",
+        "eligible_slots",
+        "game_started",
+        "game_time_et",
+        "has_game_today",
+        "injured",
+        "injury_status",
+        "lineup_locked",
+        "lineup_slot",
+        "lineup_slot_id",
+        "live_night",
+        "live_season",
+        "locked",
+        "name",
+        "nba_player_id",
+        "opponent",
+        "playable",
+        "player_id",
+        "team",
+        "value_kind",
+        "value_source"
+       ]
+      },
+      "LineupSlotDef": {
+       "sent": [
+        "count",
+        "slot",
+        "slot_id"
+       ]
+      },
+      "LineupState": {
+       "read": [
+        "can_write",
+        "current_scoring_period_id",
+        "fetched_at",
+        "nba_date",
+        "players",
+        "roster_version",
+        "scoring_period_id",
+        "write_blocked_reason"
+       ],
+       "sent": [
+        "acquisitions",
+        "can_write",
+        "current_scoring_period_id",
+        "espn_team_id",
+        "fetched_at",
+        "final_scoring_period_id",
+        "first_game_time_et",
+        "lock_type",
+        "nba_date",
+        "players",
+        "position_limits",
+        "provider",
+        "roster_version",
+        "scoring_period_id",
+        "scoring_period_source",
+        "slot_counts",
+        "slots",
+        "team_name",
+        "write_blocked_reason"
+       ]
+      },
+      "LineupStateResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "LiveBoardPlace": {
+       "read": [
+        "espn_rank",
+        "move_1d",
+        "move_7d",
+        "rank",
+        "value"
+       ]
+      },
+      "LiveMatchupData": {
+       "read": [
+        "game_date",
+        "live_age_ms",
+        "opponent_team",
+        "provider_read_ms",
+        "your_team"
+       ],
+       "sent": [
+        "baseline_stale_days",
+        "category_comparison",
+        "game_date",
+        "live_age_ms",
+        "matchup_period",
+        "matchup_period_end",
+        "matchup_period_start",
+        "opponent_team",
+        "projected_margin",
+        "projected_winner",
+        "projection_available",
+        "provider_read_ms",
+        "scoring_format",
+        "settings_synced",
+        "your_team"
+       ]
+      },
+      "LiveMatchupPlayer": {
+       "read": [
+        "injured",
+        "injury_status",
+        "lineup_slot",
+        "live",
+        "name",
+        "nba_player_id",
+        "player_id",
+        "team"
+       ],
+       "sent": [
+        "avg_points",
+        "games_remaining",
+        "injured",
+        "injury_status",
+        "lineup_slot",
+        "live",
+        "name",
+        "nba_player_id",
+        "player_id",
+        "position",
+        "projected_points",
+        "team"
+       ]
+      },
+      "LiveMatchupResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "LiveMatchupTeam": {
+       "read": [
+        "roster"
+       ],
+       "sent": [
+        "categories",
+        "current_score",
+        "projected_score",
+        "roster",
+        "team_id",
+        "team_name"
+       ]
+      },
+      "LivePlayerEspn": {
+       "read": [
+        "categories",
+        "points"
+       ]
+      },
+      "LivePlayerItem": {
+       "read": [
+        "ast",
+        "blk",
+        "espn_id",
+        "fg3m",
+        "fga",
+        "fgm",
+        "fpts",
+        "fta",
+        "ftm",
+        "game_clock",
+        "game_id",
+        "game_status",
+        "min",
+        "period",
+        "player_id",
+        "player_name",
+        "pts",
+        "reb",
+        "stl",
+        "tov"
+       ],
+       "sent": [
+        "ast",
+        "blk",
+        "espn_id",
+        "fg3a",
+        "fg3m",
+        "fga",
+        "fgm",
+        "fpts",
+        "fta",
+        "ftm",
+        "game_clock",
+        "game_date",
+        "game_id",
+        "game_status",
+        "last_updated",
+        "min",
+        "period",
+        "player_id",
+        "player_name",
+        "pts",
+        "reb",
+        "stl",
+        "tov"
+       ]
+      },
+      "LivePlayerRankData": {
+       "read": [
+        "as_of",
+        "board_days",
+        "categories",
+        "compared",
+        "espn",
+        "espn_days",
+        "games",
+        "history",
+        "injury_status",
+        "points",
+        "season_gp"
+       ],
+       "sent": [
+        "board_days",
+        "espn_days",
+        "history"
+       ]
+      },
+      "LivePlayersData": {
+       "read": [
+        "game_date",
+        "live_age_ms",
+        "players"
+       ]
+      },
+      "LivePlayersResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "LiveRankDay": {
+       "read": [
+        "as_of",
+        "categories",
+        "espn_categories",
+        "espn_points",
+        "points"
+       ]
+      },
+      "LiveRankingsCompared": {
+       "read": [
+        "day",
+        "week"
+       ]
+      },
+      "LiveRankingsData": {
+       "read": [
+        "as_of",
+        "compared",
+        "espn_as_of",
+        "players",
+        "season"
+       ]
+      },
+      "LiveRankingsPlayer": {
+       "read": [
+        "categories",
+        "games",
+        "injury_status",
+        "name",
+        "player_id",
+        "points",
+        "position",
+        "team"
+       ]
+      },
+      "MarketChanges": {
+       "read": [
+        "adp"
+       ]
+      },
+      "MarketMeasurements": {
+       "read": [
+        "adp",
+        "auction_value",
+        "overall_rank"
+       ]
+      },
+      "MatchupBenchmark": {
+       "read": [
+        "best",
+        "end",
+        "high",
+        "line",
+        "low",
+        "matchup",
+        "median",
+        "opponent",
+        "opponent_score",
+        "playoffs",
+        "rank",
+        "result",
+        "schedule_incomplete",
+        "start",
+        "status",
+        "teams",
+        "weeks",
+        "win_chance",
+        "you"
+       ],
+       "sent": [
+        "best",
+        "end",
+        "high",
+        "line",
+        "low",
+        "matchup",
+        "median",
+        "opponent",
+        "opponent_league_team_id",
+        "opponent_score",
+        "playoffs",
+        "rank",
+        "result",
+        "schedule_incomplete",
+        "start",
+        "status",
+        "teams",
+        "weeks",
+        "win_chance",
+        "worst",
+        "you"
+       ]
+      },
+      "MatchupResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "MatchupScoreHistoryResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "MatchupStreamingLine": {
+       "read": [
+        "adds",
+        "end",
+        "line",
+        "matchup",
+        "start",
+        "streamed",
+        "worth_running"
+       ],
+       "sent": [
+        "adds",
+        "base",
+        "days",
+        "end",
+        "games",
+        "lanes",
+        "line",
+        "line_low",
+        "matchup",
+        "playoffs",
+        "proven",
+        "start",
+        "streamed",
+        "worth_running"
+       ]
+      },
+      "MockAdvanceRequest": {
+       "read": [
+        "until"
+       ]
+      },
+      "MockAdvanceResp": {
+       "read": [
+        "completed",
+        "fallback",
+        "market_as_of",
+        "picks_made",
+        "session",
+        "stopped_at",
+        "stopped_reason"
+       ],
+       "sent": [
+        "completed",
+        "fallback",
+        "from_pick",
+        "market_as_of",
+        "picks_made",
+        "session",
+        "stopped_at",
+        "stopped_reason",
+        "until"
+       ]
+      },
+      "MoveOutcome": {
+       "read": [
+        "add",
+        "date",
+        "drop",
+        "forecast",
+        "mine",
+        "move_id",
+        "reason",
+        "source",
+        "team_name",
+        "windows"
+       ],
+       "sent": [
+        "forecast",
+        "windows"
+       ]
+      },
+      "MoveOutcomeListData": {
+       "read": [
+        "format",
+        "moves",
+        "scope",
+        "summary",
+        "total"
+       ],
+       "sent": [
+        "format",
+        "moves",
+        "scope",
+        "summary",
+        "team_id",
+        "total"
+       ]
+      },
+      "MoveOutcomeListResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "MoveOutcomePlayer": {
+       "read": [
+        "name",
+        "player_id"
+       ]
+      },
+      "MovePlayer": {
+       "read": [
+        "espn_id",
+        "name",
+        "nba_team",
+        "per_game",
+        "player_id",
+        "positions",
+        "projected",
+        "window_value"
+       ],
+       "sent": [
+        "espn_id",
+        "name",
+        "nba_team",
+        "per_game",
+        "player_id",
+        "positions",
+        "projected",
+        "season_value",
+        "slot",
+        "window_value"
+       ]
+      },
+      "MoveSourceSummary": {
+       "read": [
+        "ahead",
+        "behind",
+        "categories_lost",
+        "categories_won",
+        "moves",
+        "net_points",
+        "settled",
+        "source"
+       ]
+      },
+      "NBATeamLiveGameData": {
+       "read": [
+        "arena",
+        "away_periods",
+        "away_score",
+        "away_team",
+        "away_top_performers",
+        "game_clock",
+        "game_date",
+        "game_id",
+        "home_periods",
+        "home_score",
+        "home_team",
+        "home_top_performers",
+        "injured_players",
+        "is_today",
+        "is_upcoming",
+        "period",
+        "score_history",
+        "start_time_et",
+        "status"
+       ]
+      },
+      "NBATeamRosterData": {
+       "read": [
+        "as_of_date",
+        "players"
+       ]
+      },
+      "NBATeamRosterPlayer": {
+       "read": [
+        "ast",
+        "blk",
+        "fg_pct",
+        "fpts",
+        "ft_pct",
+        "gp",
+        "injury_status",
+        "name",
+        "player_id",
+        "position",
+        "pts",
+        "reb",
+        "stl",
+        "tov"
+       ]
+      },
+      "NBATeamStatsData": {
+       "read": [
+        "as_of_date",
+        "ast",
+        "blk",
+        "conference",
+        "def_rating",
+        "division",
+        "efg_pct",
+        "fg3_pct",
+        "fg_pct",
+        "ft_pct",
+        "gp",
+        "l",
+        "net_rating",
+        "off_rating",
+        "pace",
+        "pie",
+        "pts",
+        "reb",
+        "season",
+        "stl",
+        "team_name",
+        "tov",
+        "ts_pct",
+        "w",
+        "w_pct"
+       ]
+      },
+      "NewsItemResp": {
+       "read": [
+        "attribution",
+        "body",
+        "headline",
+        "kind",
+        "news_id",
+        "players",
+        "published_at",
+        "source",
+        "url"
+       ]
+      },
+      "NewsListData": {
+       "read": [
+        "items"
+       ]
+      },
+      "NewsPlayerRef": {
+       "read": [
+        "name",
+        "player_id"
+       ]
+      },
+      "NotificationPreferenceReq": {
+       "sent": [
+        "alert_minutes_before",
+        "auto_lineup_enabled",
+        "daily_actions_level",
+        "delivery",
+        "email",
+        "late_scratch_level",
+        "lineup_alerts_enabled"
+       ]
+      },
+      "NotificationPreferenceResp": {
+       "read": [
+        "alert_minutes_before",
+        "auto_lineup_enabled",
+        "channels",
+        "daily_actions_level",
+        "delivery",
+        "email",
+        "late_scratch_level",
+        "lineup_alerts_enabled"
+       ],
+       "sent": [
+        "alert_minutes_before",
+        "auto_lineup_enabled",
+        "daily_actions_level",
+        "delivery",
+        "email",
+        "late_scratch_level",
+        "lineup_alerts_enabled"
+       ]
+      },
+      "NotificationPreferenceResponse": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "NotificationTeamPreferenceListResponse": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "NotificationTeamPreferenceReq": {
+       "read": [
+        "alert_minutes_before",
+        "auto_lineup_enabled",
+        "daily_actions_level",
+        "email",
+        "late_scratch_level",
+        "lineup_alerts_enabled"
+       ],
+       "sent": [
+        "alert_minutes_before",
+        "auto_lineup_enabled",
+        "daily_actions_level",
+        "email",
+        "late_scratch_level",
+        "lineup_alerts_enabled"
+       ]
+      },
+      "NotificationTeamPreferenceResp": {
+       "read": [
+        "alert_minutes_before",
+        "auto_lineup_enabled",
+        "channels",
+        "daily_actions_level",
+        "email",
+        "has_override",
+        "late_scratch_level",
+        "lineup_alerts_enabled",
+        "team_id"
+       ],
+       "sent": [
+        "alert_minutes_before",
+        "auto_lineup_enabled",
+        "daily_actions_level",
+        "email",
+        "has_override",
+        "late_scratch_level",
+        "lineup_alerts_enabled",
+        "team_id"
+       ]
+      },
+      "NotificationTeamPreferenceSingleResponse": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "OverviewAutomation": {
+       "read": [
+        "autopilot",
+        "daily_actions",
+        "dime",
+        "lanes",
+        "late_scratch",
+        "lineup"
+       ],
+       "sent": [
+        "autopilot",
+        "daily_actions",
+        "dime",
+        "lanes",
+        "late_scratch",
+        "lineup"
+       ]
+      },
+      "OverviewCategories": {
+       "read": [
+        "losses",
+        "ties",
+        "wins"
+       ],
+       "sent": [
+        "losses",
+        "ties",
+        "wins"
+       ]
+      },
+      "OverviewDay": {
+       "read": [
+        "date",
+        "estimated",
+        "kind",
+        "opponent_games",
+        "opponent_points",
+        "your_games",
+        "your_points"
+       ],
+       "sent": [
+        "date",
+        "estimated",
+        "kind",
+        "opponent_games",
+        "opponent_points",
+        "your_games",
+        "your_points"
+       ]
+      },
+      "OverviewError": {
+       "read": [
+        "code",
+        "message"
+       ]
+      },
+      "OverviewItem": {
+       "read": [
+        "action",
+        "covered_by",
+        "deadline_at",
+        "standing"
+       ],
+       "sent": [
+        "action",
+        "covered_by",
+        "deadline_at",
+        "deadline_et",
+        "standing"
+       ]
+      },
+      "OverviewMatchup": {
+       "read": [
+        "categories",
+        "opponent_name",
+        "opponent_projected",
+        "opponent_score",
+        "win_chance",
+        "your_projected",
+        "your_score"
+       ],
+       "sent": [
+        "categories",
+        "end",
+        "matchup_period",
+        "opponent_name",
+        "opponent_projected",
+        "opponent_score",
+        "scoring_format",
+        "start",
+        "win_chance",
+        "your_projected",
+        "your_score"
+       ]
+      },
+      "OverviewNext": {
+       "read": [
+        "at",
+        "kind",
+        "label"
+       ],
+       "sent": [
+        "at",
+        "kind",
+        "label"
+       ]
+      },
+      "OverviewSeason": {
+       "read": [
+        "losses",
+        "playoff_odds",
+        "standing",
+        "teams",
+        "ties",
+        "wins"
+       ],
+       "sent": [
+        "as_of",
+        "losses",
+        "playoff_odds",
+        "playoff_teams",
+        "standing",
+        "teams",
+        "ties",
+        "wins"
+       ]
+      },
+      "OverviewSeat": {
+       "read": [
+        "game_time_et",
+        "injury_status",
+        "mark",
+        "name",
+        "nba_player_id",
+        "opponent",
+        "player_id",
+        "points",
+        "slot",
+        "slot_id",
+        "team"
+       ],
+       "sent": [
+        "game_time_et",
+        "injury_status",
+        "mark",
+        "name",
+        "nba_player_id",
+        "opponent",
+        "player_id",
+        "points",
+        "slot",
+        "slot_id",
+        "team"
+       ]
+      },
+      "OverviewTonight": {
+       "read": [
+        "bench",
+        "counts",
+        "ir",
+        "next_lock_at",
+        "next_lock_et",
+        "points",
+        "seats"
+       ],
+       "sent": [
+        "bench",
+        "counts",
+        "first_tip_et",
+        "ir",
+        "next_lock_at",
+        "next_lock_et",
+        "points",
+        "seats"
+       ]
+      },
+      "OwnershipTrend": {
+       "read": [
+        "change_7d"
+       ]
+      },
+      "OwnershipTrendingData": {
+       "read": [
+        "trending_down",
+        "trending_up"
+       ]
+      },
+      "PartnerFreeAgentMove": {
+       "read": [
+        "add",
+        "drop",
+        "gain",
+        "gain_week",
+        "partner_league_team_id",
+        "partner_name"
+       ]
+      },
+      "PastWeek": {
+       "read": [
+        "days",
+        "end_date",
+        "final",
+        "matchup_period",
+        "opponent_team_name",
+        "start_date",
+        "stored_days"
+       ]
+      },
+      "PastWeeksData": {
+       "read": [
+        "weeks"
+       ]
+      },
+      "PastWeeksResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "PercentileData": {
+       "read": [
+        "avg_assists",
+        "avg_blocks",
+        "avg_fg3_pct",
+        "avg_fg3m",
+        "avg_fg_pct",
+        "avg_fpts",
+        "avg_ft_pct",
+        "avg_minutes",
+        "avg_points",
+        "avg_rebounds",
+        "avg_steals",
+        "avg_turnovers"
+       ]
+      },
+      "PlayerLine": {
+       "read": [
+        "ast",
+        "blk",
+        "fg3m",
+        "fg_pct",
+        "fpts",
+        "ft_pct",
+        "gp",
+        "min",
+        "nba_player_id",
+        "pts",
+        "reb",
+        "stl",
+        "tov"
+       ]
+      },
+      "PlayerLinesData": {
+       "read": [
+        "lines",
+        "season"
+       ]
+      },
+      "PlayerLinesResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "PlayerLiveStats": {
+       "read": [
+        "game_status",
+        "live_fpts"
+       ],
+       "sent": [
+        "game_clock",
+        "game_status",
+        "last_updated",
+        "live_ast",
+        "live_blk",
+        "live_fg3a",
+        "live_fg3m",
+        "live_fga",
+        "live_fgm",
+        "live_fpts",
+        "live_fta",
+        "live_ftm",
+        "live_min",
+        "live_pts",
+        "live_reb",
+        "live_stl",
+        "live_tov",
+        "nba_player_id",
+        "period"
+       ]
+      },
+      "PlayerOwnershipData": {
+       "read": [
+        "change",
+        "current_ownership",
+        "snapshot_date"
+       ]
+      },
+      "PlayerProfileData": {
+       "read": [
+        "name",
+        "position",
+        "profile"
+       ]
+      },
+      "PlayerProfileDetails": {
+       "read": [
+        "birthdate",
+        "country",
+        "draft_number",
+        "draft_round",
+        "draft_year",
+        "from_year",
+        "height",
+        "jersey_number",
+        "position",
+        "school",
+        "season_exp",
+        "team",
+        "to_year",
+        "updated_at",
+        "weight"
+       ]
+      },
+      "PlayerProjectionData": {
+       "read": [
+        "as_of_date",
+        "projected_gp",
+        "stats"
+       ]
+      },
+      "PlayerSearchData": {
+       "read": [
+        "players",
+        "query"
+       ]
+      },
+      "PlayerSearchItem": {
+       "read": [
+        "id",
+        "name",
+        "position",
+        "team"
+       ]
+      },
+      "PlayerStats": {
+       "read": [
+        "advanced_stats",
+        "avg_stats",
+        "game_logs",
+        "games_played",
+        "name",
+        "point_weights",
+        "team",
+        "window",
+        "window_games"
+       ]
+      },
+      "PlayerStatusData": {
+       "read": [
+        "injury_detail",
+        "injury_type",
+        "report_age_days",
+        "report_date",
+        "status"
+       ],
+       "sent": [
+        "report_date"
+       ]
+      },
+      "PlayerTrendsData": {
+       "read": [
+        "current_rank",
+        "ownership",
+        "trends"
+       ]
+      },
+      "PlayerWindowValue": {
+       "read": [
+        "espn_id",
+        "games",
+        "injury_status",
+        "mine",
+        "name",
+        "nba_team",
+        "player_id",
+        "positions",
+        "team_games",
+        "value",
+        "window_rank"
+       ],
+       "sent": [
+        "availability",
+        "espn_id",
+        "games",
+        "injury_status",
+        "league_team_id",
+        "mine",
+        "name",
+        "nba_team",
+        "per_game",
+        "player_id",
+        "positions",
+        "projected",
+        "season_games",
+        "season_rank",
+        "season_value",
+        "slot",
+        "started",
+        "team_games",
+        "team_name",
+        "value",
+        "window_rank"
+       ]
+      },
+      "ProjectionStats": {
+       "read": [
+        "ast",
+        "blk",
+        "fg3_pct",
+        "fg3a",
+        "fg3m",
+        "fg_pct",
+        "fga",
+        "fgm",
+        "ft_pct",
+        "fta",
+        "ftm",
+        "min",
+        "pts",
+        "reb",
+        "stl",
+        "tov"
+       ]
+      },
+      "ProtectedPlayer": {
+       "read": [
+        "espn_id"
+       ]
+      },
+      "ProviderCapabilitiesResp": {
+       "read": [
+        "account_teams",
+        "daily_lineups",
+        "draft_import",
+        "draft_sync",
+        "lineup_read",
+        "lineup_write",
+        "live_totals",
+        "position_limits",
+        "transactions",
+        "waiver_claims",
+        "write_scope"
+       ],
+       "sent": [
+        "account_teams",
+        "daily_lineups",
+        "draft_import",
+        "draft_sync",
+        "lineup_read",
+        "lineup_write",
+        "live_totals",
+        "position_limits",
+        "transactions",
+        "waiver_claims",
+        "write_scope"
+       ]
+      },
+      "ProviderConnectionDeleteResp": {
+       "read": [
+        "message"
+       ]
+      },
+      "ProviderConnectionInfo": {
+       "read": [
+        "account_hint",
+        "auth_failed_at",
+        "created_at",
+        "id",
+        "provider",
+        "status",
+        "teams",
+        "updated_at",
+        "verified_at"
+       ],
+       "sent": [
+        "account_hint",
+        "auth_failed_at",
+        "created_at",
+        "id",
+        "provider",
+        "status",
+        "teams",
+        "updated_at",
+        "verified_at"
+       ]
+      },
+      "ProviderConnectionListResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "ProviderConnectionResp": {
+       "read": [
+        "created",
+        "data",
+        "message"
+       ]
+      },
+      "PushDeviceReq": {
+       "sent": [
+        "auth",
+        "endpoint",
+        "label",
+        "p256dh"
+       ]
+      },
+      "PushDeviceResp": {
+       "read": [
+        "created_at",
+        "endpoint",
+        "failures",
+        "id",
+        "label",
+        "last_sent_at"
+       ],
+       "sent": [
+        "created_at",
+        "endpoint",
+        "failures",
+        "id",
+        "label",
+        "last_sent_at"
+       ]
+      },
+      "PushStateResp": {
+       "read": [
+        "delivery",
+        "devices",
+        "enabled",
+        "public_key"
+       ],
+       "sent": [
+        "delivery",
+        "devices",
+        "enabled",
+        "public_key"
+       ]
+      },
+      "PushStateResponse": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "PushTestResp": {
+       "read": [
+        "devices",
+        "sent"
+       ],
+       "sent": [
+        "devices",
+        "failed",
+        "gone",
+        "sent"
+       ]
+      },
+      "PushTestResponse": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "RankingsMeta": {
+       "read": [
+        "as_of",
+        "categories",
+        "max_gp",
+        "min_games",
+        "pool_size",
+        "scoring",
+        "season",
+        "window"
+       ]
+      },
+      "RankingsPlayer": {
+       "read": [
+        "avg_fpts",
+        "categories",
+        "category_z",
+        "gp",
+        "id",
+        "player_name",
+        "position",
+        "rank",
+        "rank_change",
+        "score",
+        "team"
+       ]
+      },
+      "RankingsScoring": {
+       "read": [
+        "basis",
+        "league_id",
+        "league_name",
+        "settings_synced",
+        "unsupported"
+       ]
+      },
+      "RecapCategoryLine": {
+       "read": [
+        "key",
+        "rank",
+        "z_sum"
+       ],
+       "sent": [
+        "key",
+        "label",
+        "rank",
+        "roto_points",
+        "z_sum"
+       ]
+      },
+      "RecapH2HCell": {
+       "read": [
+        "lost",
+        "opponent_slot",
+        "won"
+       ],
+       "sent": [
+        "lost",
+        "opponent_slot",
+        "tied",
+        "won"
+       ]
+      },
+      "RecapMeta": {
+       "read": [
+        "categories",
+        "complete",
+        "draft_type",
+        "grade_basis",
+        "grade_basis_reason",
+        "graded_by",
+        "market_as_of",
+        "market_rank_type",
+        "picks_made",
+        "projections_as_of",
+        "standings_basis",
+        "status",
+        "total_picks",
+        "unattributed",
+        "unscored"
+       ],
+       "sent": [
+        "categories",
+        "complete",
+        "draft_type",
+        "format",
+        "grade_basis",
+        "grade_basis_reason",
+        "graded_by",
+        "league_size",
+        "market_as_of",
+        "market_rank_type",
+        "my_slot",
+        "picks_made",
+        "projections_as_of",
+        "rounds",
+        "session_id",
+        "standings_basis",
+        "status",
+        "total_picks",
+        "unattributed",
+        "unscored",
+        "value_kind"
+       ]
+      },
+      "RecapPickResp": {
+       "read": [
+        "adp",
+        "bid",
+        "by_me",
+        "cv_rank",
+        "market_rank",
+        "market_value",
+        "market_value_over_bid",
+        "market_value_over_slot",
+        "overall_pick",
+        "player_id",
+        "player_name",
+        "round",
+        "slot",
+        "source",
+        "surplus_cv",
+        "surplus_espn",
+        "surplus_market",
+        "team",
+        "value",
+        "value_over_slot"
+       ],
+       "sent": [
+        "adp",
+        "bid",
+        "by_me",
+        "cv_rank",
+        "espn_player_id",
+        "market_rank",
+        "market_value",
+        "market_value_over_bid",
+        "market_value_over_slot",
+        "overall_pick",
+        "player_id",
+        "player_name",
+        "round",
+        "slot",
+        "source",
+        "surplus_cv",
+        "surplus_espn",
+        "surplus_market",
+        "team",
+        "value",
+        "value_over_slot"
+       ]
+      },
+      "RecapSeatResp": {
+       "read": [
+        "best_pick",
+        "espn_team_id",
+        "grade",
+        "is_me",
+        "market_value_over_bid",
+        "market_value_over_slot",
+        "picks",
+        "position",
+        "slot",
+        "total_value",
+        "value_over_slot",
+        "worst_pick"
+       ],
+       "sent": [
+        "best_pick",
+        "espn_team_id",
+        "grade",
+        "is_me",
+        "market_value_over_bid",
+        "market_value_over_slot",
+        "picks",
+        "position",
+        "slot",
+        "total_value",
+        "unpriced",
+        "unscored",
+        "value_over_slot",
+        "worst_pick"
+       ]
+      },
+      "RecapStandingResp": {
+       "read": [
+        "categories",
+        "expected_wins",
+        "h2h",
+        "roto_points",
+        "roto_rank",
+        "season_value",
+        "slot",
+        "value_rank"
+       ],
+       "sent": [
+        "categories",
+        "expected_wins",
+        "h2h",
+        "roto_points",
+        "roto_rank",
+        "season_value",
+        "slot",
+        "value_rank"
+       ]
+      },
+      "RecommendationComponent": {
+       "read": [
+        "detail",
+        "in_score",
+        "key",
+        "label",
+        "value"
+       ],
+       "sent": [
+        "detail",
+        "in_score",
+        "key",
+        "label",
+        "value"
+       ]
+      },
+      "RosterProtectionsData": {
+       "read": [
+        "players"
+       ],
+       "sent": [
+        "cancelled",
+        "not_cancelled",
+        "players"
+       ]
+      },
+      "RosterProtectionsResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "RosterTransactionData": {
+       "read": [
+        "added",
+        "counts_from",
+        "dropped",
+        "lineup",
+        "verified"
+       ],
+       "sent": [
+        "added",
+        "counts_from",
+        "dropped",
+        "verified"
+       ]
+      },
+      "RosterTransactionPlayer": {
+       "read": [
+        "name"
+       ]
+      },
+      "RosterTransactionReq": {
+       "sent": [
+        "add_player_id",
+        "drop_player_id",
+        "expected_scoring_period_id",
+        "proposal_id",
+        "roster_version"
+       ]
+      },
+      "RosterTransactionResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "SampleDeskData": {
+       "read": [
+        "boards_id",
+        "lanes",
+        "live_age_ms",
+        "period",
+        "periods",
+        "pickups",
+        "plan_error",
+        "playing",
+        "protected",
+        "read_at",
+        "today_day"
+       ]
+      },
+      "SampleDeskReq": {
+       "read": [
+        "sent"
+       ]
+      },
+      "SampleWeekData": {
+       "read": [
+        "breakouts",
+        "past_weeks"
+       ]
+      },
+      "ScheduleGame": {
+       "read": [
+        "back_to_back",
+        "date",
+        "home",
+        "opponent",
+        "opponent_def_rating",
+        "opponent_score",
+        "status",
+        "team_score"
+       ],
+       "sent": [
+        "back_to_back",
+        "date",
+        "home",
+        "opponent",
+        "opponent_def_rating",
+        "opponent_score",
+        "status",
+        "team_score"
+       ]
+      },
+      "SchedulePickupReq": {
+       "sent": [
+        "add_player_id",
+        "drop_player_id",
+        "proposal_id",
+        "scoring_period_id"
+       ]
+      },
+      "ScheduleWeeksData": {
+       "read": [
+        "season"
+       ]
+      },
+      "ScheduledPickup": {
+       "read": [
+        "add",
+        "attempts",
+        "audit_id",
+        "created_at",
+        "deadline_at",
+        "detail",
+        "drop",
+        "executed_at",
+        "id",
+        "lane_id",
+        "lineup_audit_id",
+        "nba_date",
+        "next_attempt_at",
+        "not_before_at",
+        "reason",
+        "scoring_period_id",
+        "seated_slot",
+        "seated_slot_id",
+        "status",
+        "team_id"
+       ],
+       "sent": [
+        "add",
+        "attempts",
+        "audit_id",
+        "created_at",
+        "deadline_at",
+        "detail",
+        "drop",
+        "executed_at",
+        "id",
+        "lane_id",
+        "lineup_audit_id",
+        "nba_date",
+        "next_attempt_at",
+        "not_before_at",
+        "reason",
+        "scoring_period_id",
+        "seated_slot",
+        "seated_slot_id",
+        "status",
+        "team_id"
+       ]
+      },
+      "ScheduledPickupListData": {
+       "read": [
+        "pending",
+        "recent"
+       ],
+       "sent": [
+        "pending",
+        "recent"
+       ]
+      },
+      "ScheduledPickupListResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "ScheduledPickupPlayer": {
+       "read": [
+        "name",
+        "nba_player_id",
+        "player_id"
+       ],
+       "sent": [
+        "name",
+        "nba_player_id",
+        "player_id",
+        "team"
+       ]
+      },
+      "ScheduledPickupResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "SeasonInfo": {
+       "read": [
+        "key",
+        "label",
+        "phase",
+        "preseason_start",
+        "regular_season_end",
+        "regular_season_start",
+        "season_day"
+       ]
+      },
+      "SentCancel": {
+       "read": [
+        "do",
+        "id"
+       ],
+       "sent": [
+        "do",
+        "id"
+       ]
+      },
+      "SentDay": {
+       "read": [
+        "day",
+        "lineup"
+       ]
+      },
+      "SentLane": {
+       "read": [
+        "do",
+        "notify",
+        "player"
+       ],
+       "sent": [
+        "do",
+        "notify",
+        "plan",
+        "player"
+       ]
+      },
+      "SentLaneStop": {
+       "read": [
+        "do",
+        "id"
+       ],
+       "sent": [
+        "do",
+        "id"
+       ]
+      },
+      "SentLaneUpdate": {
+       "read": [
+        "do",
+        "id",
+        "notify"
+       ],
+       "sent": [
+        "do",
+        "id",
+        "notify",
+        "status"
+       ]
+      },
+      "SentLineup": {
+       "read": [
+        "day",
+        "do",
+        "moves"
+       ],
+       "sent": [
+        "day",
+        "do",
+        "moves"
+       ]
+      },
+      "SentLineups": {
+       "read": [
+        "days",
+        "do"
+       ],
+       "sent": [
+        "do"
+       ]
+      },
+      "SentPickup": {
+       "read": [
+        "add",
+        "day",
+        "do",
+        "drop"
+       ],
+       "sent": [
+        "add",
+        "day",
+        "do",
+        "drop"
+       ]
+      },
+      "SentProtect": {
+       "read": [
+        "do",
+        "player"
+       ],
+       "sent": [
+        "do",
+        "player"
+       ]
+      },
+      "SentRoster": {
+       "read": [
+        "add",
+        "do",
+        "drop"
+       ],
+       "sent": [
+        "add",
+        "do",
+        "drop"
+       ]
+      },
+      "StreamLane": {
+       "read": [
+        "events",
+        "holder",
+        "id",
+        "next_decision_at",
+        "notify",
+        "projection",
+        "reason",
+        "status"
+       ]
+      },
+      "StreamLaneEvent": {
+       "read": [
+        "action",
+        "add",
+        "detail",
+        "drop",
+        "id",
+        "nba_date",
+        "pickup_id",
+        "pickup_status",
+        "reason"
+       ],
+       "sent": [
+        "action",
+        "add",
+        "created_at",
+        "detail",
+        "drop",
+        "id",
+        "nba_date",
+        "pickup_id",
+        "pickup_status",
+        "projected",
+        "reason",
+        "scoring_period_id"
+       ]
+      },
+      "StreamLaneListData": {
+       "read": [
+        "open",
+        "recent"
+       ],
+       "sent": [
+        "open",
+        "recent"
+       ]
+      },
+      "StreamLaneListResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "StreamLanePlan": {
+       "read": [
+        "first_decision_at",
+        "holder",
+        "others",
+        "projection"
+       ]
+      },
+      "StreamLanePlanOther": {
+       "read": [
+        "holder",
+        "lane_id",
+        "projection"
+       ]
+      },
+      "StreamLanePlanResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "StreamLaneResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "StreamLaneStartReq": {
+       "sent": [
+        "notify",
+        "player_id",
+        "proposal_id"
+       ]
+      },
+      "StreamLaneUpdateReq": {
+       "read": [
+        "notify",
+        "status"
+       ],
+       "sent": [
+        "notify",
+        "proposal_id",
+        "status"
+       ]
+      },
+      "StreamerPlayerResp": {
+       "read": [
+        "acquisition_status",
+        "avg_points_last_n",
+        "avg_points_season",
+        "game_days",
+        "games_remaining",
+        "has_b2b",
+        "injured",
+        "injury_status",
+        "live_day",
+        "live_values",
+        "name",
+        "nba_player_id",
+        "player_id",
+        "team",
+        "valid_positions",
+        "waivers_until"
+       ],
+       "sent": [
+        "acquisition_status",
+        "avg_points_last_n",
+        "avg_points_season",
+        "avg_source",
+        "b2b_game_count",
+        "default_position_id",
+        "game_days",
+        "games_remaining",
+        "has_b2b",
+        "injured",
+        "injury_status",
+        "live_day",
+        "live_values",
+        "live_week",
+        "name",
+        "nba_player_id",
+        "player_id",
+        "streamer_score",
+        "team",
+        "valid_positions",
+        "waivers_until"
+       ]
+      },
+      "StreamerResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "StreamingLineData": {
+       "read": [
+        "first_matchup",
+        "key",
+        "last_matchup",
+        "line",
+        "line_low",
+        "matchups",
+        "players"
+       ],
+       "sent": [
+        "current_matchup",
+        "first_matchup",
+        "free_agents_read",
+        "key",
+        "last_matchup",
+        "league_name",
+        "line",
+        "line_low",
+        "matchups",
+        "notes",
+        "players",
+        "projection_as_of",
+        "today"
+       ]
+      },
+      "StreamingLineResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "TeamActivityData": {
+       "read": [
+        "entries",
+        "espn_read",
+        "more"
+       ],
+       "sent": [
+        "as_of",
+        "entries",
+        "espn_read",
+        "more",
+        "since",
+        "team_id"
+       ]
+      },
+      "TeamActivityResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "TeamAddResp": {
+       "read": [
+        "already_exists",
+        "data",
+        "message",
+        "moved_from_season",
+        "status",
+        "team_id"
+       ]
+      },
+      "TeamAvailabilityResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "TeamGetResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "TeamHold": {
+       "read": [
+        "applied_by",
+        "effect",
+        "ends_on",
+        "hold_id",
+        "kind",
+        "player",
+        "reason",
+        "share",
+        "starts_on"
+       ],
+       "sent": [
+        "ends_on",
+        "reason",
+        "starts_on"
+       ]
+      },
+      "TeamHoldPlayer": {
+       "read": [
+        "espn_id",
+        "name",
+        "nba_player_id"
+       ]
+      },
+      "TeamHoldsData": {
+       "read": [
+        "enabled",
+        "holds"
+       ],
+       "sent": [
+        "enabled",
+        "holds"
+       ]
+      },
+      "TeamHoldsResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "TeamOverview": {
+       "read": [
+        "automation",
+        "error",
+        "items",
+        "league_name",
+        "matchup",
+        "nba_date",
+        "next",
+        "provider",
+        "scoring_format",
+        "season",
+        "season_state",
+        "state",
+        "team_id",
+        "team_name",
+        "tonight",
+        "week"
+       ],
+       "sent": [
+        "automation",
+        "can_write",
+        "error",
+        "items",
+        "league_name",
+        "matchup",
+        "missing",
+        "nba_date",
+        "next",
+        "provider",
+        "roster_version",
+        "scoring_format",
+        "scoring_period_id",
+        "season",
+        "season_state",
+        "state",
+        "team_id",
+        "team_name",
+        "tonight",
+        "week",
+        "write_blocked_reason"
+       ]
+      },
+      "TeamProjection": {
+       "read": [
+        "league_team_id",
+        "losses",
+        "mine",
+        "playoff_odds",
+        "points_against",
+        "points_for",
+        "projected_wins",
+        "regular_season_rank",
+        "standing",
+        "team_name",
+        "ties",
+        "title_odds",
+        "wins"
+       ],
+       "sent": [
+        "league_team_id",
+        "losses",
+        "mine",
+        "players_projected",
+        "players_unprojected",
+        "playoff_odds",
+        "playoff_rank",
+        "playoff_week",
+        "points_against",
+        "points_for",
+        "projected_wins",
+        "regular_season_rank",
+        "regular_season_week",
+        "seed_odds",
+        "standing",
+        "team_name",
+        "ties",
+        "title_odds",
+        "wins"
+       ]
+      },
+      "TeamRemoveResp": {
+       "read": [
+        "message",
+        "status"
+       ]
+      },
+      "TeamResponse": {
+       "read": [
+        "capabilities",
+        "league",
+        "league_info",
+        "team_id"
+       ],
+       "sent": [
+        "capabilities",
+        "league",
+        "league_info",
+        "team_id"
+       ]
+      },
+      "TeamScheduleData": {
+       "read": [
+        "remaining_games",
+        "schedule"
+       ]
+      },
+      "TeamUpdateResp": {
+       "read": [
+        "message",
+        "status"
+       ]
+      },
+      "TeamsOverviewData": {
+       "read": [
+        "as_of",
+        "next_deadline_at",
+        "teams"
+       ],
+       "sent": [
+        "as_of",
+        "counts",
+        "next_deadline_at",
+        "teams"
+       ]
+      },
+      "TeamsOverviewResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "TierBenchmark": {
+       "read": [
+        "average",
+        "rank",
+        "tier",
+        "vs_average",
+        "you"
+       ],
+       "sent": [
+        "average",
+        "best",
+        "median",
+        "rank",
+        "teams",
+        "tier",
+        "vs_average",
+        "worst",
+        "you"
+       ]
+      },
+      "TierEdge": {
+       "read": [
+        "ahead",
+        "best",
+        "tiers",
+        "total",
+        "worst"
+       ],
+       "sent": [
+        "ahead",
+        "best",
+        "tiers",
+        "total",
+        "worst"
+       ]
+      },
+      "TopPerformer": {
+       "read": [
+        "ast",
+        "min",
+        "name",
+        "player_id",
+        "pts",
+        "reb"
+       ]
+      },
+      "TradeWindow": {
+       "read": [
+        "days",
+        "end",
+        "start"
+       ]
+      },
+      "TrendPeriod": {
+       "read": [
+        "avg_fpts",
+        "games"
+       ]
+      },
+      "TrendingPlayer": {
+       "read": [
+        "change",
+        "current_ownership",
+        "player_id",
+        "player_name",
+        "previous_ownership",
+        "team",
+        "velocity"
+       ]
+      },
+      "ValueWindow": {
+       "read": [
+        "days",
+        "end",
+        "first_matchup",
+        "key",
+        "last_matchup",
+        "start"
+       ],
+       "sent": [
+        "days",
+        "end",
+        "first_matchup",
+        "incomplete_weeks",
+        "key",
+        "last_matchup",
+        "playoffs",
+        "schedule_incomplete",
+        "start",
+        "weeks"
+       ]
+      },
+      "Verdict": {
+       "read": [
+        "verdict"
+       ]
+      },
+      "WeekAdd": {
+       "read": [
+        "player"
+       ],
+       "sent": [
+        "drop",
+        "from",
+        "player",
+        "took"
+       ]
+      },
+      "WeekDeskData": {
+       "read": [
+        "boards_id",
+        "live_age_ms",
+        "periods",
+        "plan_error",
+        "playing",
+        "read_at",
+        "today_day"
+       ],
+       "sent": [
+        "boards_id",
+        "live_age_ms",
+        "period",
+        "periods",
+        "plan_error",
+        "playing",
+        "read_at",
+        "today_day"
+       ]
+      },
+      "WeekDeskMarketData": {
+       "read": [
+        "pool_id"
+       ]
+      },
+      "WeekDeskMarketReq": {
+       "read": [
+        "ask",
+        "day",
+        "from",
+        "player"
+       ],
+       "sent": [
+        "ask",
+        "day",
+        "free_agents",
+        "from",
+        "player",
+        "pool"
+       ]
+      },
+      "WeekDeskReq": {
+       "read": [
+        "act",
+        "read"
+       ],
+       "sent": [
+        "act",
+        "boards",
+        "free_agents",
+        "look",
+        "period",
+        "read",
+        "rows"
+       ]
+      },
+      "WeekFinal": {
+       "read": [
+        "category_comparison",
+        "opponent_score",
+        "opponent_team_name",
+        "result",
+        "score_source",
+        "scoring_format",
+        "your_score"
+       ]
+      },
+      "WeekFreeAgent": {
+       "read": [
+        "player_id"
+       ],
+       "sent": [
+        "acquisition_status",
+        "avg_points_last_n",
+        "avg_points_season",
+        "game_days",
+        "games_remaining",
+        "injury_status",
+        "live_values",
+        "name",
+        "nba_player_id",
+        "player_id",
+        "team",
+        "valid_positions"
+       ]
+      },
+      "WeekLook": {
+       "read": [
+        "add",
+        "stats"
+       ],
+       "sent": [
+        "add",
+        "lane",
+        "matchup",
+        "stats"
+       ]
+      },
+      "WeekRow": {
+       "sent": [
+        "blocked_reason",
+        "id",
+        "kind",
+        "moves",
+        "transaction"
+       ]
+      },
+      "WeekRowAdd": {
+       "sent": [
+        "drop_player_id",
+        "pickup"
+       ]
+      },
+      "WeekRowMove": {
+       "sent": [
+        "player_id",
+        "to_slot_id"
+       ]
+      },
+      "WeekRowPickup": {
+       "sent": [
+        "player_id"
+       ]
+      },
+      "WeeklyMatchupResp": {
+       "read": [
+        "data",
+        "message",
+        "status"
+       ]
+      },
+      "YahooAuthUrlResponse": {
+       "read": [
+        "auth_url",
+        "message"
+       ]
+      },
+      "YahooLeagueResponse": {
+       "read": [
+        "league_id",
+        "league_key",
+        "name",
+        "num_teams",
+        "scoring_type",
+        "season"
+       ],
+       "sent": [
+        "league_id",
+        "league_key",
+        "name",
+        "num_teams",
+        "scoring_type",
+        "season"
+       ]
+      },
+      "YahooLeaguesResponse": {
+       "read": [
+        "leagues"
+       ]
+      },
+      "YahooTeamResponse": {
+       "read": [
+        "is_owned_by_current_login",
+        "name",
+        "team_id",
+        "team_key"
+       ],
+       "sent": [
+        "is_owned_by_current_login",
+        "name",
+        "team_id",
+        "team_key"
+       ]
+      },
+      "YahooTeamsResponse": {
+       "read": [
+        "teams"
+       ]
+      }
+     }
     },
     {
      "document": "data-platform",
      "pinned": "6c388b96679b12578e0b1ec7bc55d861b261f20a",
      "names": [
+      "GamePlay",
       "LiveSheet",
       "LiveSheetGame",
       "LiveSheetLine",
       "PlaysChange"
-     ]
+     ],
+     "fields": {
+      "GamePlay": {
+       "read": [
+        "away_score",
+        "clock",
+        "happened_at",
+        "home_score",
+        "kind",
+        "made",
+        "note",
+        "period",
+        "play_id",
+        "player",
+        "player_id",
+        "players",
+        "points",
+        "position",
+        "team",
+        "words"
+       ]
+      },
+      "LiveSheet": {
+       "read": [
+        "game_date",
+        "games",
+        "lines",
+        "written_at"
+       ],
+       "sent": [
+        "game_date",
+        "games",
+        "lines",
+        "written_at"
+       ]
+      },
+      "LiveSheetGame": {
+       "read": [
+        "away_score",
+        "away_team",
+        "game_clock",
+        "game_id",
+        "game_status",
+        "home_score",
+        "home_team",
+        "period"
+       ]
+      },
+      "LiveSheetLine": {
+       "read": [
+        "ast",
+        "blk",
+        "espn_id",
+        "fg3a",
+        "fg3m",
+        "fga",
+        "fgm",
+        "fpts",
+        "fta",
+        "ftm",
+        "game_clock",
+        "game_date",
+        "game_id",
+        "game_status",
+        "last_updated",
+        "min",
+        "period",
+        "player_id",
+        "player_name",
+        "pts",
+        "reb",
+        "stl",
+        "tov"
+       ]
+      },
+      "PlaysChange": {
+       "read": [
+        "final",
+        "game_id",
+        "gone",
+        "plays",
+        "rev"
+       ]
+      }
+     }
     }
    ]
   }
