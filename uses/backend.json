@@ -1,5 +1,9 @@
 {
  "reader": "backend",
+ "at": "2026-12-23T10:47:01Z",
+ "searched": [
+  "features"
+ ],
  "programs": [
   {
    "name": "backend",
@@ -8,12 +12,16 @@
      "document": "features",
      "pinned": "784ee2b72204ac6a0e862e39554b97a2549d2e98",
      "names": [
+      "AppliedMove",
       "Benchmark",
       "Benchmarks",
       "BoardRules",
+      "CalendarWeek",
       "Category",
       "CategoryFigures",
       "CategoryIn",
+      "CategoryRecord",
+      "CategoryRow",
       "CategoryWeight",
       "ChanceAnswer",
       "ChanceRequest",
@@ -24,59 +32,119 @@
       "DayPlayer",
       "DayRequest",
       "DeskAct",
+      "DeskActAutoslot",
       "DeskFacts",
+      "DeskRequest",
       "DeskView",
       "DraftAnswer",
+      "DraftCounts",
+      "DraftPlayer",
       "DraftRequest",
       "EngineState",
+      "FillAsk",
+      "FitOut",
       "FoundTrade",
+      "FoundTrades",
       "FreeAgentMove",
       "GameRecord",
       "GameSide",
       "InSeasonOut",
       "IrAction",
+      "IrAsk",
       "LeagueIn",
       "LeagueLine",
       "LeagueProjection",
       "LeagueRequest",
       "LeagueValues",
+      "LineAsk",
+      "LineFreeAgentIn",
       "LineIn",
+      "LineLane",
+      "LineMatchupIn",
+      "LinePlayerIn",
       "LinesRequest",
+      "LinesResponse",
       "MacroAnswer",
+      "MacroAsk",
+      "MacroRequest",
+      "MarginIn",
       "MarketFreeAgent",
+      "MarketOnlyOut",
       "MatchupAnswer",
+      "MatchupLine",
       "MatchupOutlook",
       "MatchupProjection",
       "MatchupRequest",
       "MockAnswer",
+      "MockCandidateIn",
+      "MockPick",
       "MockRequest",
+      "MockStopped",
+      "MockTurn",
       "MoveIn",
       "MovePlayer",
+      "MoveRequest",
       "MoveTest",
       "MovedMatchup",
+      "NamedPlayer",
       "NbaGame",
+      "OwedMinutes",
+      "Pairing",
+      "PendingPickup",
       "PersonIn",
+      "PickCard",
       "PlanRequest",
       "PlanStreamer",
+      "PlanStretch",
+      "PlanSwitch",
       "PlayerIn",
+      "PlayerLines",
       "PlayerPrice",
+      "PlayoffGames",
       "PoolAnswer",
       "PoolAsk",
+      "PoolAskDay",
+      "PoolAskDrops",
+      "PoolAskReplace",
+      "PoolAskWeek",
+      "PoolRequest",
       "PricedWindow",
       "PriorIn",
       "ProjectedNight",
+      "ReactionAsk",
       "ReadAsk",
+      "ReadAskFreeAgents",
       "ReadAskGames",
+      "ReadAskMatchup",
+      "ReadAskPickups",
+      "ReadAskRoster",
       "RecapAnswer",
+      "RecapPick",
+      "RecapPickIn",
       "RecapRequest",
+      "RecapStanding",
+      "RestPlayer",
+      "RoomIn",
+      "RosterIn",
       "ScoreMoment",
       "ScoreSnapshot",
+      "SearchIn",
       "SeasonAnswer",
+      "SeasonPrice",
       "SeasonRequest",
+      "SeasonRowIn",
+      "ShownPlayer",
       "SidePlayer",
       "SideTotals",
+      "StackOut",
+      "Standing",
+      "StateRef",
       "StatsAnswer",
+      "StatsMatchupIn",
       "StatsRequest",
+      "StatsRow",
+      "StatsRowIn",
+      "StatusIn",
       "Statuses",
       "StoredPickup",
       "StreamAnswer",
@@ -84,19 +152,40 @@
       "StreamPlan",
       "StreamRequest",
       "Streamer",
+      "Swap",
       "SwapAsk",
+      "SwapDropIn",
       "TeamGame",
       "TeamProjection",
       "TerminalAsk",
       "TerminalRead",
+      "TerminalReadRequest",
+      "TradesRequest",
+      "Unfilled",
+      "ValuesRequest",
       "WeekAnswer",
       "WeekFacts",
       "WeekRequest",
+      "WeekSpan",
       "WhatifMove",
+      "WhatifMoveIn",
+      "WinChance",
+      "WindowIn",
       "WriteAsk",
       "WriteOp",
+      "WriteOpAdd",
+      "WriteOpAuto",
+      "WriteOpBench",
+      "WriteOpCancel",
+      "WriteOpDrop",
+      "WriteOpIr",
+      "WriteOpSet",
+      "WriteOpStart",
+      "WriteOpSwap",
       "WritePlan",
       "WritePlanAnswer",
+      "WritePlanRequest",
+      "YourFinal",
       "day_plan",
       "draft_board",
       "draft_mock",
@@ -119,7 +208,1502 @@
       "terminal_read",
       "week_desk",
       "week_desk_market"
-     ]
+     ],
+     "fields": {
+      "AppliedMove": {
+       "read": [
+        "open_spots",
+        "partner_adds",
+        "partner_drops",
+        "partner_name"
+       ]
+      },
+      "Benchmark": {
+       "read": [
+        "best",
+        "line",
+        "median",
+        "rank",
+        "teams",
+        "worst",
+        "you"
+       ]
+      },
+      "Benchmarks": {
+       "read": [
+        "playoffs",
+        "regular_season"
+       ]
+      },
+      "BoardRules": {
+       "sent": [
+        "active",
+        "bench",
+        "doubtful",
+        "ir",
+        "ir_statuses",
+        "out",
+        "untouchable"
+       ]
+      },
+      "CalendarWeek": {
+       "sent": [
+        "days",
+        "number",
+        "start"
+       ]
+      },
+      "Category": {
+       "read": [
+        "denominator",
+        "higher_is_better",
+        "key",
+        "numerator"
+       ],
+       "sent": [
+        "denominator",
+        "higher_is_better",
+        "key",
+        "numerator"
+       ]
+      },
+      "CategoryFigures": {
+       "read": [
+        "after",
+        "before",
+        "rows"
+       ]
+      },
+      "CategoryIn": {
+       "sent": [
+        "denominator",
+        "higher_is_better",
+        "key",
+        "label",
+        "numerator"
+       ]
+      },
+      "CategoryRecord": {
+       "read": [
+        "losses",
+        "ties",
+        "wins"
+       ]
+      },
+      "CategoryRow": {
+       "read": [
+        "key",
+        "opponent",
+        "you_after",
+        "you_before"
+       ]
+      },
+      "CategoryWeight": {
+       "read": [
+        "key",
+        "margin",
+        "weight"
+       ]
+      },
+      "ChanceAnswer": {
+       "read": [
+        "chances"
+       ]
+      },
+      "ChanceRequest": {
+       "sent": [
+        "away",
+        "home",
+        "moments"
+       ]
+      },
+      "CongestionOut": {
+       "read": [
+        "benched_per_week",
+        "benched_season",
+        "evaluated",
+        "no_team",
+        "sample_weeks",
+        "season_weeks",
+        "slots",
+        "stacks"
+       ]
+      },
+      "DayAnswer": {
+       "read": [
+        "engine",
+        "fill",
+        "ir",
+        "reaction"
+       ]
+      },
+      "DayMove": {
+       "read": [
+        "from_slot_id",
+        "note",
+        "player_id",
+        "role",
+        "to_slot_id"
+       ]
+      },
+      "DayPlan": {
+       "read": [
+        "moves",
+        "summary",
+        "unfilled"
+       ]
+      },
+      "DayPlayer": {
+       "sent": [
+        "eligible_slot_ids",
+        "game_note",
+        "has_game",
+        "injured",
+        "locked",
+        "name",
+        "nba_id",
+        "player_id",
+        "slot_id",
+        "status",
+        "value",
+        "verdict"
+       ]
+      },
+      "DayRequest": {
+       "read": [
+        "players"
+       ],
+       "sent": [
+        "categories",
+        "day",
+        "fill",
+        "ir",
+        "pinned",
+        "players",
+        "reaction",
+        "rules",
+        "sitting",
+        "slot_counts",
+        "weights"
+       ]
+      },
+      "DeskActAutoslot": {
+       "sent": [
+        "days",
+        "do",
+        "today"
+       ]
+      },
+      "DeskFacts": {
+       "read": [
+        "adds",
+        "finished",
+        "free_agents",
+        "history",
+        "lanes",
+        "moves",
+        "now",
+        "pickups",
+        "protected",
+        "sample",
+        "schedules"
+       ],
+       "sent": [
+        "adds",
+        "finished",
+        "free_agents",
+        "history",
+        "lanes",
+        "moves",
+        "now",
+        "pickups",
+        "protected",
+        "sample",
+        "schedules"
+       ]
+      },
+      "DeskRequest": {
+       "sent": [
+        "act",
+        "choices",
+        "desk",
+        "look",
+        "week"
+       ]
+      },
+      "DraftAnswer": {
+       "read": [
+        "congestion",
+        "counts",
+        "fit",
+        "in_season",
+        "lineup",
+        "market_only",
+        "players",
+        "playoffs",
+        "rank_source",
+        "recommendations"
+       ]
+      },
+      "DraftCounts": {
+       "read": [
+        "baseline",
+        "projection"
+       ]
+      },
+      "DraftPlayer": {
+       "read": [
+        "availability",
+        "cap_blocked",
+        "categories",
+        "category_z",
+        "cv_rank",
+        "fit_rank",
+        "fit_value",
+        "fpts_avg",
+        "injury_status",
+        "live_parts",
+        "market_delta",
+        "player_id",
+        "playoff",
+        "room_rank",
+        "room_score",
+        "score",
+        "season_fpts_avg",
+        "season_games",
+        "season_gp",
+        "team",
+        "value",
+        "value_source"
+       ]
+      },
+      "DraftRequest": {
+       "read": [
+        "people"
+       ],
+       "sent": [
+        "calendar",
+        "first_day",
+        "league",
+        "live_injury",
+        "people",
+        "players",
+        "room",
+        "season",
+        "season_rows"
+       ]
+      },
+      "EngineState": {
+       "read": [
+        "as_of",
+        "version"
+       ]
+      },
+      "FillAsk": {
+       "sent": [
+        "ir_first",
+        "statuses"
+       ]
+      },
+      "FitOut": {
+       "read": [
+        "needs",
+        "pace_source",
+        "punts",
+        "seats_drafted"
+       ]
+      },
+      "FoundTrades": {
+       "read": [
+        "both_gain",
+        "complete",
+        "days",
+        "end",
+        "engine",
+        "free_agent_moves",
+        "from_day",
+        "lineups_valued",
+        "partner_free_agent_moves",
+        "start",
+        "trades",
+        "tried",
+        "valued"
+       ]
+      },
+      "FreeAgentMove": {
+       "read": [
+        "add",
+        "drop",
+        "gain_week"
+       ]
+      },
+      "GameRecord": {
+       "sent": [
+        "games",
+        "margin"
+       ]
+      },
+      "GameSide": {
+       "sent": [
+        "last_season",
+        "season"
+       ]
+      },
+      "InSeasonOut": {
+       "read": [
+        "blended",
+        "games_from",
+        "injured_since_projection",
+        "live",
+        "live_as_of",
+        "model",
+        "prior_games",
+        "season_only"
+       ]
+      },
+      "IrAction": {
+       "read": [
+        "blocked_reason",
+        "kind",
+        "move",
+        "player_id"
+       ]
+      },
+      "IrAsk": {
+       "sent": [
+        "playing"
+       ]
+      },
+      "LeagueIn": {
+       "sent": [
+        "categories",
+        "default_weights",
+        "format",
+        "league_size",
+        "matchup_periods",
+        "playoff_weight",
+        "position_limits",
+        "provider",
+        "roster_slots",
+        "rounds",
+        "weights"
+       ]
+      },
+      "LeagueLine": {
+       "read": [
+        "engine",
+        "matchups",
+        "players"
+       ]
+      },
+      "LeagueProjection": {
+       "read": [
+        "engine",
+        "in_playoffs",
+        "incomplete_weeks",
+        "matchups",
+        "simulations",
+        "teams"
+       ]
+      },
+      "LeagueRequest": {
+       "sent": [
+        "current_matchup",
+        "free_agents",
+        "mine",
+        "periods",
+        "playoff_teams",
+        "regular_season_matchups",
+        "reseed",
+        "roster_slots",
+        "rosters",
+        "runs",
+        "schedule",
+        "seed",
+        "standings",
+        "today",
+        "today_left",
+        "weeks",
+        "weights"
+       ]
+      },
+      "LeagueValues": {
+       "read": [
+        "edge",
+        "engine",
+        "final_matchup",
+        "free_agents",
+        "rostered",
+        "season_end",
+        "starters",
+        "tiers",
+        "tracks",
+        "window"
+       ]
+      },
+      "LineAsk": {
+       "sent": [
+        "league",
+        "line"
+       ]
+      },
+      "LineFreeAgentIn": {
+       "sent": [
+        "available_on",
+        "eligible",
+        "espn_id"
+       ]
+      },
+      "LineIn": {
+       "sent": [
+        "free_agents",
+        "matchups",
+        "players",
+        "rehold_after",
+        "slot_counts"
+       ]
+      },
+      "LineLane": {
+       "read": [
+        "adds",
+        "gain",
+        "holder",
+        "lane",
+        "optimal",
+        "total"
+       ]
+      },
+      "LineMatchupIn": {
+       "sent": [
+        "adds",
+        "days"
+       ]
+      },
+      "LinePlayerIn": {
+       "sent": [
+        "eligible",
+        "espn_id",
+        "on_ir",
+        "protected"
+       ]
+      },
+      "LinesRequest": {
+       "sent": [
+        "end",
+        "owed",
+        "players",
+        "start"
+       ]
+      },
+      "LinesResponse": {
+       "read": [
+        "players",
+        "state"
+       ]
+      },
+      "MacroAnswer": {
+       "read": [
+        "error",
+        "picks"
+       ]
+      },
+      "MacroAsk": {
+       "sent": [
+        "day",
+        "n",
+        "name",
+        "tz"
+       ]
+      },
+      "MacroRequest": {
+       "sent": [
+        "ask",
+        "desk",
+        "pool",
+        "week"
+       ]
+      },
+      "MarginIn": {
+       "sent": [
+        "key",
+        "opp",
+        "you"
+       ]
+      },
+      "MarketOnlyOut": {
+       "read": [
+        "availability",
+        "cap_blocked",
+        "injury_status",
+        "player_id",
+        "playoff",
+        "team"
+       ]
+      },
+      "MatchupAnswer": {
+       "read": [
+        "categories",
+        "engine",
+        "moves",
+        "opponent",
+        "players",
+        "priced",
+        "win_chance",
+        "you"
+       ]
+      },
+      "MatchupLine": {
+       "read": [
+        "adds",
+        "base",
+        "days",
+        "games",
+        "lanes",
+        "line",
+        "line_low",
+        "low_games",
+        "streamed",
+        "worth",
+        "worth_running"
+       ]
+      },
+      "MatchupOutlook": {
+       "read": [
+        "opponent_score",
+        "win_chance",
+        "you"
+       ]
+      },
+      "MatchupProjection": {
+       "read": [
+        "end",
+        "matchup",
+        "opponent",
+        "opponent_league_team_id",
+        "opponent_score",
+        "playoffs",
+        "schedule_incomplete",
+        "start",
+        "status",
+        "weeks",
+        "win_chance",
+        "you"
+       ]
+      },
+      "MatchupRequest": {
+       "read": [
+        "adds",
+        "categories",
+        "moves",
+        "opponent",
+        "you"
+       ],
+       "sent": [
+        "adds",
+        "base",
+        "categories",
+        "current",
+        "last_day",
+        "moves",
+        "opponent",
+        "start",
+        "today",
+        "weights",
+        "you"
+       ]
+      },
+      "MockAnswer": {
+       "read": [
+        "picks",
+        "stopped"
+       ]
+      },
+      "MockCandidateIn": {
+       "sent": [
+        "order_key",
+        "player_id"
+       ]
+      },
+      "MockPick": {
+       "read": [
+        "overall_pick",
+        "player_id"
+       ]
+      },
+      "MockRequest": {
+       "read": [
+        "turns"
+       ],
+       "sent": [
+        "board",
+        "candidates",
+        "drafted",
+        "people",
+        "position_limits",
+        "seats",
+        "session_id",
+        "turns"
+       ]
+      },
+      "MockStopped": {
+       "read": [
+        "at",
+        "reason",
+        "seat"
+       ]
+      },
+      "MockTurn": {
+       "read": [
+        "overall_pick",
+        "seat"
+       ],
+       "sent": [
+        "overall_pick",
+        "seat"
+       ]
+      },
+      "MoveIn": {
+       "sent": [
+        "add",
+        "drop",
+        "get",
+        "give",
+        "partner"
+       ]
+      },
+      "MovePlayer": {
+       "read": [
+        "name"
+       ]
+      },
+      "MoveRequest": {
+       "sent": [
+        "league",
+        "move"
+       ]
+      },
+      "MoveTest": {
+       "read": [
+        "engine",
+        "from_day",
+        "in_playoffs",
+        "incomplete_weeks",
+        "move"
+       ]
+      },
+      "MovedMatchup": {
+       "read": [
+        "after",
+        "before",
+        "end",
+        "matchup",
+        "opponent",
+        "opponent_league_team_id",
+        "playoffs",
+        "schedule_incomplete",
+        "start",
+        "status"
+       ]
+      },
+      "NamedPlayer": {
+       "sent": [
+        "id",
+        "name"
+       ]
+      },
+      "NbaGame": {
+       "sent": [
+        "away_score",
+        "away_team",
+        "game_clock",
+        "game_id",
+        "home_score",
+        "home_team",
+        "period",
+        "start_time_et",
+        "status"
+       ]
+      },
+      "OwedMinutes": {
+       "read": [
+        "minutes",
+        "player_id"
+       ]
+      },
+      "Pairing": {
+       "sent": [
+        "away",
+        "away_score",
+        "home",
+        "home_score",
+        "matchup",
+        "winner"
+       ]
+      },
+      "PendingPickup": {
+       "sent": [
+        "add",
+        "date",
+        "drop",
+        "id",
+        "lane"
+       ]
+      },
+      "PersonIn": {
+       "read": [
+        "coarse",
+        "player_id",
+        "primary"
+       ],
+       "sent": [
+        "adp",
+        "auction",
+        "coarse",
+        "current_team",
+        "in_market",
+        "injury",
+        "player_id",
+        "primary",
+        "rank",
+        "slots",
+        "snapshot_rank"
+       ]
+      },
+      "PickCard": {
+       "read": [
+        "components",
+        "cv_rank",
+        "market_rank",
+        "player_id",
+        "primary_position",
+        "reason",
+        "score",
+        "season_value",
+        "source",
+        "value",
+        "vorp"
+       ]
+      },
+      "PlanRequest": {
+       "sent": [
+        "adds",
+        "candidates",
+        "day_limits",
+        "holders",
+        "position_room",
+        "rehold_after",
+        "rest_by_day",
+        "slot_counts",
+        "time_limit"
+       ]
+      },
+      "PlanStreamer": {
+       "sent": [
+        "available_from",
+        "eligible",
+        "kept",
+        "no_add",
+        "player_id",
+        "position",
+        "values"
+       ]
+      },
+      "PlanStretch": {
+       "read": [
+        "end",
+        "player_id",
+        "start",
+        "value"
+       ]
+      },
+      "PlanSwitch": {
+       "read": [
+        "add_id",
+        "day",
+        "drop_id",
+        "spot"
+       ]
+      },
+      "PlayerIn": {
+       "sent": [
+        "espn_id",
+        "name",
+        "player_id",
+        "slot",
+        "slots",
+        "team"
+       ]
+      },
+      "PlayerLines": {
+       "read": [
+        "absent",
+        "nights",
+        "player_id"
+       ]
+      },
+      "PlayerPrice": {
+       "read": [
+        "games",
+        "per_game",
+        "projected",
+        "season_games",
+        "season_rank",
+        "season_value",
+        "started",
+        "team",
+        "team_games",
+        "unplayed",
+        "value",
+        "window_rank"
+       ]
+      },
+      "PlayoffGames": {
+       "read": [
+        "games",
+        "light",
+        "per_week"
+       ]
+      },
+      "PoolAskDay": {
+       "sent": [
+        "ask",
+        "day"
+       ]
+      },
+      "PoolAskDrops": {
+       "sent": [
+        "ask",
+        "day",
+        "from",
+        "player"
+       ]
+      },
+      "PoolAskReplace": {
+       "sent": [
+        "ask",
+        "from",
+        "player"
+       ]
+      },
+      "PoolAskWeek": {
+       "sent": [
+        "ask"
+       ]
+      },
+      "PoolRequest": {
+       "sent": [
+        "ask",
+        "choices",
+        "desk",
+        "pool",
+        "week"
+       ]
+      },
+      "PricedWindow": {
+       "read": [
+        "incomplete_weeks"
+       ]
+      },
+      "PriorIn": {
+       "sent": [
+        "dd_rate",
+        "fpts_avg",
+        "line",
+        "player_id",
+        "projected_gp",
+        "source",
+        "td_rate",
+        "team"
+       ]
+      },
+      "ProjectedNight": {
+       "read": [
+        "chance",
+        "date",
+        "minutes",
+        "owed"
+       ]
+      },
+      "ReactionAsk": {
+       "sent": [
+        "statuses",
+        "trigger_player_id"
+       ]
+      },
+      "ReadAskFreeAgents": {
+       "sent": [
+        "day",
+        "n",
+        "pos",
+        "status",
+        "what"
+       ]
+      },
+      "ReadAskGames": {
+       "sent": [
+        "date",
+        "what"
+       ]
+      },
+      "ReadAskMatchup": {
+       "sent": [
+        "day",
+        "what"
+       ]
+      },
+      "ReadAskPickups": {
+       "sent": [
+        "what"
+       ]
+      },
+      "ReadAskRoster": {
+       "sent": [
+        "them",
+        "what"
+       ]
+      },
+      "RecapAnswer": {
+       "read": [
+        "graded_by",
+        "picks",
+        "seats",
+        "standings",
+        "unattributed",
+        "unscored"
+       ]
+      },
+      "RecapPick": {
+       "read": [
+        "adp",
+        "cv_rank",
+        "market_rank",
+        "market_value",
+        "market_value_over_bid",
+        "market_value_over_slot",
+        "overall_pick",
+        "player_id",
+        "surplus_cv",
+        "surplus_espn",
+        "surplus_market",
+        "team",
+        "value",
+        "value_over_slot"
+       ]
+      },
+      "RecapPickIn": {
+       "sent": [
+        "bid",
+        "by_me",
+        "espn_team_id",
+        "overall_pick",
+        "player_id",
+        "slot"
+       ]
+      },
+      "RecapRequest": {
+       "sent": [
+        "board",
+        "draft_type",
+        "grade_basis",
+        "picks"
+       ]
+      },
+      "RecapStanding": {
+       "read": [
+        "categories",
+        "expected_wins",
+        "h2h",
+        "roto_points",
+        "roto_rank",
+        "season_value",
+        "slot",
+        "value_rank"
+       ]
+      },
+      "RestPlayer": {
+       "sent": [
+        "eligible",
+        "player_id",
+        "value"
+       ]
+      },
+      "RoomIn": {
+       "sent": [
+        "front",
+        "has_market",
+        "mine",
+        "my_next_pick",
+        "my_slot",
+        "picked",
+        "punts",
+        "rank_source",
+        "seats",
+        "unlisted"
+       ]
+      },
+      "RosterIn": {
+       "sent": [
+        "league_team_id",
+        "players",
+        "team_name"
+       ]
+      },
+      "ScoreMoment": {
+       "sent": [
+        "away_score",
+        "clock",
+        "home_score",
+        "period",
+        "status"
+       ]
+      },
+      "ScoreSnapshot": {
+       "sent": [
+        "day_of_matchup",
+        "opponent_categories",
+        "opponent_score",
+        "your_categories",
+        "your_score"
+       ]
+      },
+      "SearchIn": {
+       "sent": [
+        "partner",
+        "protected",
+        "valued"
+       ]
+      },
+      "SeasonAnswer": {
+       "read": [
+        "players"
+       ]
+      },
+      "SeasonPrice": {
+       "read": [
+        "nba_id",
+        "nights",
+        "per_game"
+       ]
+      },
+      "SeasonRequest": {
+       "sent": [
+        "categories",
+        "days",
+        "players",
+        "today",
+        "weights"
+       ]
+      },
+      "SeasonRowIn": {
+       "sent": [
+        "fpts_avg",
+        "gp",
+        "line",
+        "player_id",
+        "team"
+       ]
+      },
+      "ShownPlayer": {
+       "read": [
+        "espn_id",
+        "nba_team",
+        "per_game"
+       ]
+      },
+      "SidePlayer": {
+       "sent": [
+        "counts",
+        "game_days",
+        "line",
+        "name",
+        "player_id",
+        "tonight_left",
+        "value"
+       ]
+      },
+      "SideTotals": {
+       "sent": [
+        "raw",
+        "totals"
+       ]
+      },
+      "StackOut": {
+       "read": [
+        "count",
+        "player_ids",
+        "team"
+       ]
+      },
+      "Standing": {
+       "sent": [
+        "league_team_id",
+        "losses",
+        "points_against",
+        "points_for",
+        "rank",
+        "team_name",
+        "ties",
+        "wins"
+       ]
+      },
+      "StateRef": {
+       "read": [
+        "as_of",
+        "basis",
+        "version"
+       ]
+      },
+      "StatsAnswer": {
+       "read": [
+        "rows",
+        "weights"
+       ]
+      },
+      "StatsMatchupIn": {
+       "sent": [
+        "games",
+        "margins"
+       ]
+      },
+      "StatsRequest": {
+       "sent": [
+        "categories",
+        "matchup",
+        "rows"
+       ]
+      },
+      "StatsRow": {
+       "read": [
+        "id",
+        "matchup_value",
+        "score",
+        "value",
+        "values",
+        "z"
+       ]
+      },
+      "StatsRowIn": {
+       "sent": [
+        "id",
+        "line",
+        "tiebreak"
+       ]
+      },
+      "StatusIn": {
+       "sent": [
+        "previous",
+        "status"
+       ]
+      },
+      "StreamAnswer": {
+       "read": [
+        "engine",
+        "players",
+        "swap"
+       ]
+      },
+      "StreamFreeAgent": {
+       "sent": [
+        "default_position",
+        "espn_id",
+        "free_agent",
+        "game_days",
+        "nba_id",
+        "value"
+       ]
+      },
+      "StreamPlan": {
+       "read": [
+        "adds",
+        "considered",
+        "day_values",
+        "hold_value",
+        "hold_values",
+        "holder_ids",
+        "marginals",
+        "optimal",
+        "spots",
+        "stretches",
+        "switches",
+        "value"
+       ]
+      },
+      "StreamRequest": {
+       "sent": [
+        "categories",
+        "mode",
+        "on_day",
+        "players",
+        "start",
+        "swap",
+        "target_day",
+        "today",
+        "weights"
+       ]
+      },
+      "Streamer": {
+       "read": [
+        "espn_id",
+        "live_day",
+        "live_values",
+        "live_week",
+        "projected",
+        "score"
+       ]
+      },
+      "Swap": {
+       "read": [
+        "drop",
+        "drop_basis",
+        "drop_value",
+        "pickup"
+       ]
+      },
+      "SwapAsk": {
+       "read": [
+        "drops",
+        "evidence",
+        "open_seat"
+       ],
+       "sent": [
+        "drops",
+        "evidence",
+        "held",
+        "limits",
+        "min_games",
+        "open_seat",
+        "ratio",
+        "roster"
+       ]
+      },
+      "SwapDropIn": {
+       "read": [
+        "espn_id"
+       ],
+       "sent": [
+        "default_position",
+        "espn_id",
+        "name",
+        "nba_id",
+        "source",
+        "value"
+       ]
+      },
+      "TeamGame": {
+       "sent": [
+        "date",
+        "home",
+        "opponent",
+        "status"
+       ]
+      },
+      "TeamProjection": {
+       "read": [
+        "league_team_id",
+        "losses",
+        "mine",
+        "players_unprojected",
+        "playoff_odds",
+        "playoff_rank",
+        "playoff_week",
+        "points_for",
+        "projected_wins",
+        "regular_season_rank",
+        "regular_season_week",
+        "seed_odds",
+        "standing",
+        "team_name",
+        "ties",
+        "title_odds",
+        "wins"
+       ]
+      },
+      "TerminalAsk": {
+       "sent": [
+        "team_id",
+        "team_name",
+        "tz"
+       ]
+      },
+      "TerminalReadRequest": {
+       "sent": [
+        "ask",
+        "desk",
+        "games",
+        "pickups",
+        "pool",
+        "tz",
+        "week"
+       ]
+      },
+      "TradesRequest": {
+       "sent": [
+        "league",
+        "search",
+        "window"
+       ]
+      },
+      "Unfilled": {
+       "read": [
+        "name",
+        "player_id",
+        "reason",
+        "slot_id"
+       ]
+      },
+      "ValuesRequest": {
+       "sent": [
+        "league",
+        "window"
+       ]
+      },
+      "WeekAnswer": {
+       "read": [
+        "grid",
+        "source",
+        "terminal"
+       ]
+      },
+      "WeekRequest": {
+       "sent": [
+        "ask",
+        "facts",
+        "market",
+        "pool",
+        "terminal"
+       ]
+      },
+      "WeekSpan": {
+       "sent": [
+        "days",
+        "number",
+        "start"
+       ]
+      },
+      "WhatifMove": {
+       "read": [
+        "add",
+        "add_points",
+        "day",
+        "drop",
+        "drop_points"
+       ]
+      },
+      "WhatifMoveIn": {
+       "read": [
+        "add",
+        "day",
+        "drop"
+       ],
+       "sent": [
+        "add",
+        "day",
+        "drop"
+       ]
+      },
+      "WinChance": {
+       "read": [
+        "after",
+        "before"
+       ]
+      },
+      "WindowIn": {
+       "sent": [
+        "first",
+        "key",
+        "last"
+       ]
+      },
+      "WriteAsk": {
+       "sent": [
+        "day",
+        "op",
+        "team",
+        "today",
+        "tz"
+       ]
+      },
+      "WriteOpAdd": {
+       "read": [
+        "kind"
+       ],
+       "sent": [
+        "drop",
+        "fa",
+        "kind"
+       ]
+      },
+      "WriteOpAuto": {
+       "read": [
+        "kind",
+        "week"
+       ]
+      },
+      "WriteOpBench": {
+       "read": [
+        "kind"
+       ]
+      },
+      "WriteOpCancel": {
+       "read": [
+        "kind"
+       ]
+      },
+      "WriteOpDrop": {
+       "read": [
+        "kind"
+       ],
+       "sent": [
+        "kind",
+        "p"
+       ]
+      },
+      "WriteOpIr": {
+       "read": [
+        "kind"
+       ]
+      },
+      "WriteOpSet": {
+       "read": [
+        "kind"
+       ],
+       "sent": [
+        "kind",
+        "moves"
+       ]
+      },
+      "WriteOpStart": {
+       "read": [
+        "kind"
+       ]
+      },
+      "WriteOpSwap": {
+       "read": [
+        "kind"
+       ]
+      },
+      "WritePlanAnswer": {
+       "read": [
+        "error",
+        "plan",
+        "write"
+       ]
+      },
+      "WritePlanRequest": {
+       "sent": [
+        "ask",
+        "desk",
+        "pool",
+        "week"
+       ]
+      },
+      "YourFinal": {
+       "read": [
+        "after",
+        "before"
+       ]
+      }
+     }
     }
    ]
   }
