@@ -128,7 +128,7 @@
           "internal flows"
         ],
         "summary": "Attempt Pickup",
-        "description": "Make one attempt, as the executor makes one, and email the owner once it settles.",
+        "description": "Make one attempt, if it is due, and email the owner once it settles.",
         "operationId": "attempt_pickup",
         "security": [
           {
@@ -168,6 +168,361 @@
             }
           }
         }
+      }
+    },
+    "/v1/internal/flows/lanes/{team_id}/start": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Start Lane",
+        "description": "Store the checked lane under its id. Run again, it answers the lane it stored.",
+        "operationId": "start_lane",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartLane"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaneStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/lanes/{team_id}/change": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Change Lane",
+        "description": "Pause, resume or stop a lane, or change where its owner hears of it.",
+        "operationId": "change_lane",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLane"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaneStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/lanes/{team_id}/decide": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Decide Lanes",
+        "description": "Make the team's due decisions: each lane keeps its player for the day, or schedules a switch.",
+        "operationId": "decide_lanes",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaneStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/asks/{team_id}/store": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Store Ask",
+        "description": "Store the ask under its id. Run again, it answers as it did.",
+        "operationId": "store_ask",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleAsk"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/asks/{team_id}/cancel": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Cancel Ask",
+        "description": "Call the ask off, if it is the team's and hasn't run.",
+        "operationId": "cancel_ask",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAsk"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/asks/{team_id}/run": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Run Asks",
+        "description": "Start the team's oldest ask that is due, as a check-in that goes on by itself.",
+        "operationId": "run_asks",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/timers": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Read Timers",
+        "description": "Every timer the rows call for, for the flows service to set the ones it doesn't hold.",
+        "operationId": "read_timers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimersStepResp"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     }
   },
@@ -249,6 +604,201 @@
           }
         }
       }
+    },
+    "Lane/start": {
+      "post": {
+        "summary": "Lane.start",
+        "description": "Store the lane and time the team's next decision.",
+        "operationId": "lane_start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartLane"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaneAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Lane/change": {
+      "post": {
+        "summary": "Lane.change",
+        "description": "Pause, resume or stop a lane, and time what is left. A pause or a stop calls off its pickup.",
+        "operationId": "lane_change",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLane"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaneAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Ask/schedule": {
+      "post": {
+        "summary": "Ask.schedule",
+        "description": "Store the ask and time it.",
+        "operationId": "ask_schedule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Ask/cancel": {
+      "post": {
+        "summary": "Ask.cancel",
+        "description": "Call the ask off and time what is left.",
+        "operationId": "ask_cancel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Ask/look": {
+      "post": {
+        "summary": "Ask.look",
+        "description": "Run the team's asks that are due: its check-in has ended, so the ones that waited for it can go.",
+        "operationId": "ask_look",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Look"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -271,6 +821,124 @@
         "title": "ApiStatus",
         "description": "Standard API response statuses"
       },
+      "AskAnswer": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/AskOutcome",
+            "description": "what happened"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At",
+            "description": "when the team's asks are looked at next: the flow's timer. None with none waiting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "AskAnswer",
+        "description": "What a step or a command answers about a team's asks."
+      },
+      "AskId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "something a user asked Dime to do at a time (usr.ai_asks.id)"
+      },
+      "AskOutcome": {
+        "type": "string",
+        "enum": [
+          "stored",
+          "limit",
+          "cancelled",
+          "closed",
+          "not_found",
+          "late",
+          "looked"
+        ],
+        "description": "What a step did about a team's asks. An answer, never an error, so nothing retries a step that gave one.",
+        "x-enum-descriptions": [
+          "schedule: the ask is in (this call's, or an earlier run of it)",
+          "schedule: the team has as many asks waiting as it may",
+          "cancel: it was waiting, and now it is off (by this call, or an earlier run of it)",
+          "cancel: it had already run or closed",
+          "cancel: no such ask of this team's",
+          "schedule: the caller had stopped waiting by the time it ran, so nothing was done",
+          "run: the asks that were due have started, closed, or wait for the check-in running now"
+        ]
+      },
+      "AskStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AskAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "AskStepResp",
+        "description": "The envelope around an ask step's answer."
+      },
+      "CancelAsk": {
+        "properties": {
+          "ask_id": {
+            "$ref": "#/components/schemas/AskId",
+            "description": "which ask"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ask_id"
+        ],
+        "title": "CancelAsk",
+        "description": "Call off an ask that hasn't run yet."
+      },
       "CancelPickup": {
         "properties": {
           "team_id": {
@@ -284,6 +952,107 @@
         ],
         "title": "CancelPickup",
         "description": "Call a pickup off, if it is this team's and nothing is making it right now."
+      },
+      "ChangeLane": {
+        "properties": {
+          "lane_id": {
+            "$ref": "#/components/schemas/LaneId",
+            "description": "which lane"
+          },
+          "team_id": {
+            "$ref": "#/components/schemas/TeamId",
+            "description": "the team the caller owns"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LaneStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "what it becomes; none: it stays as it is"
+          },
+          "notify": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LaneNotify"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "where its owner hears of it from now on; none: as before"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "why, for the lane's history (paused_by_user, stopped, matchup_over, ...)"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "more about why, in words"
+          },
+          "next_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EspnDayId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "resuming: the next day it decides"
+          },
+          "next_decision_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Decision At",
+            "description": "resuming: when that decision is made"
+          },
+          "good_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Good Until",
+            "description": "when the caller stops waiting: a change that would land later doesn't"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lane_id",
+          "team_id",
+          "good_until"
+        ],
+        "title": "ChangeLane",
+        "description": "Pause, resume or stop one of the team's stream lanes, or change where its owner hears of it."
+      },
+      "ConversationId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "a conversation with Dime (usr.ai_conversations.id)"
       },
       "EspnDayId": {
         "type": "integer",
@@ -307,6 +1076,213 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LaneAnswer": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/LaneOutcome",
+            "description": "what happened"
+          },
+          "lane": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lane",
+            "description": "the lane as the desk shows it (a StreamLane), passed on unread"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At",
+            "description": "when the team's next decision is due: the flow's timer. None with no active lane"
+          },
+          "timed": {
+            "items": {
+              "$ref": "#/components/schemas/PickupTimer"
+            },
+            "type": "array",
+            "title": "Timed",
+            "description": "the pickups the team's lanes have waiting, each with its time"
+          },
+          "dropped": {
+            "items": {
+              "$ref": "#/components/schemas/PickupId"
+            },
+            "type": "array",
+            "title": "Dropped",
+            "description": "the pickups this step called off, whose timers go"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "timed",
+          "dropped"
+        ],
+        "title": "LaneAnswer",
+        "description": "What a step or a command answers about a team's stream lanes."
+      },
+      "LaneId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "a stream lane (usr.stream_lanes.id)"
+      },
+      "LaneNotify": {
+        "type": "string",
+        "enum": [
+          "email",
+          "desk"
+        ],
+        "description": "Where the owner hears what a lane did.",
+        "x-enum-descriptions": [
+          "by email, and on the desk",
+          "on the desk only"
+        ]
+      },
+      "LaneOutcome": {
+        "type": "string",
+        "enum": [
+          "stored",
+          "exists",
+          "limit",
+          "changed",
+          "busy",
+          "ended",
+          "not_found",
+          "late",
+          "looked"
+        ],
+        "description": "What a step did about a team's stream lanes. An answer, never an error, so nothing retries a step that gave one.",
+        "x-enum-descriptions": [
+          "start: the lane is in (this call's, or an earlier run of it)",
+          "start: that spot already has an open lane",
+          "start: the team has as many open lanes as it may",
+          "change: done (by this call, or an earlier run of it)",
+          "change: the lane's pickup is being made right now, so it can't be called off",
+          "change: the lane had already ended",
+          "change: no such lane of this team's",
+          "start, change: the caller had stopped waiting by the time it ran, so nothing was done",
+          "decide: every decision that was due has been made, or put off to a time"
+        ]
+      },
+      "LanePlan": {
+        "properties": {
+          "lane_id": {
+            "$ref": "#/components/schemas/LaneId",
+            "description": "the other lane"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "description": "how many decisions it had made when it was read: once it has made another, its own plan stands"
+          },
+          "projection": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Projection",
+            "description": "who holds its spot each day, as the backend stores it, passed on unread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lane_id",
+          "attempts",
+          "projection"
+        ],
+        "title": "LanePlan",
+        "description": "The projection of a lane that is planned together with one that starts now."
+      },
+      "LaneStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "paused",
+          "ended"
+        ],
+        "description": "Where a stream lane stands.",
+        "x-enum-descriptions": [
+          "it decides who holds its spot, day by day",
+          "it waits for the user: nothing is decided and nothing is scheduled",
+          "it is over (stopped, or its matchup is)"
+        ]
+      },
+      "LaneStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LaneAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "LaneStepResp",
+        "description": "The envelope around a lane step's answer."
+      },
+      "Look": {
+        "properties": {
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "description": "what changed, for the logs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "why"
+        ],
+        "title": "Look",
+        "description": "Something the object waits on has changed: look now rather than at its time."
       },
       "PickupAnswer": {
         "properties": {
@@ -359,6 +1335,11 @@
         "title": "PickupAnswer",
         "description": "What a step or a command answers about one pickup."
       },
+      "PickupId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "a scheduled pickup (usr.scheduled_pickups.id)"
+      },
       "PickupOutcome": {
         "type": "string",
         "enum": [
@@ -383,7 +1364,7 @@
           "cancel: it was pending, and now it is off",
           "cancel: it had already ended",
           "cancel: an attempt has its move out with no answer yet, so it can't be called back",
-          "cancel, attempt: no such pickup of this team's that the flow times",
+          "cancel, attempt: no such pickup of this team's",
           "attempt: this call ran the attempt (the row says how it went)",
           "attempt: not due yet, or another attempt holds it",
           "attempt: it had already ended"
@@ -472,6 +1453,76 @@
         ],
         "title": "PickupStepResp",
         "description": "The envelope around a pickup step's answer."
+      },
+      "PickupTimer": {
+        "properties": {
+          "pickup_id": {
+            "$ref": "#/components/schemas/PickupId",
+            "description": "which pickup"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At",
+            "description": "when its next attempt is due"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pickup_id",
+          "due_at"
+        ],
+        "title": "PickupTimer",
+        "description": "A pickup a lane's step stored, for the flow to time."
+      },
+      "ScheduleAsk": {
+        "properties": {
+          "ask_id": {
+            "$ref": "#/components/schemas/AskId",
+            "description": "the id it will have, taken from the table's sequence before the call"
+          },
+          "user_id": {
+            "$ref": "#/components/schemas/UserId",
+            "description": "who asked"
+          },
+          "team_id": {
+            "$ref": "#/components/schemas/TeamId",
+            "description": "the team it is about"
+          },
+          "conversation_id": {
+            "$ref": "#/components/schemas/ConversationId",
+            "description": "the chat it was asked in"
+          },
+          "what": {
+            "type": "string",
+            "title": "What",
+            "description": "what to do, in the user's words"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At",
+            "description": "when to do it"
+          },
+          "good_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Good Until",
+            "description": "when the caller stops waiting: a write that would land later doesn't"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ask_id",
+          "user_id",
+          "team_id",
+          "conversation_id",
+          "what",
+          "due_at",
+          "good_until"
+        ],
+        "title": "ScheduleAsk",
+        "description": "Something the user asked Dime to do at a time, checked by the backend, to store and to run then."
       },
       "SchedulePickup": {
         "properties": {
@@ -588,10 +1639,249 @@
         "title": "SchedulePickup",
         "description": "A pickup the backend has checked against the board and the pool, to store and to make at its time."
       },
+      "StartLane": {
+        "properties": {
+          "lane_id": {
+            "$ref": "#/components/schemas/LaneId",
+            "description": "the id it will have, taken from the table's sequence before the call"
+          },
+          "user_id": {
+            "$ref": "#/components/schemas/UserId",
+            "description": "whose lane it is"
+          },
+          "team_id": {
+            "$ref": "#/components/schemas/TeamId",
+            "description": "the team it is on"
+          },
+          "holder_player_id": {
+            "$ref": "#/components/schemas/EspnPlayerId",
+            "description": "the player whose spot it streams"
+          },
+          "holder_name": {
+            "type": "string",
+            "title": "Holder Name",
+            "description": "his name, for the emails and the desk"
+          },
+          "holder_team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holder Team",
+            "description": "his NBA team, abbreviated"
+          },
+          "start_period": {
+            "$ref": "#/components/schemas/EspnDayId",
+            "description": "the first day it decides"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date",
+            "description": "that day on the calendar"
+          },
+          "end_period": {
+            "$ref": "#/components/schemas/EspnDayId",
+            "description": "the matchup's last day, and the lane's"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date",
+            "description": "that day on the calendar"
+          },
+          "first_decision_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Decision At",
+            "description": "when the first decision is made: the first moment a pickup for its first day can go"
+          },
+          "notify": {
+            "$ref": "#/components/schemas/LaneNotify",
+            "description": "where the owner hears what it did"
+          },
+          "projection": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Projection",
+            "description": "who holds the spot each day, as the backend stores it, passed on unread"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/LanePlan"
+            },
+            "type": "array",
+            "title": "Others",
+            "description": "the team's other lanes that were planned again with it"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "why it was started, when Dime proposed it"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "Dime's own words for that"
+          },
+          "good_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Good Until",
+            "description": "when the caller stops waiting: a write that would land later doesn't"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lane_id",
+          "user_id",
+          "team_id",
+          "holder_player_id",
+          "holder_name",
+          "start_period",
+          "start_date",
+          "end_period",
+          "end_date",
+          "first_decision_at",
+          "notify",
+          "projection",
+          "others",
+          "good_until"
+        ],
+        "title": "StartLane",
+        "description": "A stream lane the backend has checked and planned, to store and to decide day by day."
+      },
       "TeamId": {
         "type": "integer",
         "exclusiveMinimum": 0.0,
         "description": "a team someone saved in Court Vision (usr.teams.team_id), not an NBA team"
+      },
+      "TimedObject": {
+        "type": "string",
+        "enum": [
+          "Pickup",
+          "Lane",
+          "Ask"
+        ],
+        "description": "An object of the flows service that holds a timer for rows in the database.",
+        "x-enum-descriptions": [
+          "one scheduled pickup, by its id",
+          "a team's stream lanes, by the team's id",
+          "a team's asks, by the team's id"
+        ]
+      },
+      "Timer": {
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/TimedObject",
+            "description": "which kind of object"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "which one"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At",
+            "description": "when it is due"
+          }
+        },
+        "type": "object",
+        "required": [
+          "object",
+          "key",
+          "due_at"
+        ],
+        "title": "Timer",
+        "description": "When an object has to look next, as the database has it."
+      },
+      "Timers": {
+        "properties": {
+          "timers": {
+            "items": {
+              "$ref": "#/components/schemas/Timer"
+            },
+            "type": "array",
+            "title": "Timers",
+            "description": "one per object that has something waiting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timers"
+        ],
+        "title": "Timers",
+        "description": "Every timer the database's rows call for: what the flows service restores its own from."
+      },
+      "TimersStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timers"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "TimersStepResp",
+        "description": "The envelope around the timers."
       },
       "UserId": {
         "type": "integer",

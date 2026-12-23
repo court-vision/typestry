@@ -1,8 +1,12 @@
 // Code generated from schemas/data-platform.json by python -m gen. DO NOT EDIT.
 
 // Package dataplatform is the contract of the Court Vision data platform. What the data platform
-// answers the services that call it, and the live sheet the browser gets.
+// answers the services that call it, and what the live wire sends the browser.
 package dataplatform
+
+import (
+	"time"
+)
 
 // NBAGameID is a game in the NBA's numbering (nba.games.game_id).
 type NBAGameID string
@@ -12,6 +16,9 @@ type NBAPlayerID int
 
 // ESPNPlayerID is a player in ESPN's numbering, not the NBA's.
 type ESPNPlayerID int
+
+// GamePlayID is a play within its game: the NBA's action number.
+type GamePlayID int
 
 // APIStatus: Standard API response statuses.
 type APIStatus string
@@ -72,6 +79,13 @@ type LiveStatsData struct {
 
 	// the night as this run left it; null when nothing ran, or when it could not be read back
 	Sheet *LiveSheet `json:"sheet,omitzero"`
+
+	// The games whose plays are to be read now: those in play, and those just over until their plays have
+	// been read to the end or the night has settled (its box scores stored for good, 15 minutes after the
+	// last final; the night's own run reads what is left). Only named beside a sheet. gofer asks POST
+	// /v1/internal/live-plays for them, beside this call's own beat, so a slow read of the plays holds up
+	// no stat line. Null when there are none.
+	PlaysDue []NBAGameID `json:"plays_due,omitzero"`
 }
 
 // LiveSheet: The night as a live run left it, or the part of it that changed.
@@ -165,14 +179,123 @@ type LiveSheetLine struct {
 	LastUpdated *string `json:"last_updated"`
 }
 
+// LivePlaysRequest: Which games to read the plays of.
+type LivePlaysRequest struct {
+	// the night, an Eastern date (YYYY-MM-DD)
+	GameDate string `json:"game_date"`
+
+	Games []NBAGameID `json:"games"`
+}
+
+// LivePlaysResponse: The answer of a live-plays call.
+type LivePlaysResponse struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data LivePlaysData `json:"data"`
+}
+
+// LivePlaysData: What one call for the plays did.
+type LivePlaysData struct {
+	// a game whose plays did not change is not here
+	Changes []PlaysChange `json:"changes"`
+
+	// asked for, and the NBA's file could not be read, or its plays could not be stored. The next
+	// live-stats answer names them again
+	Unread []NBAGameID `json:"unread"`
+}
+
+// PlaysChange: What changed in one game's plays, from the revision before `rev`.
+type PlaysChange struct {
+	GameID NBAGameID `json:"game_id"`
+
+	// the night, an Eastern date (YYYY-MM-DD)
+	GameDate string `json:"game_date"`
+
+	// Each change adds one. A subscriber at `rev` - 1 lays this over what it has; one further back has
+	// missed a change and reads the game again. The first is 1, on no plays.
+	Rev int `json:"rev"`
+
+	// the game is over
+	Final bool `json:"final"`
+
+	// new, or changed: each replaces the play with its `play_id`
+	Plays []GamePlay `json:"plays"`
+
+	// taken back by the NBA
+	Gone []GamePlayID `json:"gone"`
+}
+
+// GamePlay: One play, in Court Vision's words: the fields of the backend's GET
+// /v1/games/{date}/{game_id}/plays, so a screen can lay it over the answer it holds, and when it
+// happened.
+type GamePlay struct {
+	PlayID GamePlayID `json:"play_id"`
+
+	// its place in the game: plays sorted by this are in order. A late entry gets the place it belongs in
+	Position int `json:"position"`
+
+	// 1-4, then 5 and up for overtimes
+	Period int `json:"period"`
+
+	// time left in the period, an ISO 8601 duration as the NBA writes it (PT07M23.00S)
+	Clock string `json:"clock"`
+
+	// the NBA's word: 2pt, 3pt, heave, freethrow, rebound, steal, block, turnover, foul, violation,
+	// substitution, timeout, jumpball, period, game; others can appear
+	Kind string `json:"kind"`
+
+	// whose play it is; null for the game's own, such as a period's end
+	Team *string `json:"team"`
+
+	// null for a team's play
+	PlayerID *NBAPlayerID `json:"player_id"`
+
+	// his name as the NBA shortens it (V. Wembanyama)
+	Player *string `json:"player"`
+
+	// what happened, without the player's name
+	Words string `json:"words"`
+
+	// what goes beside it: the assist, his points so far
+	Note *string `json:"note"`
+
+	// whether a shot or a free throw went in; null for any other play
+	Made *bool `json:"made"`
+
+	// points it scored
+	Points int `json:"points"`
+
+	// after it
+	HomeScore int `json:"home_score"`
+
+	AwayScore int `json:"away_score"`
+
+	// everyone in it: whose play it is, the assister, the fouled
+	Players []NBAPlayerID `json:"players"`
+
+	HappenedAt *time.Time `json:"happened_at"`
+}
+
 // TriggerLiveStatsPath is where TriggerLiveStats is served (POST). Read the live box scores into
 // nba.live_player_stats, and answer with the night as the run left it. Called every 5 seconds by
 // gofer's live-stats job while a game is on. Self-gates against the game schedule: returns at once,
 // without a run, if no games are scheduled today, if it is more than 15 minutes before tip-off, or
 // once every game is final and stored. Those answers say `quiet`, and gofer then asks every 15 seconds
 // until one isn't. After a run the answer carries the night's `sheet` (services/live_sheet.py), which
-// gofer hands to the live wire for the open screens. The answer is part of this service's contract
+// gofer hands to the live wire for the open screens, and names the games whose plays are due
+// (`plays_due`), which gofer then asks for on their own. The answer is part of this service's contract
 // (schemas/live_stats.py). Answers a LiveStatsResponse.
 func TriggerLiveStatsPath() string {
 	return "/v1/internal/pipelines/live-stats"
+}
+
+// ReadLivePlaysPath is where ReadLivePlays is served (POST). Read the plays of these games and answer
+// with what changed since the last read: new plays, corrected ones, and the ones the NBA took back,
+// each game under the revision it leads to. A game whose file could not be read, or whose plays could
+// not be stored, is named in `unread` and costs the others nothing. Safe to call again: a play already
+// kept changes nothing. Takes a LivePlaysRequest, answers a LivePlaysResponse.
+func ReadLivePlaysPath() string {
+	return "/v1/internal/live-plays"
 }

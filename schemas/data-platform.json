@@ -2,14 +2,14 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Court Vision data platform",
-    "description": "What the data platform answers the services that call it, and the live sheet the browser gets.",
+    "description": "What the data platform answers the services that call it, and what the live wire sends the browser.",
     "version": "1"
   },
   "paths": {
     "/v1/internal/pipelines/live-stats": {
       "post": {
         "summary": "Trigger Live Stats",
-        "description": "Read the live box scores into nba.live_player_stats, and answer with the\nnight as the run left it.\n\nCalled every 5 seconds by gofer's live-stats job while a game is on.\nSelf-gates against the game schedule: returns at once, without a run, if no\ngames are scheduled today, if it is more than 15 minutes before tip-off, or\nonce every game is final and stored. Those answers say `quiet`, and gofer\nthen asks every 15 seconds until one isn't.\n\nAfter a run the answer carries the night's `sheet` (services/live_sheet.py),\nwhich gofer hands to the live wire for the open screens. The answer is part\nof this service's contract (schemas/live_stats.py).",
+        "description": "Read the live box scores into nba.live_player_stats, and answer with the\nnight as the run left it.\n\nCalled every 5 seconds by gofer's live-stats job while a game is on.\nSelf-gates against the game schedule: returns at once, without a run, if no\ngames are scheduled today, if it is more than 15 minutes before tip-off, or\nonce every game is final and stored. Those answers say `quiet`, and gofer\nthen asks every 15 seconds until one isn't.\n\nAfter a run the answer carries the night's `sheet` (services/live_sheet.py),\nwhich gofer hands to the live wire for the open screens, and names the games\nwhose plays are due (`plays_due`), which gofer then asks for on their own. The\nanswer is part of this service's contract (schemas/live_stats.py).",
         "operationId": "trigger_live_stats",
         "responses": {
           "200": {
@@ -18,6 +18,50 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LiveStatsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/internal/live-plays": {
+      "post": {
+        "summary": "Read Live Plays",
+        "description": "Read the plays of these games and answer with what changed since the last\nread: new plays, corrected ones, and the ones the NBA took back, each game\nunder the revision it leads to. A game whose file could not be read, or whose\nplays could not be stored, is named in `unread` and costs the others nothing. Safe to call again: a play already\nkept changes nothing.",
+        "operationId": "read_live_plays",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LivePlaysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivePlaysResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -54,6 +98,242 @@
       "EspnPlayerId": {
         "type": "integer",
         "description": "a player in ESPN's numbering, not the NBA's"
+      },
+      "GamePlay": {
+        "properties": {
+          "play_id": {
+            "$ref": "#/components/schemas/GamePlayId"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position",
+            "description": "its place in the game: plays sorted by this are in order. A late entry gets the place it belongs in"
+          },
+          "period": {
+            "type": "integer",
+            "title": "Period",
+            "description": "1-4, then 5 and up for overtimes"
+          },
+          "clock": {
+            "type": "string",
+            "title": "Clock",
+            "description": "time left in the period, an ISO 8601 duration as the NBA writes it (PT07M23.00S)"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "the NBA's word: 2pt, 3pt, heave, freethrow, rebound, steal, block, turnover, foul, violation,\nsubstitution, timeout, jumpball, period, game; others can appear"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team",
+            "description": "whose play it is; null for the game's own, such as a period's end"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NbaPlayerId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null for a team's play"
+          },
+          "player": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player",
+            "description": "his name as the NBA shortens it (V. Wembanyama)"
+          },
+          "words": {
+            "type": "string",
+            "title": "Words",
+            "description": "what happened, without the player's name"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "what goes beside it: the assist, his points so far"
+          },
+          "made": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made",
+            "description": "whether a shot or a free throw went in; null for any other play"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points",
+            "description": "points it scored"
+          },
+          "home_score": {
+            "type": "integer",
+            "title": "Home Score",
+            "description": "after it"
+          },
+          "away_score": {
+            "type": "integer",
+            "title": "Away Score"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/NbaPlayerId"
+            },
+            "type": "array",
+            "title": "Players",
+            "description": "everyone in it: whose play it is, the assister, the fouled"
+          },
+          "happened_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Happened At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "play_id",
+          "position",
+          "period",
+          "clock",
+          "kind",
+          "team",
+          "player_id",
+          "player",
+          "words",
+          "note",
+          "made",
+          "points",
+          "home_score",
+          "away_score",
+          "players",
+          "happened_at"
+        ],
+        "title": "GamePlay",
+        "description": "One play, in Court Vision's words: the fields of the backend's GET /v1/games/{date}/{game_id}/plays,\nso a screen can lay it over the answer it holds, and when it happened."
+      },
+      "GamePlayId": {
+        "type": "integer",
+        "description": "a play within its game: the NBA's action number"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LivePlaysData": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/PlaysChange"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "a game whose plays did not change is not here"
+          },
+          "unread": {
+            "items": {
+              "$ref": "#/components/schemas/NbaGameId"
+            },
+            "type": "array",
+            "title": "Unread",
+            "description": "asked for, and the NBA's file could not be read, or its plays could not be stored. The next live-stats\nanswer names them again"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changes",
+          "unread"
+        ],
+        "title": "LivePlaysData",
+        "description": "What one call for the plays did."
+      },
+      "LivePlaysRequest": {
+        "properties": {
+          "game_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Game Date",
+            "description": "the night, an Eastern date"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/NbaGameId"
+            },
+            "type": "array",
+            "title": "Games"
+          }
+        },
+        "type": "object",
+        "required": [
+          "game_date",
+          "games"
+        ],
+        "title": "LivePlaysRequest",
+        "description": "Which games to read the plays of."
+      },
+      "LivePlaysResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LivePlaysData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "title": "LivePlaysResponse",
+        "description": "The answer of a live-plays call."
       },
       "LiveSheet": {
         "properties": {
@@ -383,6 +663,21 @@
               }
             ],
             "description": "the night as this run left it; null when nothing ran, or when it could not be read back"
+          },
+          "plays_due": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/NbaGameId"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plays Due",
+            "description": "The games whose plays are to be read now: those in play, and those just over until their plays\nhave been read to the end or the night has settled (its box scores stored for good, 15 minutes after\nthe last final; the night's own run reads what is left). Only named beside a sheet. gofer asks POST /v1/internal/live-plays for them, beside this call's own\nbeat, so a slow read of the plays holds up no stat line. Null when there are none."
           }
         },
         "type": "object",
@@ -422,6 +717,95 @@
       "NbaPlayerId": {
         "type": "integer",
         "description": "a player in the NBA's numbering (nba.players.id)"
+      },
+      "PlaysChange": {
+        "properties": {
+          "game_id": {
+            "$ref": "#/components/schemas/NbaGameId"
+          },
+          "game_date": {
+            "type": "string",
+            "title": "Game Date",
+            "description": "the night, an Eastern date (YYYY-MM-DD)"
+          },
+          "rev": {
+            "type": "integer",
+            "title": "Rev",
+            "description": "Each change adds one. A subscriber at `rev` - 1 lays this over what it has; one further back has\nmissed a change and reads the game again. The first is 1, on no plays."
+          },
+          "final": {
+            "type": "boolean",
+            "title": "Final",
+            "description": "the game is over"
+          },
+          "plays": {
+            "items": {
+              "$ref": "#/components/schemas/GamePlay"
+            },
+            "type": "array",
+            "title": "Plays",
+            "description": "new, or changed: each replaces the play with its `play_id`"
+          },
+          "gone": {
+            "items": {
+              "$ref": "#/components/schemas/GamePlayId"
+            },
+            "type": "array",
+            "title": "Gone",
+            "description": "taken back by the NBA"
+          }
+        },
+        "type": "object",
+        "required": [
+          "game_id",
+          "game_date",
+          "rev",
+          "final",
+          "plays",
+          "gone"
+        ],
+        "title": "PlaysChange",
+        "description": "What changed in one game's plays, from the revision before `rev`."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       }
     },
     "securitySchemes": {
