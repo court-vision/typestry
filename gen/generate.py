@@ -1,5 +1,5 @@
 """
-From schemas/<service>.json to every language's files.
+From schemas/<service>.json to the files of every language its readers use (documents.py).
 """
 
 from __future__ import annotations
@@ -7,37 +7,50 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from gen import golang, typescript
+from gen import golang, python, typescript
 from gen.changes import breaks
 from gen.contract import Contract, ContractError, read
+from gen.documents import about
 
-WRITERS = (golang, typescript)   # one per language: path(contract) and write(contract)
+WRITERS = {"go": golang, "typescript": typescript, "python": python}     # each has path(contract) and write(contract)
 
 
 def contracts(folder: Path) -> dict[str, Contract]:
     return {p.stem: read(p.stem, json.loads(p.read_text())) for p in sorted(folder.glob("*.json"))}
 
 
+def paths(contract: Contract) -> list[str]:
+    """The files a contract is written to."""
+    return [WRITERS[language].path(contract) for language in about(contract.service).languages]
+
+
 def generate(root: Path, *, check: bool = False) -> list[str]:
-    """Write the files that are behind their schema, or with `check` only name them."""
-    behind, taken = [], {}
-    for contract in contracts(root / "schemas").values():
-        for writer in WRITERS:
-            path = writer.path(contract)
-            if taken.setdefault(path, contract.service) != contract.service:
-                raise ContractError(f"{contract.service} and {taken[path]} would both be written to {path}")
-            file, text = root / path, writer.write(contract)
-            if file.exists() and file.read_text() == text:
-                continue
-            behind.append(path)
-            if not check:
-                file.parent.mkdir(parents=True, exist_ok=True)
-                file.write_text(text)
-    return behind
+    """Write the files that are behind their schema, and remove those of a language the document isn't written in.
+    With `check`, only name them."""
+    want, owner = {}, {}
+    everything = contracts(root / "schemas").values()
+    for contract in everything:
+        if contract.commands and not about(contract.service).kept:
+            raise ContractError(f"{contract.service} sends commands, which Restate keeps: gen/documents.py has it as live")
+        for language in about(contract.service).languages:
+            path = WRITERS[language].path(contract)
+            if owner.setdefault(path, contract.service) != contract.service:
+                raise ContractError(f"{contract.service} and {owner[path]} would both be written to {path}")
+            want[path] = WRITERS[language].write(contract)
+    behind = [path for path, text in want.items() if not (root / path).exists() or (root / path).read_text() != text]
+    others = dict.fromkeys(writer.path(contract) for contract in everything for writer in WRITERS.values())
+    left = [path for path in others if path not in want and (root / path).exists()]
+    if not check:
+        for path in behind:
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_text(want[path])
+        for path in left:
+            (root / path).unlink()
+    return behind + left
 
 
 def since(before: Path, root: Path) -> list[str]:
-    """What the schemas under `root` break for a build on the ones in `before`."""
+    """What the schemas under `root` break for a build on the ones in `before`, each by its own document's rule."""
     old, new = contracts(before), contracts(root / "schemas")
     return [f"{service}: {line}" for service, was in old.items()
-            for line in (breaks(was, new[service]) if service in new else ["its contract is gone"])]
+            for line in (breaks(was, new[service], about(service)) if service in new else ["its contract is gone"])]

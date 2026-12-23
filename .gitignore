@@ -1,2 +1,6 @@
 __pycache__/
 .pytest_cache/
+build/
+*.egg-info/
+tests/shapes/target/
+tests/shapes/Cargo.lock

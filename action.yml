@@ -2,7 +2,9 @@ name: Publish a contract
 description: >-
   Puts a service's contract (the OpenAPI document its code writes) in the type registry, and refuses
   a change that an older build of the other side can't take. On a pull request it goes to a branch of
-  the registry, on the service's main to the registry's main.
+  the registry, which a pull request there merges; on the service's main it makes sure that was done. A
+  document that nobody pins (gen/documents.py) is only checked on a pull request, and goes to its branch
+  from the service's main.
 
 inputs:
   service:
