@@ -8,13 +8,16 @@ description: >-
 
 inputs:
   reader:
-    description: The reader, as the registry's table of documents calls it (gen/documents.py)
+    description: The reader, as the registry's settings call it (typestry.toml)
     required: true
   source:
     description: Its checkout
     default: "."
   key:
     description: The registry's deploy key. Without one the action only says what it found.
+    default: ""
+  registry:
+    description: The registry's repo on GitHub, as owner/name, when it isn't the one this action is from
     default: ""
 
 runs:
@@ -27,24 +30,20 @@ runs:
       env:
         READER: ${{ inputs.reader }}
         SOURCE: ${{ inputs.source }}
+        REGISTRY: ${{ inputs.registry }}
         KEYED: ${{ inputs.key != '' }}
         # What the page shows is what is on the reader's main
         MAIN: ${{ github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch }}
-        REGISTRY: court-vision/typestry
       run: |
-        source=$(realpath "$SOURCE")
         found=$(mktemp)
-        clone=$(mktemp -d)
-        git clone -q "https://github.com/$REGISTRY" "$clone"
-        cd "$clone"
-
-        args=("$READER" "$source" --check-only)
+        args=("$READER" "$(realpath "$SOURCE")" --check-only)
         if [ "$MAIN" = true ] && [ "$KEYED" = true ]; then
-          args=("$READER" "$source" --to "$found")
+          args[2]="--to=$found"
           echo "found=$found" >> "$GITHUB_OUTPUT"
         elif [ "$MAIN" = true ]; then
-          echo "There is no TYPESTRY_DEPLOY_KEY here, so the registry isn't told what $READER uses." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "There is no key here, so the registry isn't told what $READER uses." | tee -a "$GITHUB_STEP_SUMMARY"
         fi
+        source "$GITHUB_ACTION_PATH/../registry.sh"
         python3 -m gen uses "${args[@]}"
 
     - name: Tell the registry
@@ -53,21 +52,8 @@ runs:
       env:
         READER: ${{ inputs.reader }}
         FOUND: ${{ steps.uses.outputs.found }}
+        REGISTRY: ${{ inputs.registry }}
         KEY: ${{ inputs.key }}
-        REGISTRY: court-vision/typestry
       run: |
-        clone=$(mktemp -d)
-        git clone -q "https://github.com/$REGISTRY" "$clone"
-        cd "$clone"
-        git config user.name "type registry"
-        git config user.email "actions@users.noreply.github.com"
-
-        ssh=$(mktemp -d)
-        trap 'rm -rf "$ssh"' EXIT
-        printf '%s\n' "$KEY" > "$ssh/key"
-        chmod 600 "$ssh/key"
-        # GitHub's own host key, from https://api.github.com/meta
-        echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh/known_hosts"
-        git remote set-url --push origin "git@github.com:$REGISTRY.git"
-        export GIT_SSH_COMMAND="ssh -i $ssh/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh/known_hosts"
+        source "$GITHUB_ACTION_PATH/../registry.sh"
         python3 -m gen uses "$READER" --put "$FOUND"

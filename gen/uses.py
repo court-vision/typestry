@@ -5,8 +5,8 @@ uses/action.yml, from a fresh clone of the registry:
     python -m gen uses <reader> <its checkout> [--check-only | --to <file>]
     python -m gen uses <reader> --put <file>
 
-It looks for the names of the package that the reader pins (Go's `backend.SchedulePickup`, Python's
-`features.LEAGUE_VALUES`, TypeScript's imports), or of the file that it writes for itself (`python -m gen types`), and
+It looks for the names of the package that the reader pins (Go's `billing.Invoice`, Python's
+`billing.SEND_INVOICE`, TypeScript's imports), or of the file that it writes for itself (`python -m gen types`), and
 puts what they stand for on the registry's branch uses/<reader>, as uses/<reader>.json. The page that shows the
 messages reads it there (catalog.py), and so does the check that nothing in use is taken away (readers.py). A change to
 it asks nobody for anything, so it needs no pull request.
@@ -41,12 +41,13 @@ from typing import Callable, Iterable, Iterator, Optional
 
 from gen import fields
 from gen.contract import Contract, ContractError, Message, read
-from gen.documents import DOCUMENTS, about
+from gen.documents import DOCUMENTS, NAME, REGISTRY, about
 from gen.generate import WRITERS
 from gen.publish import git, say
 
 ELSEWHERE = {".git", ".venv", "venv", "node_modules", "vendor", "testdata", "tests", "__tests__", "dist", ".next", "typings"}
-GO, ARCHIVE = r"github\.com/court-vision/typestry/go", r"github\.com/court-vision/typestry/archive/([0-9a-f]{7,40})"
+REPO, PACKAGE = f"github.com/{REGISTRY.repo}", REGISTRY.package
+GO, ARCHIVE = re.escape(f"{REPO}/go"), re.escape(f"{REPO}/archive/") + "([0-9a-f]{7,40})"
 OWN = re.compile(r"// Generated from ([a-z][a-z0-9-]*)'s contract by typestry")
 
 # A Go or TypeScript comment, and a string, which may hold what looks like one.
@@ -123,17 +124,17 @@ def python(root: Path, reader: str, pinned: Pinned) -> list[Program]:
     program = Program(reader)
     for path in files(root, ".py"):
         source = path.read_text(encoding="utf-8")
-        if "typestry" not in source:
+        if PACKAGE not in source:
             continue
-        tree, called = ast.parse(source), {}       # what a name of this file's is: a module of typestry's
+        tree, called = ast.parse(source), {}       # what a name of this file's is: a module of the package's
         for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and node.module == "typestry" and not node.level:
+            if isinstance(node, ast.ImportFrom) and node.module == PACKAGE and not node.level:
                 called |= {a.asname or a.name: a.name for a in node.names}
             elif isinstance(node, ast.Import):
-                called |= {a.asname or a.name: a.name.removeprefix("typestry.") for a in node.names if a.name.startswith("typestry.")}
-            elif isinstance(node, ast.ImportFrom) and (node.module or "").startswith("typestry.") and not node.level:
+                called |= {a.asname or a.name: a.name.removeprefix(f"{PACKAGE}.") for a in node.names if a.name.startswith(f"{PACKAGE}.")}
+            elif isinstance(node, ast.ImportFrom) and (node.module or "").startswith(f"{PACKAGE}.") and not node.level:
                 for a in node.names:
-                    pinned.note(program, node.module.removeprefix("typestry."), a.name)
+                    pinned.note(program, node.module.removeprefix(f"{PACKAGE}."), a.name)
         quoted = [ast.parse(n.value, mode="eval") for n in ast.walk(tree) if isinstance(n, ast.Constant) and _expression(n.value)]
         for node in (n for part in (tree, *quoted) for n in ast.walk(part)):
             if isinstance(node, ast.Attribute) and (module := called.get(ast.unparse(node.value))):
@@ -192,7 +193,7 @@ def go(root: Path, reader: str, pinned: Pinned) -> list[Program]:
 
 
 def go_fields(root: Path, programs: list[Program], pinned: Pinned) -> None:
-    for package, used in fields.go(root, GO.replace("\\", "")).items():
+    for package, used in fields.go(root, f"{REPO}/go").items():
         for module, found in used.items():
             for program in programs:
                 if package in program.packages and module in pinned.contracts:
@@ -210,9 +211,9 @@ def typescript(root: Path, reader: str, pinned: Pinned) -> list[Program]:
             names = {re.sub(r"^type\s+", "", re.split(r"\s+as\s+", a.strip())[0]) for a in what.strip("{} \n").split(",")}
             if star := re.fullmatch(r"\*\s+as\s+(\w+)", what):
                 names = set(re.findall(rf"\b{star[1]}\.(\w+)", text))
-            if source.startswith("typestry/"):
+            if source.startswith(f"{PACKAGE}/"):
                 for name in names:
-                    pinned.note(program, source.removeprefix("typestry/"), name)
+                    pinned.note(program, source.removeprefix(f"{PACKAGE}/"), name)
             elif file := next((f for f in own if _is(f, source, path, root)), None):
                 service, index = own[file]
                 for name in names:
@@ -224,7 +225,7 @@ def typescript(root: Path, reader: str, pinned: Pinned) -> list[Program]:
 
 def typescript_fields(root: Path, programs: list[Program], pinned: Pinned) -> None:
     own = _own(files(root, ".ts", ".tsx"))
-    installed = {root / "node_modules" / "typestry" / "ts" / f"{module}.d.ts": module for module in pinned.contracts}
+    installed = {root / "node_modules" / PACKAGE / "ts" / f"{module}.d.ts": module for module in pinned.contracts}
     for file, found in fields.typescript(root, [*own, *installed]).items():
         if file in installed:
             pinned.uses(programs[0], installed[file], found["fields"])
@@ -280,7 +281,7 @@ def uses(reader: str, root: Path, *, inside: bool = True) -> dict:
     """What uses/<reader>.json says. `inside`: with the fields of each message too."""
     languages = {language for d in DOCUMENTS.values() if (language := d.readers.get(reader))}
     if not languages:
-        raise ContractError(f"{reader} reads nothing here, by gen/documents.py. Add it to the readers of what it does")
+        raise ContractError(f"{reader} reads nothing here, by {NAME}. Add it to the readers of what it does")
     sha, reads, searched = pin(root), {}, []
     for language in sorted(languages):
         pinned = Pinned(sha, language)
@@ -302,7 +303,7 @@ def uses(reader: str, root: Path, *, inside: bool = True) -> dict:
                         "document": service, "pinned": sha if about(service).pinned else None, "names": sorted(names),
                         **({"fields": messages} if looked else {})}
     if missing := sorted({s for found in reads.values() for s in found if reader not in about(s).readers}):
-        raise ContractError(f"{reader} reads {' and '.join(missing)}, and gen/documents.py doesn't say so")
+        raise ContractError(f"{reader} reads {' and '.join(missing)}, and {NAME} doesn't say so")
     return {"reader": reader, "at": committed(root), "searched": sorted(searched),
             "programs": [{"name": name, "reads": [found[s] for s in sorted(found)]} for name, found in sorted(reads.items())]}
 
@@ -361,7 +362,7 @@ def main(argv: list[str]) -> int:
                 + (f", and {sum(len(some) for hows in reads['fields'].values() for some in hows.values())} fields." if "fields" in reads else "."))
     read_here = {reads["document"] for program in found["programs"] for reads in program["reads"]}
     if unused := [name for name, about in DOCUMENTS.items() if got.reader in about.readers and name not in read_here]:
-        say(f"It uses nothing of {' or '.join(unused)}, which gen/documents.py has it read.")
+        say(f"It uses nothing of {' or '.join(unused)}, which {NAME} has it read.")
     if got.to:
         got.to.write_text(json.dumps(found), encoding="utf-8")
     elif not got.check_only:

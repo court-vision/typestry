@@ -10,14 +10,15 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import EVERY, LIVE, MADE_UP, maybe, ref
+from conftest import EVERY, INSTALLED, LIVE, maybe, ref
 
-from gen import golang, typescript
+from gen import golang, package, typescript
 from gen.contract import ContractError, read
 from gen.documents import DOCUMENTS, Document
 from gen.generate import WRITERS, generate, since
 
-ROOT = Path(__file__).resolve().parent.parent
+HERE = Path(__file__).resolve().parent
+TSC = HERE.parent / "node_modules" / "typescript" / "bin" / "tsc"
 
 
 def go(document):
@@ -26,12 +27,6 @@ def go(document):
 
 def ts(document):
     return typescript.write(read("desk", document))
-
-
-def test_the_registrys_own_files_match_their_schemas(monkeypatch):
-    for service in MADE_UP:
-        monkeypatch.delitem(DOCUMENTS, service)
-    assert generate(ROOT, check=True) == []
 
 
 def test_an_id_is_a_type_of_its_own(document):
@@ -124,13 +119,24 @@ def registry(folder, **documents):
 
 def test_a_document_is_written_in_its_own_languages(document, tmp_path, table):
     root = registry(tmp_path, desk=document)
-    assert sorted(generate(root)) == ["catalog/desk.json", "catalog/index.json", "go/desk/desk.go", "python/typestry/desk.py",
-                                      "ts/desk.d.ts"]
+    assert set(generate(root)) - package.files().keys() == {
+        "catalog/README.md", "catalog/desk.json", "catalog/index.json", "go/desk/desk.go", "python/contracts/desk.py", "ts/desk.d.ts"}
     table("desk", Document({"scout": "go"}, kept=True))
-    assert generate(root, check=True) == ["catalog/index.json", "ts/desk.d.ts", "python/typestry/desk.py"]     # the others' are left
+    assert generate(root, check=True) == ["catalog/index.json", "catalog/README.md", "ts/desk.d.ts", "python/contracts/desk.py"]     # the others' are left
     generate(root)
     assert generate(root, check=True) == []
     assert (root / "go/desk/desk.go").exists() and not (root / "ts/desk.d.ts").exists()
+
+
+@pytest.mark.skipif(not TSC.exists(), reason="needs npm install --no-save typescript")
+def test_what_typescript_makes_of_them(document, tmp_path):
+    """types.ts, with the registry installed beside it: `tsc` fails on a mistake there, and on a line marked as one that isn't."""
+    registry(tmp_path / "node_modules" / "contracts", desk=document)
+    generate(tmp_path / "node_modules" / "contracts")
+    for file in ("types.ts", "tsconfig.json"):
+        shutil.copy(HERE / file, tmp_path)
+    done = subprocess.run(["node", TSC, "-p", tmp_path], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout
 
 
 def test_the_table(document, tmp_path, table, monkeypatch):
@@ -140,7 +146,7 @@ def test_the_table(document, tmp_path, table, monkeypatch):
     with pytest.raises(ContractError, match="desk sends commands, which Restate keeps"):
         generate(root)
     monkeypatch.delitem(DOCUMENTS, "desk")
-    with pytest.raises(ContractError, match="desk is not in the registry's table of documents. Add it to gen/documents.py"):
+    with pytest.raises(ContractError, match="desk is not one of the registry's documents. Add it to typestry.toml"):
         generate(root)
 
 

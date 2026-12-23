@@ -12,6 +12,7 @@ from conftest import EVERY
 
 from gen import publish
 from gen.documents import Document
+from gen.generate import generate
 
 
 def run(cwd, *args):
@@ -29,8 +30,7 @@ def registry(tmp_path, monkeypatch):
     remote, seed = tmp_path / "registry.git", tmp_path / "seed"
     run(tmp_path, "git", "init", "-q", "--bare", "-b", "main", remote)
     run(tmp_path, "git", "init", "-q", "-b", "main", seed)
-    (seed / "go").mkdir()
-    (seed / "go" / "go.mod").write_text("module example.com/registry/go\n")
+    generate(seed)
     run(seed, "git", "add", "-A")
     run(seed, "git", "commit", "-q", "-m", "start")
     run(seed, "git", "push", "-q", remote, "main")
@@ -93,10 +93,10 @@ def merge(registry, tmp_path, monkeypatch):
 def test_a_pull_request_and_its_merge(registry, ci, merge, document):
     code, out = ci(document, "--branch", "claude/lanes")
     sha = run(registry, "git", "rev-parse", "desk/claude/lanes")
-    assert code == 0 and f"go get example.com/registry/go@{sha}" in out
-    assert f"typestry @ https://github.com/court-vision/typestry/archive/{sha}.tar.gz" in out
+    assert code == 0 and f"go get github.com/acme/contracts/go@{sha}" in out
+    assert f"contracts @ https://github.com/acme/contracts/archive/{sha}.tar.gz" in out
     assert held(registry, sha) == document and "type TeamID int" in run(registry, "git", "show", f"{sha}:go/desk/desk.go")
-    assert "type TeamId = int" in run(registry, "git", "show", f"{sha}:python/typestry/desk.py")
+    assert "type TeamId = int" in run(registry, "git", "show", f"{sha}:python/contracts/desk.py")
     assert ci(document, "--branch", "claude/lanes")[0] == 0                       # run again, nothing moves
     assert run(registry, "git", "rev-parse", "desk/claude/lanes") == sha
 
@@ -217,7 +217,6 @@ def test_a_document_nobody_pins(registry, ci, document, table):
     assert code == 1 and "`python -m gen publish desk <document>`" in out
     assert ci(document)[0] == 0 and held(registry, "desk/main") == document
     run(registry, "git", "merge-base", "--is-ancestor", first, "desk/main")
-    files = run(registry, "git", "ls-tree", "-r", "--name-only", "desk/main").split()
-    assert files == ["catalog/desk.json", "catalog/index.json", "go/go.mod", "schemas/desk.json", "ts/desk.d.ts"]
+    assert run(registry, "git", "diff", "--name-only", "--diff-filter=A", "main", "desk/main").split() == ["catalog/desk.json", "schemas/desk.json", "ts/desk.d.ts"]
     document["webhooks"].clear()
     assert ci(document, "--branch", "b", "--check-only")[0] == 1                   # and still refused

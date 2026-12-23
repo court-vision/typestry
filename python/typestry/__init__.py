@@ -1,11 +1,11 @@
+# Generated from typestry.toml and gen/route.py by python -m gen. Do not edit.
 """
-The shape of every message that crosses a Court Vision service, for the Python services that call it. A module
-per service, generated from its contract: its messages as TypedDicts, and a `Route` per call it answers.
+The shape of every message that crosses a Court Vision service, for whoever calls them from Python. A module
+per document, generated from its contract: its messages as TypedDicts, and a `Route` per call it answers.
 
-    from typestry import features
+    from typestry import a_document
 
-    values = features.LEAGUE_VALUES.read(response.content)
-    values["season_end"]            # a type checker knows it is text, or null
+    answer = a_document.A_ROUTE.read(response.content)      # a type checker knows its fields
 """
 
 from __future__ import annotations

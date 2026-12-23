@@ -41,9 +41,9 @@ def named(found):
 
 
 def test_go_tells_its_programs_apart(pinned, repo):
-    go = 'import (\n\t"fmt"\n\t{}"github.com/court-vision/typestry/go/desk"\n)\n'
+    go = 'import (\n\t"fmt"\n\t{}"github.com/acme/contracts/go/desk"\n)\n'
     root = repo(**{
-        "go.mod": "module runner\n\nrequire (\n\tgithub.com/court-vision/typestry/go v0.0.0-20261222220824-" + pinned[:12] + "\n)\n",
+        "go.mod": "module runner\n\nrequire (\n\tgithub.com/acme/contracts/go v0.0.0-20261222220824-" + pinned[:12] + "\n)\n",
         "cmd/flows/main.go": 'package main\n\nimport "runner/internal/flows"\n\nfunc main() { flows.Run() }\n',
         "cmd/clock/main.go": "package main\n\n" + go.format("") + "// desk.OutcomeNotFound is a word\nvar id desk.TeamID\n",
         "internal/flows/run.go": "package flows\n\n" + go.format("api ") + "var _ = api.PickupCommands\nvar o = api.OutcomeCancelled\nvar x = api.Elsewhere\n",
@@ -56,14 +56,14 @@ def test_go_tells_its_programs_apart(pinned, repo):
 
 
 def test_python(pinned, repo):
-    archive = f"typestry @ https://github.com/court-vision/typestry/archive/{pinned}.tar.gz\n"
+    archive = f"contracts @ https://github.com/acme/contracts/archive/{pinned}.tar.gz\n"
     root = repo(**{
         "requirements.txt": "fastapi\n" + archive,
-        "services/a.py": '"""typestry.desk.EspnPlayerId in passing"""\nfrom typestry import Route, desk as d\n'
+        "services/a.py": '"""contracts.desk.EspnPlayerId in passing"""\nfrom contracts import Route, desk as d\n'
                          'x = d.CANCEL_PICKUP\ndef f(team: "list[d.TeamId]") -> None: ...\n',
-        "services/b.py": "import typestry.desk\nfrom typestry.desk import Answer as A\ny: typestry.desk.Outcome\n",
+        "services/b.py": "import contracts.desk\nfrom contracts.desk import Answer as A\ny: contracts.desk.Outcome\n",
         "services/c.py": "class desk: TeamId = 1\nz = desk.TeamId\n",
-        "tests/test_a.py": "from typestry import desk\ndesk.CancelPickup\n",
+        "tests/test_a.py": "from contracts import desk\ndesk.CancelPickup\n",
     })
     assert named(uses.uses("c", root, inside=False)) == {("c", "desk"): ["Answer", "Outcome", "TeamId", "cancel_pickup"]}
 
@@ -75,14 +75,14 @@ def test_typescript(pinned, repo, document, table, own):
     page["paths"]["/week"] = {"get": {"operationId": "week", "responses": {"200": body(ref("Outcome"))}}}
     del page["webhooks"]
     root = repo(**{
-        "package.json": json.dumps({"devDependencies": {"typestry": f"https://github.com/court-vision/typestry/archive/{pinned}.tar.gz"}}),
+        "package.json": json.dumps({"devDependencies": {"contracts": f"https://github.com/acme/contracts/archive/{pinned}.tar.gz"}}),
         f"src/types/generated/{own}": typescript.drop_in(read("page", page)),
         "src/types/shim.ts": 'import type { components, routes } from "./generated/api";\ntype S = components["schemas"];\n'
                              'export type A = S["Answer-Output"];\nexport type W = routes["GET /week"]["answers"];\n// S["TeamId"]\n',
         "src/lib/a.tsx": 'import type { components, TeamId } from "@/types/generated/api";\ntype P = components["schemas"]["CancelPickup"];\n',
-        "src/lib/b.ts": 'import { type Outcome, type EspnPlayerId as E } from "typestry/desk";\nexport * as D from "typestry/desk";\n',
+        "src/lib/b.ts": 'import { type Outcome, type EspnPlayerId as E } from "contracts/desk";\nexport * as D from "contracts/desk";\n',
         "src/lib/other.ts": 'import { S } from "./elsewhere";\nconst t = S["Outcome"];\n',
-        "src/lib/__tests__/a.test.ts": 'import type { Answer } from "typestry/desk";\n',
+        "src/lib/__tests__/a.test.ts": 'import type { Answer } from "contracts/desk";\n',
     })
     found = uses.uses("b", root, inside=False)
     assert named(found) == {("b", "desk"): ["EspnPlayerId", "Outcome"],
@@ -91,19 +91,19 @@ def test_typescript(pinned, repo, document, table, own):
 
 
 def test_a_reader_the_table_does_not_have(pinned, repo, table):
-    root = repo(**{"requirements.txt": f"typestry @ https://github.com/court-vision/typestry/archive/{pinned}.tar.gz\n",
-                   "a.py": "from typestry import desk, scout\nscout.TeamId\ndesk.TeamId\n"})
-    with pytest.raises(ContractError, match="nobody reads nothing here, by gen/documents.py"):
+    root = repo(**{"requirements.txt": f"contracts @ https://github.com/acme/contracts/archive/{pinned}.tar.gz\n",
+                   "a.py": "from contracts import desk, scout\nscout.TeamId\ndesk.TeamId\n"})
+    with pytest.raises(ContractError, match="nobody reads nothing here, by typestry.toml"):
         uses.uses("nobody", root, inside=False)
     table("desk", Document({"a": "python"}, kept=True))
     table("scout", Document({"c": "python"}, kept=True))
-    with pytest.raises(ContractError, match="c reads desk, and gen/documents.py doesn't say so"):
+    with pytest.raises(ContractError, match="c reads desk, and typestry.toml doesn't say so"):
         uses.uses("c", root, inside=False)
 
 
 def test_what_reaches_the_registry(registry, pinned, repo, tmp_path, capsys):     # noqa: F811
-    archive = f"typestry @ https://github.com/court-vision/typestry/archive/{pinned}.tar.gz\n"
-    root = repo(**{"requirements.txt": archive, "secret_plans.py": "from typestry import desk\nmine = desk.TeamId\n"})
+    archive = f"contracts @ https://github.com/acme/contracts/archive/{pinned}.tar.gz\n"
+    root = repo(**{"requirements.txt": archive, "secret_plans.py": "from contracts import desk\nmine = desk.TeamId\n"})
     before = branches(registry)
     assert uses.main(["c", str(root), "--check-only"]) == 0 and branches(registry) == before
     assert "c uses 1 name of the desk contract, as of" in capsys.readouterr().out
@@ -118,7 +118,7 @@ def test_what_reaches_the_registry(registry, pinned, repo, tmp_path, capsys):   
     first = run(registry, "git", "rev-parse", "uses/c")
     subprocess.run(("git", "fetch", "-q"), check=True)
     assert uses.main(["c", str(root)]) == 0 and "had it already" in capsys.readouterr().out
-    repo(**{"b.py": "from typestry.desk import CANCEL_PICKUP\n"})
+    repo(**{"b.py": "from contracts.desk import CANCEL_PICKUP\n"})
     file = tmp_path / "found.json"
     assert uses.main(["c", str(root), "--to", str(file)]) == 0 and run(registry, "git", "rev-parse", "uses/c") == first
     assert uses.main(["c", "--put", str(file)]) == 0 and "has it now" in capsys.readouterr().out
@@ -140,15 +140,15 @@ def test_the_later_code_wins(registry, pinned):     # noqa: F811
 
 def test_a_message_that_no_code_names(pinned, repo, monkeypatch):
     """It is reached through another, or by types that a file passes on whole (`export *`)."""
-    root = repo(**{"requirements.txt": f"typestry @ https://github.com/court-vision/typestry/archive/{pinned}.tar.gz\n"})
+    root = repo(**{"requirements.txt": f"contracts @ https://github.com/acme/contracts/archive/{pinned}.tar.gz\n"})
     monkeypatch.setitem(uses.FIELDS, "python", lambda _, programs, __: programs[0].uses("desk", "Answer", {"read": ["days"], "sent": []}))
     assert uses.uses("c", root)["programs"] == [{"name": "c", "reads": [
         {"document": "desk", "pinned": pinned, "names": ["Answer"], "fields": {"Answer": {"read": ["days"]}}}]}]
 
 
 def test_a_search_that_fails_is_said_and_no_more(registry, pinned, repo, capsys, monkeypatch):     # noqa: F811
-    root = repo(**{"requirements.txt": f"typestry @ https://github.com/court-vision/typestry/archive/{pinned}.tar.gz\n",
-                   "a.py": "from typestry import desk\nmine = desk.TeamId\n"})
+    root = repo(**{"requirements.txt": f"contracts @ https://github.com/acme/contracts/archive/{pinned}.tar.gz\n",
+                   "a.py": "from contracts import desk\nmine = desk.TeamId\n"})
     monkeypatch.setitem(uses.FIELDS, "python", lambda *_: (_ for _ in ()).throw(RuntimeError("no pyright here")))
     assert uses.main(["c", str(root)]) == 0
     assert "Which fields c uses couldn't be found" in (out := capsys.readouterr().out) and "no pyright here" in out

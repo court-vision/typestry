@@ -12,9 +12,9 @@ import types
 from pathlib import Path
 
 import pytest
-from typestry import Route
+from contracts import Route
 
-from conftest import KEPT, ref
+from conftest import INSTALLED, KEPT, ref
 
 from gen import golang, python, typescript
 from gen.changes import breaks
@@ -157,7 +157,7 @@ func TestItComesThroughUnchanged(t *testing.T) {
 
 @pytest.mark.skipif(not shutil.which("go"), reason="needs Go")
 def test_go_passes_it_on_and_leaves_out_what_isnt_set(shapes, tmp_path):
-    (tmp_path / "go.mod").write_text((ROOT.parent / "go" / "go.mod").read_text())
+    (tmp_path / "go.mod").write_text((INSTALLED / "go" / "go.mod").read_text())
     (tmp_path / "shapes.go").write_text(golang.write(read("shapes", shapes)))
     (tmp_path / "shapes_test.go").write_text(GO % (json.dumps(BOARD), json.dumps(BOARD)))
     assert subprocess.run(["gofmt", "-l", "shapes.go"], cwd=tmp_path, capture_output=True, text=True, check=True).stdout == ""
@@ -170,9 +170,9 @@ def test_a_type_checker_holds_a_reader_to_it(shapes, tmp_path):
     last = {k: v for k, v in shapes["paths"]["/v1/board"]["post"].items() if k != "requestBody"}
     shapes["paths"]["/v1/last"] = {"get": {**last, "operationId": "last"}}       # a route that takes nothing
     (tmp_path / "shapes.py").write_text(python.write(read("shapes", shapes)))
-    for file in (ROOT / "reader.py", ROOT.parent / "pyproject.toml"):
-        shutil.copy(file, tmp_path)
-    (tmp_path / "typestry").symlink_to(ROOT.parent / "python" / "typestry")
+    for file in ("reader.py", "pyrightconfig.json"):
+        shutil.copy(ROOT / file, tmp_path)
+    (tmp_path / "contracts").symlink_to(INSTALLED / "python" / "contracts")
     done = subprocess.run(["pyright", "--pythonpath", sys.executable], cwd=tmp_path, capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
 

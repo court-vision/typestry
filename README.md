@@ -1,31 +1,86 @@
 # typestry
 
-Types × tapestry × registry: the shape of every message that crosses a Court Vision service, in every
-language that reads it.
+Types × tapestry × registry: the shape of every message that crosses your services, in every language that reads it.
 
-Nobody writes a message down here. The service that serves it has it in its own code; that service's
-CI publishes the schema its code gives, and the types each reader uses are generated from it.
+Nobody writes a message down here. The service that serves it has it in its own code; that service's CI publishes the schema
+its code gives, and the types each reader uses are generated from it. A change that somebody couldn't take is refused
+before it merges, by name: which field, and which reader still uses it.
+
+It is a repo and two GitHub Actions. There is nothing to host, and nothing to publish to a package index.
+
+**This copy is Court Vision's.** Whose it is, what its packages are called and who reads what are all in
+[`typestry.toml`](typestry.toml), the one file that is written by hand, and [`catalog/`](catalog/README.md) lists its
+documents. `gen/`, the actions and the tests know nothing of it: [a registry of your own](#a-registry-of-your-own) is the same
+code with another `typestry.toml`.
 
 | Where | What |
 | --- | --- |
-| `schemas/<service>.json` | A service's contract, as its own code writes it: an OpenAPI 3.1 document. Its paths are the routes other services call, its webhooks the commands it sends through Restate (`Object/handler`) |
-| `go/<service>` | The Go types: a struct per message, a type per kind of id, constants for the words and commands, a function per route's path |
-| `ts/<service>.d.ts` | The TypeScript types: an interface per message, a type per kind of id, a union per set of words. Types only: nothing of it reaches a browser |
-| `python/typestry/<service>.py` | The Python types: a `TypedDict` per message, a `Literal` per set of words, and a `Route` per route, which knows its path, what it takes and what it answers |
-| `catalog/` | The same contracts for [the page that shows them](#seeing-every-message), and the table of documents |
+| `typestry.toml` | This registry: its repo, its package's name, and its documents, with who reads each and in which language |
+| `schemas/<document>.json` | A service's contract, as its own code writes it: an OpenAPI 3.1 document. Its paths are the routes other services call, its webhooks the commands it sends through a durable workflow engine (`Object/handler`, as Restate has them) |
+| `go/<document>` | The Go types: a struct per message, a type per kind of id, constants for the words and commands, a function per route's path |
+| `ts/<document>.d.ts` | The TypeScript types: an interface per message, a type per kind of id, a union per set of words. Types only: nothing of it reaches a browser |
+| `python/<package>/<document>.py` | The Python types: a `TypedDict` per message, a `Literal` per set of words, and a `Route` per route, which knows its path, what it takes and what it answers |
+| `catalog/` | The same contracts for [a page that shows them](#seeing-every-message), and the table of documents |
 | `gen/` | The generator, the change check, the publish step and the search for what a reader uses. Standard library only, but for the readers' own type checkers in `gen/fields/` |
 | `action.yml` | What a service's CI runs to publish |
 | `uses/action.yml` | What a reader's CI runs to say which messages it uses, and which of their fields |
 
-The documents, which `gen/documents.py` lists with who reads each, in which language, and whether its messages
-are kept or live ([Changing a contract](#changing-a-contract)):
+`package.json`, `pyproject.toml`, `setup.py` and `go/go.mod` are generated too: they are what makes the types something to
+install.
 
-| Document | Publishes from | Read by | Messages |
-| --- | --- | --- | --- |
-| `backend` | `api/contract.py`: the durable flows' step routes, and the commands to the Pickup object | gofer's `flows` (Go) | kept, in Restate's journal |
-| `data-platform` | `api/contract.py`: the live-stats answer, and the night's sheet it carries | gofer's `clock` and `live-wire` (Go), the frontend (TypeScript), which gets the sheet from the live wire | kept: the live wire passes them on |
-| `features` | `optimizer/`: the routes the other services call for a projection, a lineup or a plan, and their answers | the backend and data-platform (Python) | live |
-| `backend-api` | `scripts/export_openapi.py`: the backend's whole API | the frontend (TypeScript), which pins no commit and [writes its own file](#a-page-with-a-file-of-its-own) | live |
+The examples below are of a registry at `acme/contracts` whose package is called `contracts`.
+
+## A registry of your own
+
+It needs a public repo on GitHub, and a service that can write an OpenAPI 3.1 document of what it serves.
+
+1. Make the repo, with one file in it:
+
+   ```toml
+   # typestry.toml
+   repo = "acme/contracts"
+   package = "contracts"
+   about = "What Acme's services say to each other"
+   initialisms = ["SKU"]          # what Go has in capitals, besides ID, API, URL, HTTP and JSON
+
+   [documents.billing]
+   readers = { shop = "typescript", orders = "go", ledger = "python" }
+   kept = false
+   why = "An invoice is asked for and shown there and then."
+   ```
+
+   `gen/documents.py` says what each key means. A slip in it is named, and nothing is written.
+
+2. Write the rest, from a clone of this repo beside it, and commit what comes out:
+
+   ```bash
+   PYTHONPATH=../typestry python3 -m gen
+   ```
+
+3. Give it a [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) with
+   write access, and put the private half in each service's and reader's repo as an Actions secret.
+
+4. In [the service's CI](#adding-a-service-or-a-language) and [each reader's](#seeing-every-message), run the two actions
+   with `registry: acme/contracts`.
+
+5. In the registry's own CI, hold a pull request to the same rules:
+
+   ```yaml
+   - uses: actions/checkout@v4
+     with: { path: registry, fetch-depth: 0 }
+   - uses: actions/checkout@v4
+     with: { path: typestry, repository: court-vision/typestry, ref: <commit> }
+   - working-directory: registry
+     env: { PYTHONPATH: ../typestry }
+     run: |
+       python3 -m gen --check                 # every file is what its schema and typestry.toml give
+       git worktree add ../base origin/main
+       python3 -m gen breaks ../base/schemas  # and no change is one that an older build can't take
+   ```
+
+A registry may have a `gen/` of its own, as this one does, and then that is what runs, whichever commit of the actions a
+workflow names. So a fork works as well: empty `schemas/`, `go/`, `ts/`, `python/` and `catalog/`, and write your own
+`typestry.toml`.
 
 ## Reading a contract
 
@@ -34,16 +89,16 @@ A reader pins a commit, as it would any library. The repo is public, so no token
 ### Go
 
 ```bash
-go get github.com/court-vision/typestry/go@<commit> && go mod tidy
+go get github.com/acme/contracts/go@<commit> && go mod tidy
 ```
 
 ```go
-import "github.com/court-vision/typestry/go/backend"
+import "github.com/acme/contracts/go/billing"
 
-cmd := backend.SchedulePickup{TeamID: 24, AddPlayerID: 5104157, AddName: "Victor Wembanyama"}
+ask := billing.SendInvoice{InvoiceID: 24, CustomerID: 5104157, Note: "Thank you"}
 ```
 
-A `backend.TeamID` is not a `backend.ESPNPlayerID`, though both are integers on the wire, so passing one
+A `billing.InvoiceID` is not a `billing.CustomerID`, though both are integers on the wire, so passing one
 for the other doesn't compile. A field that may be null is a pointer. A field whose shape is its
 service's own business (`row` in the generator) is `json.RawMessage`, passed on unread: every value,
 every digit of a number and the order of the keys stay as they came.
@@ -51,14 +106,14 @@ every digit of a number and the order of the keys stay as they came.
 ### TypeScript
 
 ```bash
-bun add -d https://github.com/court-vision/typestry/archive/<commit>.tar.gz
+bun add -d https://github.com/acme/contracts/archive/<commit>.tar.gz
 ```
 
 ```ts
-import type { LiveSheet, NbaPlayerId } from "typestry/data-platform";
+import type { CustomerId, Invoice } from "contracts/billing";
 ```
 
-A plain number may be passed for an `NbaPlayerId`; an `EspnPlayerId` may not. The archive's address needs
+A plain number may be passed for a `CustomerId`; an `InvoiceId` may not. The archive's address needs
 neither git nor GitHub's API, which takes only 60 unsigned calls an hour from one address.
 
 ### A page with a file of its own
@@ -68,38 +123,40 @@ one line. So a page may write the types to a file in its own repo instead, from 
 gives it that minute:
 
 ```bash
-python -m gen types openapi.json --service backend-api --to src/types/generated/api.ts
+python -m gen types openapi.json --service shop-api --to src/types/generated/api.ts
 ```
 
 It is the module above, with every type at the end by the name the API gives it, as openapi-typescript has them:
-`components["schemas"]["DraftKeeper-Input"]`. After those is every route by its method and path, so a call can be held to
+`components["schemas"]["Invoice-Input"]`. After those is every route by its method and path, so a call can be held to
 what its route takes and answers:
 
 ```ts
 import type { routes } from "./generated/api";
 
-type Trending = routes["GET /v1/ownership/trending"];
+type Search = routes["GET /v1/invoices"];
 
-const ask: Trending["query"] = { days: 7, direction: "up" };    // what may follow the ?
-let answer: Trending["answers"];                                // and "takes" is the body
+const ask: Search["query"] = { days: 7, status: "open" };    // what may follow the ?
+let answer: Search["answers"];                               // and "takes" is the body
 ```
 
-A page whose API is served from its own repo, as the ops dashboard's is, writes the same file without `--service`. No other
-service meets those messages, so the document isn't one of the registry's: it needs no line in the table, and none of it
-comes here.
+In the table such a document has `pinned = false`. The page runs `gen` from where it is installed, with `PYTHONPATH` set to
+that folder. If the registry is a package of its own, `TYPESTRY_HOME` says where that is.
+
+A page whose API is served from its own repo writes the same file without `--service`. No other service meets those
+messages, so the document isn't one of the registry's: it needs no line in the table, and none of it comes here.
 
 ### Python
 
 ```
-typestry @ https://github.com/court-vision/typestry/archive/<commit>.tar.gz
+contracts @ https://github.com/acme/contracts/archive/<commit>.tar.gz
 ```
 
 ```python
-from typestry import features
+from contracts import billing
 
-values = features.LEAGUE_VALUES.read(response.content)     # a route, by its operationId
-if end := values["season_end"]:                            # it may be null, so a type checker makes you ask
-    print(f"The season ends on {end}, after matchup {values['final_matchup']}")
+invoice = billing.INVOICE.read(response.content)     # a route, by its operationId
+if paid := invoice["paid_on"]:                       # it may be null, so a type checker makes you ask
+    print(f"Paid on {paid}, {invoice['total']} in all")
 ```
 
 A message is a plain dict with a type, so it is written as a literal and sent with `json=`. `read` checks an
@@ -113,15 +170,15 @@ def call[Takes, Answers](route: Route[Takes, Answers], body: Takes) -> Answers:
     return route.read(client.request(route.method, route.path, json=body).content)
 ```
 
-An id is a plain `int` here, whatever its kind: a `TeamId` says which number it is and stops nobody passing
+An id is a plain `int` here, whatever its kind: an `InvoiceId` says which number it is and stops nobody passing
 another. The package's version is made from its contents, since pip keeps the copy it has when another
 commit's calls itself the same version.
 
 ## Seeing every message
 
-The ops dashboard's Messages page shows every message here: its fields, the call that carries it, who sends it, who reads it,
-and how far behind a reader's pin is. It keeps nothing of its own. It reads `catalog/` as `main` has it, so a contract is on it
-minutes after it is merged.
+`catalog/` has every message in a form that a page can show without knowing any language here: its fields, the call that
+carries it, who sends it and who reads it. It can read them from GitHub as `main` has them, and then it keeps nothing of its
+own, and has a contract minutes after it is merged. Court Vision's is a page of its ops dashboard.
 
 Who uses which message isn't written down by anyone either. A reader's CI looks for it in the reader's own code and puts
 it on the branch `uses/<reader>` here, which holds that one file:
@@ -129,14 +186,14 @@ it on the branch `uses/<reader>` here, which holds that one file:
 ```yaml
 - uses: court-vision/typestry/uses@<commit>
   with:
-    reader: gofer
+    registry: acme/contracts
+    reader: orders
     key: ${{ secrets.TYPESTRY_DEPLOY_KEY }}
 ```
 
-It writes down the contract's own names, the commit that is pinned and when the code was committed. This repo is public and
-the readers aren't, so no file's name and no code of theirs is in it. Without the key, or on a pull request, it only says what
-it found, and the page says that the reader hasn't reported. To see it from a clone of a reader:
-`python -m gen uses gofer ../gofer --check-only`.
+It writes down the contract's own names, the commit that is pinned and when the code was committed. The registry is public and
+the readers may not be, so no file's name and no code of theirs is in it. Without the key, or on a pull request, it only says
+what it found. To see it from a clone of a reader: `python -m gen uses orders ../orders --check-only`.
 
 On the reader's main it also finds each field that the code reads or fills in, which
 [holds a field in place](#taking-something-away) for as long as it is used. A search for a field's name would be no good,
@@ -157,8 +214,8 @@ reader's CI never fails for it.
    other: in between, `main` here is ahead of the service, and the service's other pull requests are refused
    for lacking what it has. A reader's pull request doesn't wait for it, since a branch's commit can be pinned.
 
-`main` takes nothing but pull requests, from a service's CI either. Nobody pins `backend-api`, so its pull
-requests are only checked, and the backend's `main` puts the newest on the branch `backend-api/main`.
+`main` takes nothing but pull requests, from a service's CI either. A document that nobody pins (`pinned = false`) is only
+checked on a pull request, and its service's `main` puts the newest on the branch `<document>/main`.
 
 **A change has to suit a build that doesn't have it yet**, since the two ends deploy at different times. The
 publish step and this repo's CI refuse one that doesn't, and say which field it was (`gen/changes.py`). What that is
@@ -181,9 +238,9 @@ Marking it is not enough: a pull request that deletes a field, a route or a comm
 (`gen/readers.py`), and the summary says which reader, and what:
 
 ```
-This takes away what is still used of the backend-api contract:
+This takes away what is still used of the billing contract:
 
-- frontend reads `Week.score`, as of 2026-12-23 09:30 UTC.
+- shop reads `Invoice.total`, as of 2026-12-23 09:30 UTC.
 ```
 
 So the order is:
@@ -202,7 +259,7 @@ What the reports can't tell:
 - **What a reader starts to use later.** The check goes by the reports of the moment that the service's pull request is checked.
 - **A message handed on whole**, or read through types that the reader wrote for itself. When a reader calls for a message
   and reads none of its fields, the pull request passes with a warning that names it.
-- **A program that isn't in the table of documents**, a page that was opened before the readers let go, a query parameter,
+- **A program that isn't in `typestry.toml`**, a page that was opened before the readers let go, a query parameter,
   and whatever a service gives no shape for.
 
 ### Passing a message on
@@ -219,10 +276,10 @@ says that every reader will have the word before the service sends it:
 
 ```rust
 #[schemars(extend("x-readers-first" = true))]    // on the variant, or on a choice's case
-Doubtful,
+Disputed,
 ```
 
-From pydantic, the mark is a list in the set's schema, `"x-readers-first": ["doubtful"]` beside `x-enum-descriptions`,
+From pydantic, the mark is a list in the set's schema, `"x-readers-first": ["disputed"]` beside `x-enum-descriptions`,
 or `true` in that of a case's own model. Then:
 
 1. The service's pull request passes, and its summary gives the commit to pin, as for any change.
@@ -239,16 +296,18 @@ isn't asked for any of this, since nothing in it refuses a word, and Go passes o
 **A service** writes its OpenAPI document in CI and hands it to the action:
 
 ```yaml
-- run: python scripts/export_contract.py > "$RUNNER_TEMP/backend.json"
+- run: python scripts/export_contract.py > "$RUNNER_TEMP/billing.json"
 - uses: court-vision/typestry@<commit>
   with:
-    service: backend
-    document: ${{ runner.temp }}/backend.json
+    registry: acme/contracts
+    service: billing
+    document: ${{ runner.temp }}/billing.json
     key: ${{ secrets.TYPESTRY_DEPLOY_KEY }}
 ```
 
-It also gets a line in `gen/documents.py`: who reads it and in which language, whether its messages are kept, and why.
-Until then the action refuses it. A service may have several documents, as the backend does.
+It also gets a table in `typestry.toml`: who reads it and in which language, whether its messages are kept, and why.
+Until then the action refuses it. A service may have several documents: each is published under a name of its own, and
+`service` says whose it is when that isn't its name. Without `registry` an action means the one it comes from.
 
 What the generator needs from the document: a named schema per message, id and set of words; an
 `operationId` per route; and nothing it would have to guess at (it names the place when there is).
@@ -272,21 +331,23 @@ map, a tuple, or a choice between messages, told apart by a field that holds a d
 - An enum with cases that hold something has a tag (`#[serde(tag = "do")]`) and a name of its own.
 - schemars sorts fields by name. Its `preserve_order` feature keeps them as they were declared.
 
-The key is this repo's deploy key, with write access, as an Actions secret. A run without it only checks,
+The key is the registry's deploy key, with write access, as an Actions secret. A run without it only checks,
 and says what to do by hand when it fails:
 
 - On a pull request it passes when the registry holds the contract on any branch.
 - On the service's main it passes when the registry's `main` holds it, as a run with the key does.
 
 **A language** is one file in `gen/` with `path(contract)` and `write(contract)`, added to `WRITERS` in
-`gen/generate.py` and to the documents it is for in `gen/documents.py`. A document that stops being written in one has
+`gen/generate.py`, to `LANGUAGES` in `gen/documents.py`, and to the documents it is for in `typestry.toml`. A document that stops being written in one has
 that file removed. A writer works from `gen/contract.py`'s plain types, not from OpenAPI.
 
 ## Working on the generator
 
 ```bash
-python -m gen            # write every language's types from schemas/
+python -m gen            # write every language's types from schemas/, and the packages from typestry.toml
+npm install --no-save typescript@5.9.3
 python -m pytest -q      # needs pytest and pydantic; the parts on Go, pyright and TypeScript need those
-npx -p typescript tsc -p tests   # what TypeScript makes of them
-cd go && go test ./...
 ```
+
+The tests have a registry of their own, `tests/typestry.toml`, and `tests/test_actions.py` sets up somebody else's from
+nothing. So a name of this copy's that finds its way into `gen/` fails there.
