@@ -68,18 +68,19 @@ def test_python(pinned, repo):
     assert named(uses.uses("c", root)) == {("c", "desk"): ["Answer", "Outcome", "TeamId", "cancel_pickup"]}
 
 
-def test_typescript(pinned, repo, document, table):
+@pytest.mark.parametrize("own", ["api.ts", "api.d.ts"])
+def test_typescript(pinned, repo, document, table, own):
     table("page", Document({"b": "typescript"}, kept=False, pinned=False, service="desk"))
     page = json.loads(json.dumps(document).replace("Answer", "Answer-Output"))
     page["paths"]["/week"] = {"get": {"operationId": "week", "responses": {"200": body(ref("Outcome"))}}}
     del page["webhooks"]
     root = repo(**{
         "package.json": json.dumps({"devDependencies": {"typestry": f"https://github.com/court-vision/typestry/archive/{pinned}.tar.gz"}}),
-        "src/types/generated/api.ts": typescript.drop_in(read("page", page)),
+        f"src/types/generated/{own}": typescript.drop_in(read("page", page)),
         "src/types/shim.ts": 'import type { components, routes } from "./generated/api";\ntype S = components["schemas"];\n'
                              'export type A = S["Answer-Output"];\nexport type W = routes["GET /week"]["answers"];\n// S["TeamId"]\n',
         "src/lib/a.tsx": 'import type { components, TeamId } from "@/types/generated/api";\ntype P = components["schemas"]["CancelPickup"];\n',
-        "src/lib/b.ts": 'import type { type Outcome, EspnPlayerId as E } from "typestry/desk";\nexport * as D from "typestry/desk";\n',
+        "src/lib/b.ts": 'import { type Outcome, type EspnPlayerId as E } from "typestry/desk";\nexport * as D from "typestry/desk";\n',
         "src/lib/other.ts": 'import { S } from "./elsewhere";\nconst t = S["Outcome"];\n',
         "src/lib/__tests__/a.test.ts": 'import type { Answer } from "typestry/desk";\n',
     })

@@ -157,7 +157,7 @@ def go(root: Path, reader: str, pinned: Pinned) -> list[Program]:
 
 def typescript(root: Path, reader: str, pinned: Pinned) -> list[Program]:
     program = Program(reader)
-    code = {path: bare(path.read_text(encoding="utf-8")) for path in files(root, ".ts", ".tsx") if not path.name.endswith(".d.ts")}
+    code = {path: bare(path.read_text(encoding="utf-8")) for path in files(root, ".ts", ".tsx")}
     own = {}       # the files it writes for itself: the document of each, and what the names in it stand for
     for path in code:
         with path.open(encoding="utf-8") as text:
@@ -167,7 +167,7 @@ def typescript(root: Path, reader: str, pinned: Pinned) -> list[Program]:
         if path in own:
             continue
         for what, source in re.findall(r"""\b(?:import|export)\s+(?:type\s+)?(\{[^}]*\}|\*\s+as\s+\w+)\s+from\s+["']([^"']+)["']""", text):
-            names = {a.split(" as ")[0].removeprefix("type ").strip() for a in what.strip("{} \n").split(",")}
+            names = {re.sub(r"^type\s+", "", re.split(r"\s+as\s+", a.strip())[0]) for a in what.strip("{} \n").split(",")}
             if star := re.fullmatch(r"\*\s+as\s+(\w+)", what):
                 names = set(re.findall(rf"\b{star[1]}\.(\w+)", text))
             if source.startswith("typestry/"):
@@ -184,9 +184,10 @@ def typescript(root: Path, reader: str, pinned: Pinned) -> list[Program]:
 
 def _is(file: Path, source: str, importer: Path, root: Path) -> bool:
     """Whether an import is of a file: by its path from the importer, or from a root that tsconfig calls @."""
+    file = file.with_name(re.sub(r"(\.d)?\.tsx?$", "", file.name))
     if source.startswith("."):
-        return (importer.parent / source).resolve() == file.with_suffix("").resolve()
-    return source.startswith("@/") and file.relative_to(root).with_suffix("").as_posix().endswith(source.removeprefix("@"))
+        return (importer.parent / source).resolve() == file.resolve()
+    return source.startswith("@/") and file.relative_to(root).as_posix().endswith(source.removeprefix("@"))
 
 
 def _index(code: str) -> dict[str, list[str]]:
