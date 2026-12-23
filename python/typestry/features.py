@@ -75,6 +75,73 @@ type NotesRead = Literal[
     "analyst",
 ]
 
+# Whether an idea adds to the live model or takes a part of it away.
+type IdeaKind = Literal[
+    # Something the live model does not do.
+    "new",
+    # Something it does, taken away.
+    "live",
+]
+
+# What an idea is meant to move. Its values are picked on this, and it is judged on the whole board.
+type IdeaAim = Literal[
+    "points",
+    "minutes",
+    "chance",
+]
+
+# What a run came to, over the whole board.
+type IdeaVerdict = Literal[
+    "worse",
+    # Better at something, and worse at nothing by more than `TOLERATED`.
+    "better",
+    # Better at one thing and worse at another, and neither is small beside the other.
+    "mixed",
+    # Nothing that could be told from luck, or that mattered.
+    "same",
+]
+
+# When a night was priced, or what was, for a figure of the board.
+type BoardWhen = Literal[
+    # That morning, on the injury report of the evening before.
+    "tonight",
+    # The same nights as the lineups lock, on the day's own report: who is out is mostly known.
+    "tipoff",
+    # Seven days ahead.
+    "week",
+    # Twenty-eight days ahead.
+    "month",
+    # All the games left.
+    "rest_of_season",
+]
+
+# What the board judges.
+type BoardFigure = Literal[
+    "minutes",
+    # The typical miss of a line, in points.
+    "points",
+    # The typical miss in points had his minutes been known.
+    "points_at_his_minutes",
+    # Brier's score of the chance to play.
+    "chance",
+    # The typical miss in games played.
+    "games",
+    # The points a night's three best pickups came to, each. Higher is better.
+    "pickups",
+    # The share of close start-or-sit calls it had right. Higher is better.
+    "close_calls",
+]
+
+# What a comparison comes to.
+type BoardReads = Literal[
+    "better",
+    "same",
+    "maybe_worse",
+    "worse",
+    # More than luck usually does, and not enough to act on: one in twenty of these is luck.
+    "maybe_better",
+]
+
 # How days ahead are lined up: as set on ESPN (carried forward) or the best fit for each day's games.
 type LineupMode = Literal[
     "espn",
@@ -3148,6 +3215,110 @@ class ScoredNight(TypedDict):
     had_points: float | None
 
 
+class ExperimentsRequest(TypedDict):
+    """Nothing to say: the whole list is the answer."""
+
+
+class ExperimentsAnswer(TypedDict):
+    """Every idea and every run."""
+
+    # The coefficients this build prices on.
+    model: str
+    # In the order of the file.
+    ideas: list[ListedIdea]
+    earlier: list[EarlierIdea]
+
+
+class ListedIdea(TypedDict):
+    """One idea as the route tells it."""
+
+    id: str
+    name: str
+    why: str
+    kind: IdeaKind
+    # (YYYY-MM-DD)
+    since: str | None
+    aim: IdeaAim
+    needs: str | None
+    # The sets of values a run tries.
+    variants: int
+    # The newest first.
+    runs: list[IdeaRun]
+
+
+class IdeaRun(TypedDict):
+    """One run of an idea."""
+
+    idea: str
+    # (YYYY-MM-DD)
+    on: str
+    # The coefficients it was held to.
+    model: str
+    seasons: list[str]
+    # The nights priced on their own morning, and the lines of players who played on them.
+    nights: int
+    lines: int
+    # The sets of values it was tried with.
+    variants: int
+    # The best of them over every season: what would go live.
+    values: dict[str, float]
+    # The seasons whose values, picked on all the others, were those too.
+    agreed: int
+    verdict: IdeaVerdict
+    # Each season on the values the other seasons picked.
+    board: list[BoardMark]
+    groups: list[GroupMark]
+
+
+class BoardMark(TypedDict):
+    """One line of the board: an idea held to the model it was tried on."""
+
+    when: BoardWhen
+    figure: BoardFigure
+    # How the base and the idea read.
+    base: float
+    idea: float
+    # How much better the idea reads, as a share of the base: below 0 is worse.
+    gain: float
+    # How far luck alone moves that share: one standard error.
+    noise: float
+    # The seasons it is better in, of how many.
+    better: int
+    seasons: int
+    reads: BoardReads
+
+
+class GroupMark(TypedDict):
+    """The morning's points again, for the players alike in one way (`scorecard::Group`)."""
+
+    by: str
+    key: str
+    # How the base and the idea read.
+    base: float
+    idea: float
+    # How much better the idea reads, as a share of the base: below 0 is worse.
+    gain: float
+    # How far luck alone moves that share: one standard error.
+    noise: float
+    # The seasons it is better in, of how many.
+    better: int
+    seasons: int
+    reads: BoardReads
+
+
+class EarlierIdea(TypedDict):
+    """An idea measured before the scoreboard: a correction to the next game's line, sized on the seasons
+    before the one it was scored on.
+    """
+
+    group: str
+    name: str
+    # How much smaller the typical miss was with it, as a share, and the range luck leaves.
+    gain: float
+    low: float
+    high: float
+
+
 class PreseasonRequest(TypedDict):
     """The whole question: the season ahead by the year it starts in, and every fact the model reads. The
     order of `history` is kept: players as they first appear, each one's seasons as sent.
@@ -5639,6 +5810,9 @@ MORNING_TRY: Route[TryRequest, TryAnswer] = Route(
 
 MORNING_SCORE: Route[ScoreRequest, ScoreAnswer] = Route(
     "morning_score", "POST", "/v1/morning/score", ScoreRequest, ScoreAnswer)
+
+EXPERIMENTS: Route[ExperimentsRequest, ExperimentsAnswer] = Route(
+    "experiments", "POST", "/v1/experiments", ExperimentsRequest, ExperimentsAnswer)
 
 PRESEASON: Route[PreseasonRequest, PreseasonAnswer] = Route(
     "preseason", "POST", "/v1/preseason", PreseasonRequest, PreseasonAnswer)
