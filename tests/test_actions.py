@@ -65,11 +65,12 @@ def steps(path):
     return (REPO / path / "action.yml").read_text().split("    - name: ")[1:]
 
 
-def action(path, cwd, main=True, **inputs):
+def action(path, cwd, main=True, event="push", **inputs):
     """Run an action's steps as GitHub does, each with what its own env names and no more. `cwd` is the job's workspace, and
     what a job leaves for another is in `cwd`'s parent. Gives the exit code of the last step that ran, and what they all said."""
     knows = {f"inputs.{name}": value for name, value in {"source": ".", "registry": "crumb/contracts", "key": "a key", **inputs}.items()}
-    knows |= {"runner.temp": str(cwd / "temp"), "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)": str(main).lower(),
+    knows |= {"runner.temp": str(cwd / "temp"), "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)": main,
+              "!startsWith(github.event_name, 'pull_request')": not event.startswith("pull_request"),
               "github.head_ref || (github.ref_name != github.event.repository.default_branch && github.ref_name) || ''": inputs.get("branch", "")}
     own = {"GITHUB_ACTION_PATH": str(REPO / path), "GITHUB_STEP_SUMMARY": "/dev/null", "GITHUB_OUTPUT": str(cwd / "output"),
            "GITHUB_WORKSPACE": str(cwd)}
@@ -77,14 +78,16 @@ def action(path, cwd, main=True, **inputs):
     (cwd / "temp").mkdir(exist_ok=True)
     said = ""
 
+    def holds(condition):
+        return all(bool(knows.get(part.removesuffix(" != ''"))) if part.endswith(" != ''") else knows[part] for part in condition.split(" && "))
+
     def value(text):
-        return re.sub(r"\$\{\{ (.*?) \}\}", lambda found: knows[found[1]], text)
+        return re.sub(r"\$\{\{ (.*?) \}\}", lambda found: knows[found[1]] if found[1] in knows else str(holds(found[1])).lower(), text)
 
     for step in steps(path):
         knows |= {f"steps.uses.outputs.{name}": value for name, value in
                   (line.split("=", 1) for line in (cwd / "output").read_text().splitlines())}
-        if (when := re.search(r"^      if: (.*)$", step, re.M)) and \
-                (when[1].endswith(" != ''") and not knows.get(when[1].removesuffix(" != ''")) or knows.get(when[1]) == "false"):
+        if (when := re.search(r"^      if: (.*)$", step, re.M)) and not holds(when[1]):
             continue
         given = {name: value(text) for name, text in re.findall(r"^        ([\w-]+): (.*)$", step, re.M)}
         if "uses: actions/upload-artifact@" in step:
@@ -115,7 +118,7 @@ def test_the_action_that_runs_a_readers_own_code_cannot_be_given_the_key():
 
 
 @pytest.mark.parametrize("path", [".", "tell"])
-@pytest.mark.parametrize("where", [".", "app"])
+@pytest.mark.parametrize("where", [".", "app", "repos/of/ours"])
 def test_the_key_is_refused_beside_a_checkout(github, clean, path, where):
     (clean / where / ".git").mkdir(parents=True)
     (clean.parent / "artifacts" / "uses-books").mkdir(parents=True)
@@ -173,10 +176,14 @@ def test_a_registry_of_somebody_elses(github, tmp_path, clean):
         # On a pull request there is nothing to tell. On main one job finds it, and another has the key
         assert action("uses", tmp_path / reader, main=False, reader=reader)[0] == 0 and not (tmp_path / "artifacts" / f"uses-{reader}").exists()
         assert action("tell", clean, main=False, reader=reader) == (0, "")
-        code, out = action("uses", tmp_path / reader, reader=reader)
-        assert code == 0 and "The registry" not in out, out
+        # nor when one is merged, though GitHub says that this happens on main
+        assert action("uses", tmp_path / reader, event="pull_request", reader=reader)[0] == 0 and not (tmp_path / "artifacts" / f"uses-{reader}").exists()
+        assert action("tell", clean, event="pull_request", reader=reader) == (0, "")
+        # Without a key it doesn't look for what was found
         code, out = action("tell", clean, reader=reader, key="")
         assert code == 0 and "There is no key here" in out, out
+        code, out = action("uses", tmp_path / reader, reader=reader)
+        assert code == 0 and "The registry" not in out, out
         code, out = action("tell", clean, reader=reader)
         assert code == 0 and f"The registry has it now, on `uses/{reader}`" in out, out
     code, refused = published(less, "less")

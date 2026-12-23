@@ -19,14 +19,14 @@ runs:
   using: composite
   steps:
     - name: What it found
-      if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && !startsWith(github.event_name, 'pull_request') && inputs.key != ''
       uses: actions/download-artifact@v8
       with:
         name: uses-${{ inputs.reader }}
         path: ${{ runner.temp }}/uses-${{ inputs.reader }}
 
     - name: Tell the registry
-      if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && !startsWith(github.event_name, 'pull_request')
       shell: bash
       env:
         READER: ${{ inputs.reader }}

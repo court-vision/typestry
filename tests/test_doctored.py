@@ -8,12 +8,14 @@ import copy
 import io
 import re
 import tokenize
+from collections import Counter
 
 import pytest
 
 from conftest import DOCUMENT, body, ref
 from gen.contract import ContractError, read
 from gen.generate import WRITERS
+from gen.python import _docstring
 from gen.typescript import drop_in
 from gen.uses import QUIET
 
@@ -72,13 +74,14 @@ def runs(language, code):
 
 
 def written(document):
+    """What each writer makes of it: the writer, the language and the code."""
     contract = read("desk", document)
     for language, writer in WRITERS.items():
         try:
-            yield language, writer.write(contract)
+            yield language, language, writer.write(contract)
         except ContractError:
             pass
-    yield "typescript", drop_in(contract, shared=True)
+    yield "drop_in", "typescript", drop_in(contract, shared=True)
 
 
 def test_this_would_see_it():
@@ -87,12 +90,20 @@ def test_this_would_see_it():
 
 @pytest.mark.parametrize("text", DOCTORED, ids=range(len(DOCTORED)))
 def test_nothing_a_document_says_comes_out_as_code(text):
-    came_out = 0
+    came_out = Counter()
     for at in places(RICH):
         try:
-            for language, code in written(doctored(RICH, at, text)):
-                assert not runs(language, code), (language, at)
-                came_out += 1
+            for writer, language, code in written(doctored(RICH, at, text)):
+                assert not runs(language, code), (writer, at)
+                came_out[writer] += 1
         except ContractError:
             continue
-    assert came_out > 100
+    assert came_out.keys() == {*WRITERS, "drop_in"} and min(came_out.values()) > 20, came_out
+
+
+@pytest.mark.parametrize("text", ['""{}\\u', '{}"""', '"""{}"', "{}\\", '\\"{} \\N{{x}} "" "'])
+def test_a_docstring_says_what_the_document_does(text):
+    """However long it is, so wherever its lines are cut."""
+    for long in range(1, 240):
+        said = text.format("a" * long)
+        assert "".join(ast.literal_eval("\n".join(_docstring(said))).split()) == "".join(said.split()), long

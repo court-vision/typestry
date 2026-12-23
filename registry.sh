@@ -3,7 +3,7 @@
 
 # Whatever a job has run can change what its later steps run. So a key beside a repo's own code, and what that installed, is as
 # good as given away.
-if [ -n "${KEY:-}" ] && [ -n "$(find "${GITHUB_WORKSPACE:?}" -maxdepth 2 -name .git -print -quit)" ]; then
+if [ -n "${KEY:-}" ] && [ -n "$(find "${GITHUB_WORKSPACE:?}" -name .git -print -quit)" ]; then
   echo "::error::The registry's key is in a job that has a checkout. Give it a job of its own, which checks nothing out and" \
     "installs nothing, and hand that the files as an artifact."
   exit 1

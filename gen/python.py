@@ -40,9 +40,10 @@ def _comment(text: str, indent: str = "") -> list[str]:
 
 
 def _docstring(text: str, indent: str = "") -> list[str]:
-    """A docstring, which what a contract says can't end early."""
-    text = re.sub(r'"(?="|$)', r'\"', text.replace("\\", "\\\\"))
-    if len(lines := textwrap.wrap(text, WIDTH - 6 - len(indent), break_on_hyphens=False)) < 2:
+    """A docstring, which what a contract says can't end early. Escaped a line at a time, so that no escape is cut in two."""
+    lines = [re.sub(r'"(?="|$)', r'\"', line.replace("\\", "\\\\"))
+             for line in textwrap.wrap(text, WIDTH - 6 - len(indent), break_on_hyphens=False)]
+    if len(lines) < 2:
         return [f'{indent}"""{line}"""' for line in lines]
     return [f'{indent}"""{lines[0]}', *(indent + line for line in lines[1:]), f'{indent}"""']
 
