@@ -1,6 +1,6 @@
 {
  "reader": "data-platform",
- "at": "2026-12-23T20:19:53Z",
+ "at": "2026-12-23T20:40:57Z",
  "searched": [
   "features"
  ],
@@ -10,10 +10,11 @@
    "reads": [
     {
      "document": "features",
-     "pinned": "a658d40986c3b59d29852c869c2826b1850ee51d",
+     "pinned": "1b140ae1cab8e7e2128af1feba2c6891d728905f",
      "names": [
       "Adjustment",
       "AgainstAverage",
+      "BoardMark",
       "BoardPlace",
       "BoardRow",
       "CalendarWeek",
@@ -23,8 +24,13 @@
       "CoefficientsDoc",
       "DailyAnswer",
       "DailyRequest",
+      "EarlierIdea",
       "EspnLine",
+      "ExperimentsAnswer",
+      "ExperimentsRequest",
+      "GroupMark",
       "HistoryRow",
+      "IdeaRun",
       "LedgerAddIn",
       "LedgerAnswer",
       "LedgerDropIn",
@@ -36,6 +42,7 @@
       "LedgerWindows",
       "LinesRequest",
       "LinesResponse",
+      "ListedIdea",
       "LiveIn",
       "LiveRowIn",
       "Misses",
@@ -80,6 +87,7 @@
       "TryRequest",
       "boards_daily",
       "boards_standard",
+      "experiments",
       "ledger_score",
       "lines",
       "morning",
@@ -103,6 +111,20 @@
        "read": [
         "average",
         "said"
+       ]
+      },
+      "BoardMark": {
+       "read": [
+        "base",
+        "better",
+        "figure",
+        "gain",
+        "idea",
+        "noise",
+        "reads",
+        "seasons",
+        "when",
+        "worse"
        ]
       },
       "BoardPlace": {
@@ -192,12 +214,42 @@
         "today"
        ]
       },
+      "EarlierIdea": {
+       "read": [
+        "gain",
+        "group",
+        "high",
+        "low",
+        "name"
+       ]
+      },
       "EspnLine": {
        "sent": [
         "games",
         "minutes",
         "per_game",
         "player_id"
+       ]
+      },
+      "ExperimentsAnswer": {
+       "read": [
+        "earlier",
+        "ideas",
+        "model"
+       ]
+      },
+      "GroupMark": {
+       "read": [
+        "base",
+        "better",
+        "by",
+        "gain",
+        "idea",
+        "key",
+        "noise",
+        "reads",
+        "seasons",
+        "worse"
        ]
       },
       "HistoryRow": {
@@ -209,6 +261,21 @@
         "player_id",
         "season",
         "totals"
+       ]
+      },
+      "IdeaRun": {
+       "read": [
+        "agreed",
+        "board",
+        "groups",
+        "lines",
+        "model",
+        "nights",
+        "on",
+        "seasons",
+        "values",
+        "variants",
+        "verdict"
        ]
       },
       "LedgerAddIn": {
@@ -287,6 +354,18 @@
        "read": [
         "players",
         "state"
+       ]
+      },
+      "ListedIdea": {
+       "read": [
+        "aim",
+        "id",
+        "kind",
+        "name",
+        "needs",
+        "runs",
+        "since",
+        "why"
        ]
       },
       "LiveIn": {
