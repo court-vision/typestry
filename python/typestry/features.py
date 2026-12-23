@@ -211,11 +211,36 @@ type MacroName = Literal[
     "opp",
 ]
 
+# Only those on waivers, or only those free to add now.
+type WaiverStatus = Literal[
+    "waivers",
+    "free",
+]
+
+# Where a game stands.
+type NightGameState = Literal[
+    "pre",
+    "live",
+    "final",
+]
+
 # One press on the desk.
 type DeskAct = DeskActMove | DeskActUnmove | DeskActClear | DeskActRow | DeskActUnrow | DeskActRows | DeskActAutoslot | DeskActDrop | DeskActUndrop | DeskActAdd | DeskActSent | DeskActReset
 
 # What to weigh the free agents for.
 type PoolAsk = PoolAskWeek | PoolAskDay | PoolAskDrops | PoolAskReplace
+
+# What to read.
+type ReadAsk = ReadAskPickups | ReadAskMatchup | ReadAskFreeAgents | ReadAskRoster | ReadAskGames
+
+# What was read, under the ask's own word.
+type TerminalRead = TerminalReadMatchup | TerminalReadFreeAgents | TerminalReadRoster | TerminalReadGames | TerminalReadPickups
+
+# A write, its players by ESPN id.
+type WriteOp = WriteOpSwap | WriteOpStart | WriteOpBench | WriteOpDrop | WriteOpAdd
+
+# The write that makes a plan, as the backend's write paths take it.
+type PlannedWrite = PlannedWriteLineup | PlannedWriteTransact | PlannedWriteSchedule
 
 
 class PlanRequest(TypedDict):
@@ -3240,6 +3265,10 @@ class WeekRequest(TypedDict):
     ask: NotRequired[WeekAsk]
     # Also lay the week out for the terminal.
     terminal: NotRequired[TerminalAsk | None]
+    # The market's free agents for the week: with `market`, the terminal's layout names them among its players
+    # (`marketReady`), for an `add` to name. Left out, it reads as [].
+    pool: NotRequired[list[MarketFreeAgent]]
+    market: NotRequired[bool]
 
 
 class WeekFacts(TypedDict):
@@ -3439,6 +3468,9 @@ class LineupState(TypedDict):
     slots: NotRequired[list[LineupSlotDef]]
     # Left out, it reads as [].
     players: NotRequired[list[LineupPlayer]]
+    # ESPN's version of the board's seating: a write made on it names it, and ESPN refuses one made on a board
+    # that moved since. Absent from the desk's sample and from boards made in tests.
+    roster_version: NotRequired[str | None]
 
 
 class LineupSlotDef(TypedDict):
@@ -3602,6 +3634,27 @@ class TerminalAsk(TypedDict):
     team_name: NotRequired[str]
     # IANA zone ("America/Chicago"); ET when missing or unknown.
     tz: NotRequired[str | None]
+
+
+class MarketFreeAgent(TypedDict):
+    """A free agent as the backend's search gives him (`StreamerPlayerResp`)."""
+
+    player_id: NotRequired[int]
+    nba_player_id: NotRequired[int | None]
+    name: NotRequired[str]
+    team: NotRequired[str]
+    # Left out, it reads as [].
+    valid_positions: NotRequired[list[str]]
+    injury_status: NotRequired[str | None]
+    # "free_agent" or "waivers".
+    acquisition_status: NotRequired[str | None]
+    avg_points_last_n: NotRequired[float | None]
+    avg_points_season: NotRequired[float]
+    # The days left in the period he plays, by day index. Left out, it reads as [].
+    game_days: NotRequired[list[int]]
+    # His expected points on each of `game_days`, where the engine prices him.
+    live_values: NotRequired[list[float] | None]
+    games_remaining: NotRequired[int]
 
 
 class WeekAnswer(TypedDict):
@@ -4033,27 +4086,6 @@ class DeskFacts(TypedDict):
     moves: NotRequired[list[TodayRow]]
     # The matchup's stored scores, one a morning. Left out, it reads as [].
     history: NotRequired[list[ScoreSnapshot]]
-
-
-class MarketFreeAgent(TypedDict):
-    """A free agent as the backend's search gives him (`StreamerPlayerResp`)."""
-
-    player_id: NotRequired[int]
-    nba_player_id: NotRequired[int | None]
-    name: NotRequired[str]
-    team: NotRequired[str]
-    # Left out, it reads as [].
-    valid_positions: NotRequired[list[str]]
-    injury_status: NotRequired[str | None]
-    # "free_agent" or "waivers".
-    acquisition_status: NotRequired[str | None]
-    avg_points_last_n: NotRequired[float | None]
-    avg_points_season: NotRequired[float]
-    # The days left in the period he plays, by day index. Left out, it reads as [].
-    game_days: NotRequired[list[int]]
-    # His expected points on each of `game_days`, where the engine prices him.
-    live_values: NotRequired[list[float] | None]
-    games_remaining: NotRequired[int]
 
 
 class TeamGame(TypedDict):
@@ -4914,6 +4946,557 @@ class MacroPick(TypedDict):
     note: str
 
 
+class TerminalReadRequest(TypedDict):
+    """One ask, with the facts the backend read for it: only those the ask needs."""
+
+    # The team's week. No days for the night's games asked outside a team. Left out, it reads as {"week":
+    # {"matchup_period": 0, "days": [], "final": null}, "live": null, "matchup": null, "boards": null,
+    # "today_day": null, "verdicts": []}.
+    week: NotRequired[WeekFacts]
+    # The stream lanes, pickups still to be made, protections and add limits, and the pool's teams' games.
+    desk: NotRequired[DeskFacts]
+    # For `free_agents`: the week's free agents, as the backend's search ranks them. Left out, it reads as [].
+    pool: NotRequired[list[MarketFreeAgent]]
+    # For `games`: the night's games.
+    games: NotRequired[list[NbaGame]]
+    # For `pickups`: those still to be made, soonest first, then the last week's, newest first.
+    pickups: NotRequired[list[StoredPickup]]
+    # What to read; the pickups when none is named.
+    ask: NotRequired[ReadAsk]
+    # The reader's IANA zone, for times; ET when none or unknown.
+    tz: NotRequired[str | None]
+
+
+class NbaGame(TypedDict):
+    """One NBA game as the backend reads it (`GameInfo`)."""
+
+    game_id: NotRequired[str | None]
+    home_team: NotRequired[str]
+    away_team: NotRequired[str]
+    home_score: NotRequired[int | None]
+    away_score: NotRequired[int | None]
+    # "scheduled", "in_progress" or "final".
+    status: NotRequired[str]
+    period: NotRequired[int | None]
+    # "PT04M12.00S"
+    game_clock: NotRequired[str | None]
+    # "19:30"
+    start_time_et: NotRequired[str | None]
+
+
+class StoredPickup(TypedDict):
+    """One pickup as the backend stores it (`ScheduledPickup`)."""
+
+    id: int
+    nba_date: str
+    # "pending", "executed", "skipped", "failed", "cancelled" or "expired".
+    status: str
+    reason: NotRequired[str | None]
+    detail: NotRequired[str | None]
+    add: PickupPlayer
+    drop: NotRequired[PickupPlayer | None]
+    # When it is first tried, and when a deferred one is tried again. (RFC 3339)
+    not_before_at: str
+    # (RFC 3339)
+    next_attempt_at: NotRequired[str | None]
+    # (RFC 3339)
+    executed_at: NotRequired[str | None]
+    seated_slot: NotRequired[str | None]
+    lane_id: NotRequired[int | None]
+
+
+class PickupPlayer(TypedDict):
+    """A player of a stored pickup."""
+
+    player_id: int
+    name: str
+    team: NotRequired[str | None]
+    nba_player_id: NotRequired[int | None]
+
+
+class ReadAskPickups(TypedDict):
+    """The pickups scheduled, and what became of the last week's."""
+
+    what: Literal["pickups"]
+
+
+class ReadAskMatchup(TypedDict):
+    """The score, and one day of it spot against spot (none: today's)."""
+
+    what: Literal["matchup"]
+    day: NotRequired[int | None]
+
+
+class ReadAskFreeAgents(TypedDict):
+    """The free agents, by what each adds."""
+
+    what: Literal["free_agents"]
+    # The day he has to play, by index; none: anyone, by the week.
+    day: NotRequired[int | None]
+    # "C", "G", "PG/SF": any of the positions named.
+    pos: NotRequired[str | None]
+    n: NotRequired[int | None]
+    status: NotRequired[WaiverStatus | None]
+
+
+class ReadAskRoster(TypedDict):
+    """A roster over the week."""
+
+    what: Literal["roster"]
+    # The opponent's.
+    them: NotRequired[bool]
+
+
+class ReadAskGames(TypedDict):
+    """A night's games, and who of the matchup plays in each."""
+
+    what: Literal["games"]
+    # YYYY-MM-DD.
+    date: str
+
+
+class TerminalReadMatchup(TypedDict):
+    """The score, and one day of it spot against spot."""
+
+    what: Literal["matchup"]
+    week: WeekTag
+    # "points" or "categories".
+    format: str
+    you: SideScore
+    opp: SideScore
+    # A category league: the categories each side leads now.
+    record: MatchupRecord | None
+    categories: list[StatBar]
+    day: MatchDay | None
+    # How long it took to work out, in milliseconds.
+    ms: float
+
+
+class WeekTag(TypedDict):
+    """The week a team's answer is about."""
+
+    period: int
+    # "Dec 14 – 20"
+    range: str | None
+
+
+class SideScore(TypedDict):
+    """One side of the matchup."""
+
+    name: str
+    # Points so far and the projected finish; none in a category league, which `record` scores.
+    now: float | None
+    projected: float | None
+    # Starts still to play this week.
+    left: int
+
+
+class MatchupRecord(TypedDict):
+    """A category league's score."""
+
+    won: int
+    lost: int
+    tied: int
+
+
+class MatchDay(TypedDict):
+    """One day, spot against spot."""
+
+    index: int
+    # Its folder: "tue", or "tue-12-15" when a week has two Tuesdays.
+    key: str
+    # "Tue 12/15"
+    label: str
+    kind: DayKind
+    you: MatchDaySide
+    opp: MatchDaySide
+    rows: list[MatchDayRow]
+    # The spots are today's, not the day's own: how the opponent stands on a day ahead, and either side on a
+    # finished day nobody recorded.
+    asToday: FlagPerSide
+
+
+class MatchDaySide(TypedDict):
+    """One side's day: its points, and how many of its players are live, done and still to play."""
+
+    actual: float | None
+    projected: float | None
+    live: int
+    done: int
+    toPlay: int
+
+
+class MatchDayRow(TypedDict):
+    """One lineup spot, and who is in it on each side."""
+
+    slot: str
+    group: SeatGroup
+    you: MatchDayPlayer | None
+    opp: MatchDayPlayer | None
+    # Who leads the spot, by the points that count.
+    edge: Leader | None
+
+
+class MatchDayPlayer(TypedDict):
+    """A player in a spot, with his night."""
+
+    player: TerminalPlayer
+    game: TerminalGame | None
+    # Scored, or expected (`projected`).
+    points: float | None
+    projected: bool
+    counts: bool
+    health: str | None
+
+
+class TerminalReadFreeAgents(TypedDict):
+    """The free agents, by what each adds."""
+
+    what: Literal["free_agents"]
+    week: WeekTag
+    # The day they play, when the ask is a day's.
+    day: DayTag | None
+    # The first day an add made now counts, once that is no longer today.
+    addsFrom: DayTag | None
+    # The gains are a pickup's made for `day`, not now.
+    scheduled: bool
+    # The active spots of `day` no game fills: a game there benches nobody.
+    open: int | None
+    # Open roster spots: an add needs no drop.
+    room: int
+    # The player every row gives up, when they all give up the same one.
+    drop: TerminalPlayer | None
+    adds: MatchupAdds | None
+    # How many fit the ask; `rows` are the best of them.
+    found: int
+    rows: list[FreeAgentRow]
+    # How long it took to work out, in milliseconds.
+    ms: float
+
+
+class DayTag(TypedDict):
+    """A day of the week as the shell names it."""
+
+    index: int
+    # Its folder: "tue", or "tue-12-15" when a week has two Tuesdays.
+    key: str
+    # "Tue 12/15"
+    label: str
+    kind: DayKind
+
+
+class FreeAgentRow(TypedDict):
+    """A free agent, and what he adds."""
+
+    player: ShellPlayer
+    # Who he plays on `day`: "@LAL".
+    opp: str | None
+    # What he adds to `day`, and to the week.
+    day: float | None
+    week: float
+    # Points a game: over `day` or the games left where the engine prices him, else his recent average.
+    worth: float
+    season: float
+    # The days left he plays, by index.
+    plays: list[int]
+    health: str | None
+    waivers: bool
+    # Who is given up for him, when the rows don't all give up the same player.
+    drop: TerminalPlayer | None
+
+
+class TerminalReadRoster(TypedDict):
+    """A side's players, in lineup order."""
+
+    what: Literal["roster"]
+    week: WeekTag
+    team: str
+    # The opponent's.
+    them: bool
+    days: list[DayTag]
+    # The day the spots are from.
+    spots: DayTag | None
+    rows: list[RosterRow]
+    # How long it took to work out, in milliseconds.
+    ms: float
+
+
+class RosterRow(TypedDict):
+    """A roster spot, and who is in it."""
+
+    slot: str
+    group: SeatGroup
+    # None: an open spot.
+    player: ShellPlayer | None
+    # Each day's game, none on a day without one.
+    days: list[RosterCell | None]
+    # His games still to finish, those he is ruled out of left out.
+    left: int
+    # Expected points a game this week, and over the rest of the season.
+    worth: float | None
+    season: float | None
+    health: str | None
+    # Why he is out, or may be.
+    reason: str | None
+    notes: list[str]
+
+
+class RosterCell(TypedDict):
+    """A player's game on a day."""
+
+    state: CellState
+    opp: str | None
+    # Scored, or expected.
+    points: float | None
+    counts: bool
+
+
+class TerminalReadGames(TypedDict):
+    """A night's games."""
+
+    what: Literal["games"]
+    # YYYY-MM-DD, and "Tue 12/22".
+    date: str
+    label: str
+    # The night's day of the team's week; none outside a team, and on a night of another week.
+    day: DayTag | None
+    games: list[NightGame]
+    # How long it took to work out, in milliseconds.
+    ms: float
+
+
+class NightGame(TypedDict):
+    """One of them, and who of the matchup plays in it."""
+
+    id: str | None
+    away: str
+    home: str
+    awayScore: int | None
+    homeScore: int | None
+    state: NightGameState
+    # "7:30P", "Q3 4:12", "final".
+    when: str
+    # Who of the matchup plays in it, those in the lineup first.
+    you: list[NightGamePlayer]
+    opp: list[NightGamePlayer]
+
+
+class NightGamePlayer(TypedDict):
+    """A player of the matchup who plays in it."""
+
+    player: TerminalPlayer
+    # Scored so far; none before the tip.
+    points: float | None
+    # In the lineup, so his points count.
+    counts: bool
+    health: str | None
+
+
+class TerminalReadPickups(TypedDict):
+    """The pickups scheduled, what became of the last week's, and the adds left."""
+
+    what: Literal["pickups"]
+    week: WeekTag
+    adds: MatchupAdds | None
+    # Still to be made, soonest first.
+    waiting: list[PickupRow]
+    # The last week's, newest first.
+    done: list[PickupRow]
+    # How long it took to work out, in milliseconds.
+    ms: float
+
+
+class PickupRow(TypedDict):
+    """A pickup, as the shell prints it."""
+
+    id: int
+    # The day it is for: "Thu 12/24".
+    day: str
+    add: TerminalPlayer
+    team: str | None
+    drop: TerminalPlayer | None
+    status: str
+    # When it is tried, or was made, on the reader's clock: "Wed 12/23 7:05P". None once it is due.
+    at: str | None
+    # Why it waits, where he went, or why it didn't go through.
+    note: str | None
+    # A stream lane's: the lane made it and cancels it.
+    lane: bool
+
+
+class WritePlanRequest(TypedDict):
+    """One write asked of a team's week, with the facts the desk reads for it."""
+
+    # The team's week, as `/v1/week` takes it.
+    week: WeekFacts
+    # The stream lanes, pickups still to be made, protections and add limits a write is checked against, and
+    # the pool's teams' games.
+    desk: NotRequired[DeskFacts]
+    # The free agents the market's search lists for the week: an `add` names one of them. Left out, it reads
+    # as [].
+    pool: NotRequired[list[MarketFreeAgent]]
+    # The write, and where it was typed.
+    ask: WriteAsk
+
+
+class WriteAsk(TypedDict):
+    """The write that was typed, and where."""
+
+    # The team's name, as the plan prints it.
+    team: str
+    # The day the prompt is in, by index; none: today (a lineup write) or now (an add or a drop).
+    day: NotRequired[int | None]
+    op: WriteOp
+    # The reader's IANA zone, for tip times; ET when none or unknown.
+    tz: NotRequired[str | None]
+
+
+class WriteOpSwap(TypedDict):
+    """Each takes the other's spot."""
+
+    kind: Literal["swap"]
+    a: int
+    b: int
+
+
+class WriteOpStart(TypedDict):
+    """Into the first open spot he can play, or in place of a starter with no game."""
+
+    kind: Literal["start"]
+    p: int
+
+
+class WriteOpBench(TypedDict):
+    """To the bench."""
+
+    kind: Literal["bench"]
+    p: int
+
+
+class WriteOpDrop(TypedDict):
+    """Off the roster, now."""
+
+    kind: Literal["drop"]
+    p: int
+
+
+class WriteOpAdd(TypedDict):
+    """A free agent picked up, into an open spot (`drop` none) or in place of one of yours; on a later day
+    the prompt is in, a pickup scheduled for that day.
+    """
+
+    kind: Literal["add"]
+    fa: int
+    drop: NotRequired[int | None]
+
+
+class WritePlanAnswer(TypedDict):
+    """What a write will do and the write that makes it: `plan` with `write`, or `error` alone."""
+
+    plan: NotRequired[WritePlan | None]
+    write: NotRequired[PlannedWrite | None]
+    # Why it can't be made, for the person who typed it.
+    error: NotRequired[str | None]
+    # How long it took to work out, in milliseconds.
+    ms: float
+
+
+class WritePlan(TypedDict):
+    """What a write will do, as the shell prints it. Its `id`, which names the kept plan to its send, is
+    the backend's to give.
+    """
+
+    # `lineup`, `add` or `drop`.
+    kind: str
+    team: str
+    # "Tue 12/22": the lineup's day, or the day a pickup is scheduled for.
+    day: str | None
+    moves: list[WritePlanMove]
+    # The days after it that ESPN carries the lineup into ("Wed–Sun").
+    carries: str | None
+    add: WritePlanPlayer | None
+    # The free agent's games from the day he counts (`lands`).
+    games: int | None
+    # The day he counts from ("Wed"); "then" for a day the week doesn't name.
+    lands: str | None
+    drop: WritePlanPlayer | None
+    # "Made now, counts today".
+    timing: str | None
+    # The day a drop made after today's first tip leaves the roster.
+    leaves: str | None
+    # Scheduled for a later day, not made now.
+    scheduled: bool
+    # What it does to the week, as projected.
+    gain: float | None
+    # Adds left this matchup before this one.
+    addsLeft: int | None
+
+
+# One move of a lineup plan.
+WritePlanMove = TypedDict("WritePlanMove", {
+    "who": "TerminalPlayer",
+    # "start", "bench" or "move".
+    "role": "str",
+    "from": "str",
+    "to": "str",
+    # "@LAL 7:30P".
+    "game": "str | None",
+    # "out", "day to day".
+    "status": "str | None",
+    "proj": "float | None",
+    "hasGame": "bool",
+})
+
+
+class WritePlanPlayer(TypedDict):
+    """A player in a plan."""
+
+    who: TerminalPlayer
+    # "SAS", "PF/C · SAS".
+    team: str | None
+    # His rest-of-season value a game (none: his average stands in).
+    ros: float | None
+    avg: float | None
+
+
+class PlannedWriteLineup(TypedDict):
+    """Lineup moves on one ESPN day (`LineupEditorService.apply_manual`)."""
+
+    kind: Literal["lineup"]
+    day: int
+    scoring_period_id: int
+    roster_version: str
+    moves: list[LineupMove]
+
+
+class LineupMove(TypedDict):
+    """One slot change: from the slot ESPN's board shows to the one asked for."""
+
+    player_id: int
+    from_slot_id: int
+    to_slot_id: int
+
+
+class PlannedWriteTransact(TypedDict):
+    """An add, a drop or both, made now on today's board (`RosterTransactionService.apply`)."""
+
+    kind: Literal["transact"]
+    add: int | None
+    drop: int | None
+    scoring_period_id: int
+    roster_version: str
+
+
+class PlannedWriteSchedule(TypedDict):
+    """A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`)."""
+
+    kind: Literal["schedule"]
+    add: int
+    drop: int | None
+    day: int
+    scoring_period_id: int
+
+
 STREAM_PLAN: Route[PlanRequest, StreamPlan] = Route(
     "stream_plan", "POST", "/v1/stream/plan", PlanRequest, StreamPlan)
 
@@ -4994,3 +5577,9 @@ WEEK_DESK_MARKET: Route[PoolRequest, PoolAnswer] = Route(
 
 TERMINAL_MACRO: Route[MacroRequest, MacroAnswer] = Route(
     "terminal_macro", "POST", "/v1/terminal/macro", MacroRequest, MacroAnswer)
+
+TERMINAL_READ: Route[TerminalReadRequest, TerminalRead] = Route(
+    "terminal_read", "POST", "/v1/terminal/read", TerminalReadRequest, TerminalRead)
+
+TERMINAL_PLAN: Route[WritePlanRequest, WritePlanAnswer] = Route(
+    "terminal_plan", "POST", "/v1/terminal/plan", WritePlanRequest, WritePlanAnswer)

@@ -188,7 +188,8 @@ A document that only TypeScript reads may be FastAPI's own, whole: query paramet
 stream of events. Go and Python name the first of those they meet, and stop.
 `x-enum-descriptions`, or a `description` beside each `const`, says what each word means. A value may also be a
 map, a tuple, or a choice between messages, told apart by a field that holds a different word in each
-(`"do": "add"`). In Go a choice stays `json.RawMessage`, with a struct written for each case.
+(`"do": "add"`). What a message holds beside its choice is written into every case. In Go a choice stays
+`json.RawMessage`, with a struct written for each case.
 
 **A service in Rust** has its document from the types it already reads and writes, through
 [schemars](https://docs.rs/schemars) (`tests/shapes` is a small one, whole):

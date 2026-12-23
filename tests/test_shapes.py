@@ -207,6 +207,22 @@ def test_a_choice_between_messages_with_names_of_their_own(document):
     assert "type Press = Add | Drop\n" in python.write(read("desk", document))
 
 
+def test_a_choice_with_a_field_beside_it_has_it_in_every_case(shapes):
+    """An answer that is one of several shapes, with how long it took (serde's flatten)."""
+    schemas = shapes["components"]["schemas"]
+    timed = schemas["BoardAnswer"]
+    schemas["BoardAnswer"] = {"type": "object", "required": ["ms"], "properties": {"ms": timed["properties"]["ms"]}, "oneOf": [
+        {"$ref": "#/components/schemas/Move", "type": "object", "required": ["what"],
+         "properties": {"what": {"type": "string", "const": "move"}}},
+        {"type": "object", "required": ["what"], "properties": {"what": {"type": "string", "const": "none"}}}]}
+    contract = read("shapes", shapes)
+    assert contract.types["BoardAnswer"].cases == {"move": "BoardAnswerMove", "none": "BoardAnswerNone"}
+    assert [list(contract.types[f"BoardAnswer{word}"].fields) for word in ("Move", "None")] == [
+        ["what", "add", "ms"], ["what", "ms"]]
+    assert "type BoardAnswer = BoardAnswerMove | BoardAnswerNone\n" in python.write(contract)
+    assert "Move" in contract.types                              # the message itself is still the ask's
+
+
 # What it can't write, and what an older build can't take.
 
 @pytest.mark.parametrize("edit, says", [
