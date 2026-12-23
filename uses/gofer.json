@@ -1,0 +1,141 @@
+{
+ "reader": "gofer",
+ "programs": [
+  {
+   "name": "clock",
+   "reads": [
+    {
+     "document": "data-platform",
+     "pinned": "4e3d8ad96904ee20b0a5cb895c5facc0d23aae84",
+     "names": [
+      "Engine/poke",
+      "LivePlaysRequest",
+      "LivePlaysResponse",
+      "LiveSheet",
+      "LiveSheetGame",
+      "LiveSheetLine",
+      "LiveStatsResponse",
+      "NbaGameId",
+      "NbaPlayerId",
+      "Night/state",
+      "NightState",
+      "PlaysChange",
+      "Poke",
+      "Source/tick",
+      "Tick",
+      "read_live_plays",
+      "trigger_live_stats"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flows",
+   "reads": [
+    {
+     "document": "backend",
+     "pinned": "4e3d8ad96904ee20b0a5cb895c5facc0d23aae84",
+     "names": [
+      "Account/save",
+      "Ask/cancel",
+      "Ask/look",
+      "Ask/schedule",
+      "AskAnswer",
+      "Calendar/look",
+      "CancelAsk",
+      "CancelPickup",
+      "ChangeLane",
+      "Lane/change",
+      "Lane/start",
+      "LaneAnswer",
+      "Look",
+      "LookAtTeam",
+      "NbaPlayerId",
+      "NewsItemId",
+      "Pickup/cancel",
+      "Pickup/schedule",
+      "PickupAnswer",
+      "PickupOutcome",
+      "RetentionAnswer",
+      "SaveSettings",
+      "ScheduleAsk",
+      "SchedulePickup",
+      "ScratchAnswer",
+      "ScratchedPlayer",
+      "SettingsAnswer",
+      "SettingsOutcome",
+      "StartLane",
+      "Team/look",
+      "TeamAnswer",
+      "Timer",
+      "Timers",
+      "Told",
+      "VerdictKey",
+      "answer_late_scratch",
+      "attempt_pickup",
+      "cancel_ask",
+      "cancel_pickup",
+      "change_lane",
+      "decide_lanes",
+      "look_at_team",
+      "read_timers",
+      "redact_old_questions",
+      "run_asks",
+      "save_settings",
+      "start_lane",
+      "store_ask",
+      "write_pickup"
+     ]
+    },
+    {
+     "document": "data-platform",
+     "pinned": "4e3d8ad96904ee20b0a5cb895c5facc0d23aae84",
+     "names": [
+      "Engine/poke",
+      "Heard",
+      "LateScratch",
+      "LiveStatsResponse",
+      "Look",
+      "LookAnswer",
+      "Night/state",
+      "NightMemory",
+      "NightPricesKept",
+      "NightState",
+      "Poke",
+      "Source/tick",
+      "Taken",
+      "Tick",
+      "TimedObject",
+      "Timers",
+      "keep_night_prices",
+      "look_at_calendar",
+      "look_at_morning",
+      "look_at_night",
+      "look_at_source",
+      "look_at_unread_news",
+      "read_timers"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "live-wire",
+   "reads": [
+    {
+     "document": "data-platform",
+     "pinned": "4e3d8ad96904ee20b0a5cb895c5facc0d23aae84",
+     "names": [
+      "LivePlaysResponse",
+      "LiveSheet",
+      "LiveSheetGame",
+      "LiveSheetLine",
+      "LiveStatsResponse",
+      "NbaGameId",
+      "NbaPlayerId",
+      "PlaysChange"
+     ]
+    }
+   ]
+  }
+ ]
+}
