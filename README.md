@@ -199,6 +199,7 @@ used, whether or not the code reads it: step 2 is then only to pin the commit fr
 What the reports can't tell:
 
 - **A reader that hasn't said which fields it uses** may use any. Nothing can be taken away until it has.
+- **What a reader starts to use later.** The check goes by the reports of the moment that the service's pull request is checked.
 - **A message handed on whole**, or read through types that the reader wrote for itself. When a reader calls for a message
   and reads none of its fields, the pull request passes with a warning that names it.
 - **A program that isn't in the table of documents**, a page that was opened before the readers let go, a query parameter,
