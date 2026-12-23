@@ -600,6 +600,33 @@
         }
       }
     },
+    "/v1/experiments": {
+      "post": {
+        "operationId": "experiments",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExperimentsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentsAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/preseason": {
       "post": {
         "operationId": "preseason",
@@ -7337,6 +7364,477 @@
           "had_points"
         ],
         "description": "One player's night, for the list of what was said and what happened."
+      },
+      "ExperimentsAnswer": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The coefficients this build prices on."
+          },
+          "ideas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListedIdea"
+            },
+            "description": "In the order of the file."
+          },
+          "earlier": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarlierIdea"
+            }
+          }
+        },
+        "required": [
+          "model",
+          "ideas",
+          "earlier"
+        ],
+        "description": "Every idea and every run."
+      },
+      "ListedIdea": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IdeaKind"
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "aim": {
+            "$ref": "#/components/schemas/IdeaAim"
+          },
+          "needs": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "variants": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The sets of values a run tries."
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdeaRun"
+            },
+            "description": "The newest first."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "why",
+          "kind",
+          "since",
+          "aim",
+          "needs",
+          "variants",
+          "runs"
+        ],
+        "description": "One idea as the route tells it."
+      },
+      "IdeaKind": {
+        "oneOf": [
+          {
+            "type": "string",
+            "const": "new",
+            "description": "Something the live model does not do."
+          },
+          {
+            "type": "string",
+            "const": "live",
+            "description": "Something it does, taken away."
+          }
+        ],
+        "description": "Whether an idea adds to the live model or takes a part of it away."
+      },
+      "IdeaAim": {
+        "type": "string",
+        "enum": [
+          "points",
+          "minutes",
+          "chance"
+        ],
+        "description": "What an idea is meant to move. Its values are picked on this, and it is judged on the whole board."
+      },
+      "IdeaRun": {
+        "type": "object",
+        "properties": {
+          "idea": {
+            "type": "string"
+          },
+          "on": {
+            "type": "string",
+            "format": "date"
+          },
+          "model": {
+            "type": "string",
+            "description": "The coefficients it was held to."
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nights": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The nights priced on their own morning, and the lines of players who played on them."
+          },
+          "lines": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          },
+          "variants": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The sets of values it was tried with."
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "The best of them over every season: what would go live."
+          },
+          "agreed": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The seasons whose values, picked on all the others, were those too."
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/IdeaVerdict"
+          },
+          "board": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardMark"
+            },
+            "description": "Each season on the values the other seasons picked."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupMark"
+            }
+          }
+        },
+        "required": [
+          "idea",
+          "on",
+          "model",
+          "seasons",
+          "nights",
+          "lines",
+          "variants",
+          "values",
+          "agreed",
+          "verdict",
+          "board",
+          "groups"
+        ],
+        "description": "One run of an idea."
+      },
+      "IdeaVerdict": {
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "worse"
+            ]
+          },
+          {
+            "type": "string",
+            "const": "better",
+            "description": "Better at something, and worse at nothing by more than `TOLERATED`."
+          },
+          {
+            "type": "string",
+            "const": "mixed",
+            "description": "Better at one thing and worse at another, and neither is small beside the other."
+          },
+          {
+            "type": "string",
+            "const": "same",
+            "description": "Nothing that could be told from luck, or that mattered."
+          }
+        ],
+        "description": "What a run came to, over the whole board."
+      },
+      "BoardMark": {
+        "type": "object",
+        "properties": {
+          "when": {
+            "$ref": "#/components/schemas/BoardWhen"
+          },
+          "figure": {
+            "$ref": "#/components/schemas/BoardFigure"
+          },
+          "base": {
+            "type": "number",
+            "format": "double",
+            "description": "How the base and the idea read."
+          },
+          "idea": {
+            "type": "number",
+            "format": "double"
+          },
+          "gain": {
+            "type": "number",
+            "format": "double",
+            "description": "How much better the idea reads, as a share of the base: below 0 is worse."
+          },
+          "noise": {
+            "type": "number",
+            "format": "double",
+            "description": "How far luck alone moves that share: one standard error."
+          },
+          "better": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The seasons it is better in."
+          },
+          "worse": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The seasons it is worse in. In one where it changes nothing it is neither."
+          },
+          "seasons": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "How many seasons both were scored on."
+          },
+          "reads": {
+            "$ref": "#/components/schemas/BoardReads"
+          }
+        },
+        "required": [
+          "when",
+          "figure",
+          "base",
+          "idea",
+          "gain",
+          "noise",
+          "better",
+          "worse",
+          "seasons",
+          "reads"
+        ],
+        "description": "One line of the board: an idea held to the model it was tried on."
+      },
+      "BoardWhen": {
+        "oneOf": [
+          {
+            "type": "string",
+            "const": "tonight",
+            "description": "That morning, on the injury report of the evening before."
+          },
+          {
+            "type": "string",
+            "const": "tipoff",
+            "description": "The same nights as the lineups lock, on the day's own report: who is out is mostly known."
+          },
+          {
+            "type": "string",
+            "const": "week",
+            "description": "Seven days ahead."
+          },
+          {
+            "type": "string",
+            "const": "month",
+            "description": "Twenty-eight days ahead."
+          },
+          {
+            "type": "string",
+            "const": "rest_of_season",
+            "description": "All the games left."
+          }
+        ],
+        "description": "When a night was priced, or what was, for a figure of the board."
+      },
+      "BoardFigure": {
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "minutes"
+            ]
+          },
+          {
+            "type": "string",
+            "const": "points",
+            "description": "The typical miss of a line, in points."
+          },
+          {
+            "type": "string",
+            "const": "points_at_his_minutes",
+            "description": "The typical miss in points had his minutes been known."
+          },
+          {
+            "type": "string",
+            "const": "chance",
+            "description": "Brier's score of the chance to play."
+          },
+          {
+            "type": "string",
+            "const": "games",
+            "description": "The typical miss in games played."
+          },
+          {
+            "type": "string",
+            "const": "pickups",
+            "description": "The points a night's three best pickups came to, each. Higher is better."
+          },
+          {
+            "type": "string",
+            "const": "close_calls",
+            "description": "The share of close start-or-sit calls it had right. Higher is better."
+          }
+        ],
+        "description": "What the board judges."
+      },
+      "BoardReads": {
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "better",
+              "same",
+              "maybe_worse",
+              "worse"
+            ]
+          },
+          {
+            "type": "string",
+            "const": "maybe_better",
+            "description": "More than luck usually does, and not enough to act on: one in twenty of these is luck."
+          }
+        ],
+        "description": "What a comparison comes to."
+      },
+      "GroupMark": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "base": {
+            "type": "number",
+            "format": "double",
+            "description": "How the base and the idea read."
+          },
+          "idea": {
+            "type": "number",
+            "format": "double"
+          },
+          "gain": {
+            "type": "number",
+            "format": "double",
+            "description": "How much better the idea reads, as a share of the base: below 0 is worse."
+          },
+          "noise": {
+            "type": "number",
+            "format": "double",
+            "description": "How far luck alone moves that share: one standard error."
+          },
+          "better": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The seasons it is better in."
+          },
+          "worse": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The seasons it is worse in. In one where it changes nothing it is neither."
+          },
+          "seasons": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "How many seasons both were scored on."
+          },
+          "reads": {
+            "$ref": "#/components/schemas/BoardReads"
+          }
+        },
+        "required": [
+          "by",
+          "key",
+          "base",
+          "idea",
+          "gain",
+          "noise",
+          "better",
+          "worse",
+          "seasons",
+          "reads"
+        ],
+        "description": "The morning's points again, for the players alike in one way (`scorecard::Group`)."
+      },
+      "EarlierIdea": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "gain": {
+            "type": "number",
+            "format": "double",
+            "description": "How much smaller the typical miss was with it, as a share, and the range luck leaves."
+          },
+          "low": {
+            "type": "number",
+            "format": "double"
+          },
+          "high": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "group",
+          "name",
+          "gain",
+          "low",
+          "high"
+        ],
+        "description": "An idea measured before the scoreboard: a correction to the next game's line, sized on the\nseasons before the one it was scored on."
       },
       "PreseasonAnswer": {
         "type": "object",
@@ -16215,6 +16713,12 @@
           "line"
         ],
         "description": "His average so far this season, as of that morning."
+      },
+      "ExperimentsRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Nothing to say: the whole list is the answer.",
+        "properties": {}
       },
       "PreseasonRequest": {
         "type": "object",
