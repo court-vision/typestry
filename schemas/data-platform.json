@@ -215,7 +215,8 @@
                 "day-turn",
                 "data-quality",
                 "preseason-market",
-                "playoffs"
+                "playoffs",
+                "pre-game"
               ],
               "type": "string",
               "description": "A job that comes round on the calendar.",
@@ -223,7 +224,8 @@
                 "3:05 AM ET, once the fantasy day has turned: the engine prices the new day, and the day's morning and night get their times",
                 "7:00 AM ET: the morning check",
                 "11:00 UTC each day of the draft-prep window: ESPN's draft market, then our projection",
-                "06:00 UTC each postseason morning: the bracket, then the postseason's box scores"
+                "06:00 UTC each postseason morning: the bracket, then the postseason's box scores",
+                "when the next team's daily actions or lineup alert falls due: runs what is due on every team"
               ],
               "title": "Job"
             }
@@ -261,6 +263,124 @@
             }
           }
         }
+      }
+    },
+    "/v1/internal/flows/sources/{source}/look": {
+      "post": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Look At Source",
+        "description": "Read an outside source if one of its feeds is due, store it, and pass on everything stored since the\nmark: what the engine reads, the late scratches, and what Dime hears.",
+        "operationId": "look_at_source",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "availability",
+                "news",
+                "profiles",
+                "schedule"
+              ],
+              "type": "string",
+              "description": "An outside source that can't tell us when it changes, so gofer's clock has it read on a beat.",
+              "x-enum-descriptions": [
+                "who is out: the NBA's injury report, ESPN's lists and the box scores before a tip. Every 2 minutes",
+                "the news feeds. Every 5 minutes",
+                "which NBA team each player is on. Daily",
+                "the NBA's schedule: tip times, moved and postponed games. Weekly"
+              ],
+              "title": "Source"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Look"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/news-reader/look": {
+      "post": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Look At Unread News",
+        "description": "Ask the model what the unread news says about each player's next game, and store what it is sure of.",
+        "operationId": "look_at_unread_news",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Look"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/v1/internal/flows/timers": {
@@ -326,6 +446,45 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/NightState"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Taken"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Source/tick": {
+      "post": {
+        "summary": "Source.tick",
+        "description": "Read the source now, and pass on what has changed since it was last passed on. The key is the source's name. Sent by gofer's clock.",
+        "operationId": "source_tick",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tick"
               }
             }
           },
@@ -581,6 +740,106 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Heard": {
+        "properties": {
+          "team_id": {
+            "$ref": "#/components/schemas/TeamId",
+            "description": "which team"
+          },
+          "verdicts": {
+            "items": {
+              "$ref": "#/components/schemas/VerdictKey"
+            },
+            "type": "array",
+            "title": "Verdicts",
+            "description": "the players whose verdict changed"
+          },
+          "news": {
+            "items": {
+              "$ref": "#/components/schemas/NewsItemId"
+            },
+            "type": "array",
+            "title": "News",
+            "description": "the news items about its players"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "verdicts",
+          "news"
+        ],
+        "title": "Heard",
+        "description": "What has come in about the players on a team Dime listens for."
+      },
+      "LateScratch": {
+        "properties": {
+          "player_id": {
+            "$ref": "#/components/schemas/NbaPlayerId",
+            "description": "who"
+          },
+          "game_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Game Date",
+            "description": "the night of his game, an Eastern date"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict",
+            "description": "what it is now: out, doubtful or available"
+          },
+          "previous_verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "what it was; none: he had no verdict before"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "the injury, as the source words it"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "which source decided it (nba.player_availability.decided_by)"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Changed At",
+            "description": "when it changed: with the player and the night, which change this is"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "game_date",
+          "verdict",
+          "changed_at"
+        ],
+        "title": "LateScratch",
+        "description": "A player's verdict for a game not yet tipped has changed, and teams that have him may want a swap."
       },
       "LivePlaysData": {
         "properties": {
@@ -1066,6 +1325,18 @@
               }
             ],
             "description": "a Night's memory"
+          },
+          "mark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark",
+            "description": "the object's mark, as its last answer gave it; none: it has none yet"
           }
         },
         "type": "object",
@@ -1116,6 +1387,36 @@
               }
             ],
             "description": "a Night's memory from here on"
+          },
+          "mark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark",
+            "description": "what the next look has to know of this one, for the object to keep and send back, unread; none: what it\nkeeps stands. A Source's says how far it has passed on what it stored: an answer carries everything since\nthe mark it was sent, so one that is lost loses nothing"
+          },
+          "late_scratches": {
+            "items": {
+              "$ref": "#/components/schemas/LateScratch"
+            },
+            "type": "array",
+            "title": "Late Scratches",
+            "description": "the verdict changes teams may want a swap for, oldest first: each goes to its LateScratch object",
+            "default": []
+          },
+          "heard": {
+            "items": {
+              "$ref": "#/components/schemas/Heard"
+            },
+            "type": "array",
+            "title": "Heard",
+            "description": "what Dime hears, by team: each goes to its Team object",
+            "default": []
           }
         },
         "type": "object",
@@ -1184,6 +1485,11 @@
         "type": "integer",
         "description": "a player in the NBA's numbering (nba.players.id)"
       },
+      "NewsItemId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "a stored news item (nba.news_items.id)"
+      },
       "NightMemory": {
         "properties": {
           "final": {
@@ -1209,6 +1515,18 @@
             ],
             "title": "Batch",
             "description": "the record (nba.pipeline_batches) of the stretch of pipelines now running, while one is"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule",
+            "description": "what the games ahead read as when the last look answered (a fingerprint), so that a change is passed on"
           }
         },
         "type": "object",
@@ -1396,18 +1714,45 @@
         "title": "Taken",
         "description": "What an object answers something it is told."
       },
+      "TeamId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "a team someone saved in Court Vision (usr.teams.team_id), not an NBA team"
+      },
+      "Tick": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "when the beat was"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at"
+        ],
+        "title": "Tick",
+        "description": "The clock's beat for a source: read it now."
+      },
       "TimedObject": {
         "type": "string",
         "enum": [
           "Night",
           "Morning",
-          "Calendar"
+          "Calendar",
+          "Source",
+          "NewsReader",
+          "Team"
         ],
         "description": "An object of the flows service that this service gives a time.",
         "x-enum-descriptions": [
           "one game night, by its date: the post-game pipelines",
           "one day's rankings, by its date: the projection, the boards, the scores and the analyst",
-          "a job of the calendar, by its name"
+          "a job of the calendar, by its name",
+          "an outside source, by its name: read on the clock's beat",
+          "what the stored news says about a player's next game, read by a model. The key is `nba`",
+          "a team Dime runs, by its id: its check-ins (the backend's steps)"
         ]
       },
       "Timer": {
@@ -1544,6 +1889,49 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Verdict": {
+        "type": "string",
+        "enum": [
+          "out",
+          "doubtful",
+          "questionable",
+          "day_to_day",
+          "probable",
+          "available",
+          "unknown"
+        ],
+        "description": "Whether a player plays, as every source together has it.",
+        "x-enum-descriptions": [
+          "he doesn't play",
+          "he most likely doesn't",
+          "it is open",
+          "he is hurt, and nobody has said more about the game",
+          "he most likely plays",
+          "he plays, or nothing says he doesn't",
+          "the sources don't settle it"
+        ]
+      },
+      "VerdictKey": {
+        "properties": {
+          "player_id": {
+            "$ref": "#/components/schemas/NbaPlayerId",
+            "description": "who"
+          },
+          "game_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Game Date",
+            "description": "the night, an Eastern date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "game_date"
+        ],
+        "title": "VerdictKey",
+        "description": "A player's verdict for one night, by its key: the reader reads the rest from the database."
       }
     },
     "securitySchemes": {

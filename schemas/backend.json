@@ -498,6 +498,169 @@
         }
       }
     },
+    "/v1/internal/flows/late-scratches/answer": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Answer Late Scratch",
+        "description": "Make, or suggest, the swap a verdict change calls for on every team that wants one, once each.",
+        "operationId": "answer_late_scratch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScratchedPlayer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScratchStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/internal/flows/teams/{team_id}/look": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Look At Team",
+        "description": "Look at a team Dime runs: record what came in about its players, start a check-in that is due, and say\nwhen to look next.",
+        "operationId": "look_at_team",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookAtTeam"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/accounts/{user_id}/save": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Save Settings",
+        "description": "Store the settings a user saved, and say which objects have to look again. Run again, it answers as it\ndid.",
+        "operationId": "save_settings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/internal/flows/questions/redact": {
       "post": {
         "tags": [
@@ -810,6 +973,123 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AskAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Team/look": {
+      "post": {
+        "summary": "Team.look",
+        "description": "Look at a team Dime runs: its check-in has ended, so what came in meanwhile can be answered.",
+        "operationId": "team_look",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Look"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Told"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Account/save": {
+      "post": {
+        "summary": "Account.save",
+        "description": "Save a user's settings, and have what follows from them look again. The key is the user's id: the account's own settings reach every team of the user's, so one save at a time.",
+        "operationId": "account_save",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Calendar/look": {
+      "post": {
+        "summary": "Calendar.look",
+        "description": "Have a job of the calendar look now: a team was added, say, which pre-game doesn't know yet.",
+        "operationId": "calendar_look",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Look"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Told"
                 }
               }
             }
@@ -1311,6 +1591,43 @@
         "title": "Look",
         "description": "Something the object waits on has changed: look now rather than at its time."
       },
+      "LookAtTeam": {
+        "properties": {
+          "verdicts": {
+            "items": {
+              "$ref": "#/components/schemas/VerdictKey"
+            },
+            "type": "array",
+            "title": "Verdicts",
+            "description": "the players whose verdict changed"
+          },
+          "news": {
+            "items": {
+              "$ref": "#/components/schemas/NewsItemId"
+            },
+            "type": "array",
+            "title": "News",
+            "description": "the news items about its players"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdicts",
+          "news"
+        ],
+        "title": "LookAtTeam",
+        "description": "What has come in about a team's players since the last look that was answered."
+      },
+      "NbaPlayerId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "a player in the NBA's numbering (nba.players.id), not ESPN's"
+      },
+      "NewsItemId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "a stored news item (nba.news_items.id)"
+      },
       "PickupAnswer": {
         "properties": {
           "outcome": {
@@ -1574,6 +1891,45 @@
         "title": "RetentionStepResp",
         "description": "The envelope around the sweep's answer."
       },
+      "SaveSettings": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SettingsKind",
+            "description": "which settings"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the team they are for; none for the account's"
+          },
+          "values": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Values",
+            "description": "the fields that were sent, as the backend stores them, passed on unread"
+          },
+          "good_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Good Until",
+            "description": "when the caller stops waiting: a write that would land later doesn't"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "values",
+          "good_until"
+        ],
+        "title": "SaveSettings",
+        "description": "Settings a user saved, checked by the backend, to store and to act on: what is due on a team follows\nfrom them."
+      },
       "ScheduleAsk": {
         "properties": {
           "ask_id": {
@@ -1738,6 +2094,328 @@
         "title": "SchedulePickup",
         "description": "A pickup the backend has checked against the board and the pool, to store and to make at its time."
       },
+      "ScratchAnswer": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/ScratchOutcome",
+            "description": "what happened"
+          },
+          "teams": {
+            "type": "integer",
+            "title": "Teams",
+            "description": "how many teams this step answered",
+            "default": 0
+          },
+          "applied": {
+            "type": "integer",
+            "title": "Applied",
+            "description": "how many of them had a swap made",
+            "default": 0
+          },
+          "emailed": {
+            "type": "integer",
+            "title": "Emailed",
+            "description": "how many owners were emailed",
+            "default": 0
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At",
+            "description": "again: when to ask again. None once his game day is over"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "ScratchAnswer",
+        "description": "What came of a verdict change."
+      },
+      "ScratchOutcome": {
+        "type": "string",
+        "enum": [
+          "answered",
+          "again",
+          "superseded",
+          "known"
+        ],
+        "description": "What the step did about a verdict change. An answer, never an error, so nothing retries a step that gave one.",
+        "x-enum-descriptions": [
+          "every team that wants it has had its swap or its email",
+          "some teams couldn't be answered yet (ESPN was busy, or another swap held the team): ask again at `due_at`. The others are done",
+          "the verdict has moved on since, so this change calls for nothing",
+          "it was answered before, or his game has tipped: there is nothing left to do"
+        ]
+      },
+      "ScratchStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScratchAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "ScratchStepResp",
+        "description": "The envelope around a late scratch's answer."
+      },
+      "ScratchedPlayer": {
+        "properties": {
+          "player_id": {
+            "$ref": "#/components/schemas/NbaPlayerId",
+            "description": "who"
+          },
+          "game_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Game Date",
+            "description": "the night of his game, an Eastern date"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict",
+            "description": "what it is now (out, doubtful, available)"
+          },
+          "previous_verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Verdict",
+            "description": "what it was; none: he had no verdict before"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "the injury, as the source words it"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "which source decided it"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Changed At",
+            "description": "when it changed: with the player and the night, which change this is"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "game_date",
+          "verdict",
+          "changed_at"
+        ],
+        "title": "ScratchedPlayer",
+        "description": "A player's verdict for a game not yet tipped has changed: the swap it calls for, on every team that\nwants one."
+      },
+      "SettingsAnswer": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/SettingsOutcome",
+            "description": "what happened"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsRefusal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "refused: why"
+          },
+          "timed": {
+            "items": {
+              "$ref": "#/components/schemas/Timer"
+            },
+            "type": "array",
+            "title": "Timed",
+            "description": "the objects whose times rest on what was saved, and when each looks next"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "timed"
+        ],
+        "title": "SettingsAnswer",
+        "description": "What a save did, and the times that follow from it."
+      },
+      "SettingsKind": {
+        "type": "string",
+        "enum": [
+          "account",
+          "team",
+          "team_default",
+          "dime"
+        ],
+        "description": "Which of a user's settings are saved.",
+        "x-enum-descriptions": [
+          "the account's notification and automation settings, which every team without its own follows",
+          "one team's own values for them",
+          "one team's own values go, so it follows the account again",
+          "what Dime does on a team: its switch, its check-ins and each automation's level"
+        ]
+      },
+      "SettingsOutcome": {
+        "type": "string",
+        "enum": [
+          "saved",
+          "refused",
+          "late"
+        ],
+        "description": "What the step did about a save. An answer, never an error, so nothing retries a step that gave one.",
+        "x-enum-descriptions": [
+          "it is in (by this call, or an earlier run of it)",
+          "it can't be saved, and why",
+          "the caller had stopped waiting by the time it ran, so nothing was done"
+        ]
+      },
+      "SettingsRefusal": {
+        "properties": {
+          "status_code": {
+            "type": "integer",
+            "title": "Status Code",
+            "description": "the API's status for it"
+          },
+          "error_code": {
+            "type": "string",
+            "title": "Error Code",
+            "description": "the API's code for it"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "the sentence the desk shows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status_code",
+          "error_code",
+          "message"
+        ],
+        "title": "SettingsRefusal",
+        "description": "Why settings weren't saved, for the desk to show."
+      },
+      "SettingsStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "SettingsStepResp",
+        "description": "The envelope around a save's answer."
+      },
       "StartLane": {
         "properties": {
           "lane_id": {
@@ -1868,10 +2546,88 @@
         "title": "StartLane",
         "description": "A stream lane the backend has checked and planned, to store and to decide day by day."
       },
+      "TeamAnswer": {
+        "properties": {
+          "did": {
+            "type": "string",
+            "title": "Did",
+            "description": "what it did or found, in words, for the logs"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At",
+            "description": "when the team is looked at next: its next check-in, or when the one now running is given up on. None:\nDime doesn't run it, and nothing is running on it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "did"
+        ],
+        "title": "TeamAnswer",
+        "description": "What a look at a team Dime runs did: started a check-in, or didn't."
+      },
       "TeamId": {
         "type": "integer",
         "exclusiveMinimum": 0.0,
         "description": "a team someone saved in Court Vision (usr.teams.team_id), not an NBA team"
+      },
+      "TeamStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "TeamStepResp",
+        "description": "The envelope around a team look's answer."
       },
       "TimedObject": {
         "type": "string",
@@ -1879,14 +2635,16 @@
           "Pickup",
           "Lane",
           "Ask",
-          "Calendar"
+          "Calendar",
+          "Team"
         ],
         "description": "An object of the flows service that holds a timer for rows in the database.",
         "x-enum-descriptions": [
           "one scheduled pickup, by its id",
           "a team's stream lanes, by the team's id",
           "a team's asks, by the team's id",
-          "a job of the calendar, by its name (question-retention)"
+          "a job of the calendar, by its name (question-retention; the data platform's pre-game, which a save of settings has look again)",
+          "a team Dime runs, by its id: its check-ins"
         ]
       },
       "Timer": {
@@ -1984,6 +2742,26 @@
         "title": "TimersStepResp",
         "description": "The envelope around the timers."
       },
+      "Told": {
+        "properties": {
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At",
+            "description": "when it looks"
+          }
+        },
+        "type": "object",
+        "title": "Told",
+        "description": "What an object answers a word that something has changed."
+      },
       "UserId": {
         "type": "integer",
         "exclusiveMinimum": 0.0,
@@ -2028,6 +2806,27 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VerdictKey": {
+        "properties": {
+          "player_id": {
+            "$ref": "#/components/schemas/NbaPlayerId",
+            "description": "who"
+          },
+          "game_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Game Date",
+            "description": "the night, an Eastern date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "game_date"
+        ],
+        "title": "VerdictKey",
+        "description": "A player's verdict for one night, by its key: the rest is read from the database."
       }
     },
     "securitySchemes": {
