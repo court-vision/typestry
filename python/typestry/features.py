@@ -237,7 +237,7 @@ type ReadAsk = ReadAskPickups | ReadAskMatchup | ReadAskFreeAgents | ReadAskRost
 type TerminalRead = TerminalReadMatchup | TerminalReadFreeAgents | TerminalReadRoster | TerminalReadGames | TerminalReadPickups
 
 # A write, its players by ESPN id.
-type WriteOp = WriteOpSwap | WriteOpStart | WriteOpBench | WriteOpDrop | WriteOpAdd
+type WriteOp = WriteOpSwap | WriteOpStart | WriteOpBench | WriteOpDrop | WriteOpAdd | WriteOpSet
 
 # The write that makes a plan, as the backend's write paths take it.
 type PlannedWrite = PlannedWriteLineup | PlannedWriteTransact | PlannedWriteSchedule
@@ -5388,6 +5388,15 @@ class WriteOpAdd(TypedDict):
     kind: Literal["add"]
     fa: int
     drop: NotRequired[int | None]
+
+
+class WriteOpSet(TypedDict):
+    """Each `[player, slot]` into that slot on the day, as one lineup write: a lineup Dime proposed (a
+    chip), checked as ESPN checks any lineup.
+    """
+
+    kind: Literal["set"]
+    moves: list[list[int]]
 
 
 class WritePlanAnswer(TypedDict):
