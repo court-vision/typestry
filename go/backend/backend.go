@@ -33,6 +33,12 @@ type AskID int
 // ConversationID is a conversation with Dime (usr.ai_conversations.id).
 type ConversationID int
 
+// NBAPlayerID is a player in the NBA's numbering (nba.players.id), not ESPN's.
+type NBAPlayerID int
+
+// NewsItemID is a stored news item (nba.news_items.id).
+type NewsItemID int
+
 // PickupOutcome: What a step did about a pickup. An answer, never an error, so nothing retries a step
 // that gave one.
 type PickupOutcome string
@@ -157,6 +163,59 @@ const (
 	AskOutcomeLooked AskOutcome = "looked"
 )
 
+// SettingsKind: Which of a user's settings are saved.
+type SettingsKind string
+
+const (
+	// the account's notification and automation settings, which every team without its own follows
+	SettingsKindAccount SettingsKind = "account"
+
+	// one team's own values for them
+	SettingsKindTeam SettingsKind = "team"
+
+	// one team's own values go, so it follows the account again
+	SettingsKindTeamDefault SettingsKind = "team_default"
+
+	// what Dime does on a team: its switch, its check-ins and each automation's level
+	SettingsKindDime SettingsKind = "dime"
+)
+
+// SettingsOutcome: What the step did about a save. An answer, never an error, so nothing retries a
+// step that gave one.
+type SettingsOutcome string
+
+const (
+	// it is in (by this call, or an earlier run of it)
+	SettingsOutcomeSaved SettingsOutcome = "saved"
+
+	// it can't be saved, and why
+	SettingsOutcomeRefused SettingsOutcome = "refused"
+
+	// the caller had stopped waiting by the time it ran, so nothing was done
+	SettingsOutcomeLate SettingsOutcome = "late"
+)
+
+// TimedObject: An object of the flows service that holds a timer for rows in the database.
+type TimedObject string
+
+const (
+	// one scheduled pickup, by its id
+	TimedObjectPickup TimedObject = "Pickup"
+
+	// a team's stream lanes, by the team's id
+	TimedObjectLane TimedObject = "Lane"
+
+	// a team's asks, by the team's id
+	TimedObjectAsk TimedObject = "Ask"
+
+	// a job of the calendar, by its name (question-retention; the data platform's pre-game, which a save
+	// of settings has look again)
+	TimedObjectCalendar TimedObject = "Calendar"
+
+	// a team Dime runs, by its id: its check-ins
+	TimedObjectTeam TimedObject = "Team"
+)
+
 // APIStatus: Standard API response statuses.
 type APIStatus string
 
@@ -184,21 +243,23 @@ const (
 	APIStatusServerError APIStatus = "server_error"
 )
 
-// TimedObject: An object of the flows service that holds a timer for rows in the database.
-type TimedObject string
+// ScratchOutcome: What the step did about a verdict change. An answer, never an error, so nothing
+// retries a step that gave one.
+type ScratchOutcome string
 
 const (
-	// one scheduled pickup, by its id
-	TimedObjectPickup TimedObject = "Pickup"
+	// every team that wants it has had its swap or its email
+	ScratchOutcomeAnswered ScratchOutcome = "answered"
 
-	// a team's stream lanes, by the team's id
-	TimedObjectLane TimedObject = "Lane"
+	// some teams couldn't be answered yet (ESPN was busy, or another swap held the team): ask again at
+	// `due_at`. The others are done
+	ScratchOutcomeAgain ScratchOutcome = "again"
 
-	// a team's asks, by the team's id
-	TimedObjectAsk TimedObject = "Ask"
+	// the verdict has moved on since, so this change calls for nothing
+	ScratchOutcomeSuperseded ScratchOutcome = "superseded"
 
-	// a job of the calendar, by its name (question-retention)
-	TimedObjectCalendar TimedObject = "Calendar"
+	// it was answered before, or his game has tipped: there is nothing left to do
+	ScratchOutcomeKnown ScratchOutcome = "known"
 )
 
 // SchedulePickup: A pickup the backend has checked against the board and the pool, to store and to
@@ -447,6 +508,64 @@ type Look struct {
 	Why string `json:"why"`
 }
 
+// Told: What an object answers a word that something has changed.
+type Told struct {
+	// when it looks
+	DueAt *time.Time `json:"due_at,omitzero"`
+}
+
+// SaveSettings: Settings a user saved, checked by the backend, to store and to act on: what is due on
+// a team follows from them.
+type SaveSettings struct {
+	// which settings
+	Kind SettingsKind `json:"kind"`
+
+	// the team they are for; none for the account's
+	TeamID *TeamID `json:"team_id,omitzero"`
+
+	// the fields that were sent, as the backend stores them, passed on unread
+	Values json.RawMessage `json:"values"`
+
+	// when the caller stops waiting: a write that would land later doesn't
+	GoodUntil time.Time `json:"good_until"`
+}
+
+// SettingsAnswer: What a save did, and the times that follow from it.
+type SettingsAnswer struct {
+	// what happened
+	Outcome SettingsOutcome `json:"outcome"`
+
+	// refused: why
+	Error *SettingsRefusal `json:"error,omitzero"`
+
+	// the objects whose times rest on what was saved, and when each looks next
+	Timed []Timer `json:"timed"`
+}
+
+// SettingsRefusal: Why settings weren't saved, for the desk to show.
+type SettingsRefusal struct {
+	// the API's status for it
+	StatusCode int `json:"status_code"`
+
+	// the API's code for it
+	ErrorCode string `json:"error_code"`
+
+	// the sentence the desk shows
+	Message string `json:"message"`
+}
+
+// Timer: When an object has to look next, as the database has it.
+type Timer struct {
+	// which kind of object
+	Object TimedObject `json:"object"`
+
+	// which one
+	Key string `json:"key"`
+
+	// when it is due
+	DueAt time.Time `json:"due_at"`
+}
+
 // PickupStepResp: The envelope around a pickup step's answer.
 type PickupStepResp struct {
 	Status APIStatus `json:"status"`
@@ -480,6 +599,116 @@ type AskStepResp struct {
 	Message string `json:"message"`
 
 	Data *AskAnswer `json:"data,omitzero"`
+
+	ErrorCode *string `json:"error_code,omitzero"`
+
+	Timestamp *string `json:"timestamp,omitzero"`
+}
+
+// ScratchedPlayer: A player's verdict for a game not yet tipped has changed: the swap it calls for, on
+// every team that wants one.
+type ScratchedPlayer struct {
+	// who
+	PlayerID NBAPlayerID `json:"player_id"`
+
+	// the night of his game, an Eastern date (YYYY-MM-DD)
+	GameDate string `json:"game_date"`
+
+	// what it is now (out, doubtful, available)
+	Verdict string `json:"verdict"`
+
+	// what it was; none: he had no verdict before
+	PreviousVerdict *string `json:"previous_verdict,omitzero"`
+
+	// the injury, as the source words it
+	Reason *string `json:"reason,omitzero"`
+
+	// which source decided it
+	Source *string `json:"source,omitzero"`
+
+	// when it changed: with the player and the night, which change this is
+	ChangedAt time.Time `json:"changed_at"`
+}
+
+// ScratchStepResp: The envelope around a late scratch's answer.
+type ScratchStepResp struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data *ScratchAnswer `json:"data,omitzero"`
+
+	ErrorCode *string `json:"error_code,omitzero"`
+
+	Timestamp *string `json:"timestamp,omitzero"`
+}
+
+// ScratchAnswer: What came of a verdict change.
+type ScratchAnswer struct {
+	// what happened
+	Outcome ScratchOutcome `json:"outcome"`
+
+	// how many teams this step answered
+	Teams int `json:"teams"`
+
+	// how many of them had a swap made
+	Applied int `json:"applied"`
+
+	// how many owners were emailed
+	Emailed int `json:"emailed"`
+
+	// again: when to ask again. None once his game day is over
+	DueAt *time.Time `json:"due_at,omitzero"`
+}
+
+// LookAtTeam: What has come in about a team's players since the last look that was answered.
+type LookAtTeam struct {
+	// the players whose verdict changed
+	Verdicts []VerdictKey `json:"verdicts"`
+
+	// the news items about its players
+	News []NewsItemID `json:"news"`
+}
+
+// VerdictKey: A player's verdict for one night, by its key: the rest is read from the database.
+type VerdictKey struct {
+	// who
+	PlayerID NBAPlayerID `json:"player_id"`
+
+	// the night, an Eastern date (YYYY-MM-DD)
+	GameDate string `json:"game_date"`
+}
+
+// TeamStepResp: The envelope around a team look's answer.
+type TeamStepResp struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data *TeamAnswer `json:"data,omitzero"`
+
+	ErrorCode *string `json:"error_code,omitzero"`
+
+	Timestamp *string `json:"timestamp,omitzero"`
+}
+
+// TeamAnswer: What a look at a team Dime runs did: started a check-in, or didn't.
+type TeamAnswer struct {
+	// what it did or found, in words, for the logs
+	Did string `json:"did"`
+
+	// when the team is looked at next: its next check-in, or when the one now running is given up on.
+	// None: Dime doesn't run it, and nothing is running on it
+	DueAt *time.Time `json:"due_at,omitzero"`
+}
+
+// SettingsStepResp: The envelope around a save's answer.
+type SettingsStepResp struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data *SettingsAnswer `json:"data,omitzero"`
 
 	ErrorCode *string `json:"error_code,omitzero"`
 
@@ -525,18 +754,6 @@ type TimersStepResp struct {
 type Timers struct {
 	// one per object that has something waiting
 	Timers []Timer `json:"timers"`
-}
-
-// Timer: When an object has to look next, as the database has it.
-type Timer struct {
-	// which kind of object
-	Object TimedObject `json:"object"`
-
-	// which one
-	Key string `json:"key"`
-
-	// when it is due
-	DueAt time.Time `json:"due_at"`
 }
 
 // PickupObject is the Restate object that these commands go to.
@@ -588,6 +805,46 @@ const (
 
 // AskCommands is every one of them, for the service that serves Ask to check itself against.
 var AskCommands = []string{AskScheduleCommand, AskCancelCommand, AskLookCommand}
+
+// TeamObject is the Restate object that these commands go to.
+const TeamObject = "Team"
+
+// The commands the Court Vision backend sends to Team, by the handler that takes each.
+const (
+	// Look at a team Dime runs: its check-in has ended, so what came in meanwhile can be answered. Takes
+	// a Look, answers a Told.
+	TeamLookCommand = "look"
+)
+
+// TeamCommands is every one of them, for the service that serves Team to check itself against.
+var TeamCommands = []string{TeamLookCommand}
+
+// AccountObject is the Restate object that these commands go to.
+const AccountObject = "Account"
+
+// The commands the Court Vision backend sends to Account, by the handler that takes each.
+const (
+	// Save a user's settings, and have what follows from them look again. The key is the user's id: the
+	// account's own settings reach every team of the user's, so one save at a time. Takes a SaveSettings,
+	// answers a SettingsAnswer.
+	AccountSaveCommand = "save"
+)
+
+// AccountCommands is every one of them, for the service that serves Account to check itself against.
+var AccountCommands = []string{AccountSaveCommand}
+
+// CalendarObject is the Restate object that these commands go to.
+const CalendarObject = "Calendar"
+
+// The commands the Court Vision backend sends to Calendar, by the handler that takes each.
+const (
+	// Have a job of the calendar look now: a team was added, say, which pre-game doesn't know yet. Takes
+	// a Look, answers a Told.
+	CalendarLookCommand = "look"
+)
+
+// CalendarCommands is every one of them, for the service that serves Calendar to check itself against.
+var CalendarCommands = []string{CalendarLookCommand}
 
 // WritePickupPath is where WritePickup is served (POST). Store the checked row under its id. Run
 // again, it answers the row it stored. Takes a SchedulePickup, answers a PickupStepResp.
@@ -641,6 +898,27 @@ func CancelAskPath(teamID string) string {
 // check-in that goes on by itself. Answers an AskStepResp.
 func RunAsksPath(teamID string) string {
 	return "/v1/internal/flows/asks/" + teamID + "/run"
+}
+
+// AnswerLateScratchPath is where AnswerLateScratch is served (POST). Make, or suggest, the swap a
+// verdict change calls for on every team that wants one, once each. Takes a ScratchedPlayer, answers a
+// ScratchStepResp.
+func AnswerLateScratchPath() string {
+	return "/v1/internal/flows/late-scratches/answer"
+}
+
+// LookAtTeamPath is where LookAtTeam is served (POST). Look at a team Dime runs: record what came in
+// about its players, start a check-in that is due, and say when to look next. Takes a LookAtTeam,
+// answers a TeamStepResp.
+func LookAtTeamPath(teamID string) string {
+	return "/v1/internal/flows/teams/" + teamID + "/look"
+}
+
+// SaveSettingsPath is where SaveSettings is served (POST). Store the settings a user saved, and say
+// which objects have to look again. Run again, it answers as it did. Takes a SaveSettings, answers a
+// SettingsStepResp.
+func SaveSettingsPath(userID string) string {
+	return "/v1/internal/flows/accounts/" + userID + "/save"
 }
 
 // RedactOldQuestionsPath is where RedactOldQuestions is served (POST). Clear the text and context of
