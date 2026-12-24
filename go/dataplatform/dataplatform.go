@@ -74,6 +74,9 @@ const (
 
 	// a team Dime runs, by its id: its check-ins (the backend's steps)
 	TimedObjectTeam TimedObject = "Team"
+
+	// a fantasy league somebody here has a team in, by its id: whether ESPN's answer about it has changed
+	TimedObjectLeague TimedObject = "League"
 )
 
 // Verdict: Whether a player plays, as every source together has it.
@@ -379,6 +382,9 @@ type Look struct {
 
 	// the object's mark, as its last answer gave it; none: it has none yet
 	Mark *string `json:"mark,omitzero"`
+
+	// a League's: somebody has it open until then; none: nobody has
+	OpenUntil *time.Time `json:"open_until,omitzero"`
 }
 
 // NightMemory: What a Night object keeps of its night between looks: each answer carries the whole of
@@ -635,6 +641,12 @@ func LookAtCalendarPath(job string) string {
 // scratches, and what Dime hears. Takes a Look, answers a LookStepResp.
 func LookAtSourcePath(source string) string {
 	return "/v1/internal/flows/sources/" + source + "/look"
+}
+
+// LookAtLeaguePath is where LookAtLeague is served (POST). Ask ESPN whether a fantasy league has
+// changed, and store what has in our copy of it. Takes a Look, answers a LookStepResp.
+func LookAtLeaguePath(league string) string {
+	return "/v1/internal/flows/leagues/" + league + "/look"
 }
 
 // LookAtUnreadNewsPath is where LookAtUnreadNews is served (POST). Ask the model what the unread news
