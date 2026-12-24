@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2026-12-23T21:09:23Z",
+ "at": "2026-12-24T17:25:59Z",
  "searched": [
   "backend",
   "data-platform"
@@ -11,7 +11,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "4e3d8ad96904ee20b0a5cb895c5facc0d23aae84",
+     "pinned": "23c0d472d3530d452acc285ed954bfadf0550c38",
      "names": [
       "Engine/poke",
       "LivePlaysData",
@@ -128,7 +128,7 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "4e3d8ad96904ee20b0a5cb895c5facc0d23aae84",
+     "pinned": "23c0d472d3530d452acc285ed954bfadf0550c38",
      "names": [
       "Account/save",
       "Ask/cancel",
@@ -142,10 +142,12 @@
       "Lane/change",
       "Lane/start",
       "LaneAnswer",
+      "League/open",
       "Look",
       "LookAtTeam",
       "NbaPlayerId",
       "NewsItemId",
+      "OpenLeague",
       "Pickup/cancel",
       "Pickup/schedule",
       "PickupAnswer",
@@ -207,6 +209,11 @@
        "sent": [
         "news",
         "verdicts"
+       ]
+      },
+      "OpenLeague": {
+       "read": [
+        "until"
        ]
       },
       "PickupAnswer": {
@@ -303,7 +310,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "4e3d8ad96904ee20b0a5cb895c5facc0d23aae84",
+     "pinned": "23c0d472d3530d452acc285ed954bfadf0550c38",
      "names": [
       "Engine/poke",
       "Heard",
@@ -326,6 +333,7 @@
       "VerdictKey",
       "keep_night_prices",
       "look_at_calendar",
+      "look_at_league",
       "look_at_morning",
       "look_at_night",
       "look_at_source",
@@ -366,7 +374,8 @@
        "sent": [
         "due_at",
         "mark",
-        "night"
+        "night",
+        "open_until"
        ]
       },
       "LookAnswer": {
@@ -450,7 +459,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "4e3d8ad96904ee20b0a5cb895c5facc0d23aae84",
+     "pinned": "23c0d472d3530d452acc285ed954bfadf0550c38",
      "names": [
       "LivePlaysData",
       "LivePlaysResponse",
