@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-24T05:50:05Z",
+ "at": "2026-12-24T06:56:21Z",
  "searched": [
   "backend-api",
   "data-platform"
@@ -112,8 +112,6 @@
       "CategoryComparison",
       "CategoryDefResp",
       "CategoryNeedResp",
-      "CategoryScoreItem",
-      "CategoryTeamScore",
       "ConnectionTeamInfo",
       "CreateApiKeyData",
       "CreateApiKeyRequest",
@@ -142,11 +140,8 @@
       "DailyActionTransaction",
       "DailyActionsData",
       "DailyActionsResp",
-      "DailyMatchupData",
       "DailyMatchupFuturePlayer",
       "DailyMatchupPlayerStats",
-      "DailyMatchupTeam",
-      "DailyScorePoint",
       "DimeDraftNote",
       "DimeDraftNoteResp",
       "DimeDraftRoom",
@@ -157,7 +152,6 @@
       "DraftCapResp",
       "DraftCongestionResp",
       "DraftImportResp",
-      "DraftInitSyncRequest",
       "DraftInitSyncResp",
       "DraftKeeperInput",
       "DraftKeeperOutput",
@@ -175,7 +169,6 @@
       "DraftSessionResp",
       "DraftSessionUpdate",
       "DraftStackResp",
-      "DraftSyncConflict",
       "DraftedPlayer",
       "ESPNMarketData",
       "ESPNMarketMovementData",
@@ -210,11 +203,8 @@
       "GET /v1/internal/drafts/{session_id}/board",
       "GET /v1/internal/drafts/{session_id}/dime",
       "GET /v1/internal/drafts/{session_id}/recap",
-      "GET /v1/internal/matchups/current/{team_id}",
-      "GET /v1/internal/matchups/history/{team_id}",
       "GET /v1/internal/matchups/live/{team_id}",
       "GET /v1/internal/matchups/past-weeks/{team_id}",
-      "GET /v1/internal/matchups/week/{team_id}",
       "GET /v1/internal/notifications/preferences",
       "GET /v1/internal/notifications/push",
       "GET /v1/internal/notifications/team-preferences",
@@ -226,7 +216,6 @@
       "GET /v1/internal/teams/overview",
       "GET /v1/internal/teams/{team_id}/actions",
       "GET /v1/internal/teams/{team_id}/activity",
-      "GET /v1/internal/teams/{team_id}/availability",
       "GET /v1/internal/teams/{team_id}/holds",
       "GET /v1/internal/teams/{team_id}/league",
       "GET /v1/internal/teams/{team_id}/league/projections",
@@ -234,7 +223,6 @@
       "GET /v1/internal/teams/{team_id}/league/trades",
       "GET /v1/internal/teams/{team_id}/league/values",
       "GET /v1/internal/teams/{team_id}/lineup",
-      "GET /v1/internal/teams/{team_id}/lineup/plan",
       "GET /v1/internal/teams/{team_id}/move-outcomes",
       "GET /v1/internal/teams/{team_id}/pickups",
       "GET /v1/internal/teams/{team_id}/player-lines",
@@ -311,13 +299,10 @@
       "LineSpot",
       "LineupMoveReq",
       "LineupMoveResult",
-      "LineupPlanData",
-      "LineupPlanResp",
       "LineupPlayer",
       "LineupSlotDef",
       "LineupState",
       "LineupStateResp",
-      "LineupUnfilled",
       "LiveBoardPlace",
       "LiveMatchupData",
       "LiveMatchupPlayer",
@@ -337,11 +322,7 @@
       "MatchupBenchmark",
       "MatchupData",
       "MatchupPlayerResp",
-      "MatchupResp",
-      "MatchupScoreHistory",
-      "MatchupScoreHistoryResp",
       "MatchupStreamingLine",
-      "MatchupTeamResp",
       "MockAdvanceRequest",
       "MockAdvanceResp",
       "MoveOutcome",
@@ -415,7 +396,6 @@
       "POST /v1/internal/teams/{team_id}/roster/transactions",
       "POST /v1/internal/teams/{team_id}/stream-lanes",
       "POST /v1/internal/teams/{team_id}/stream-lanes/plan",
-      "POST /v1/internal/teams/{team_id}/streamers/find",
       "POST /v1/internal/terminal/{team_id}/plans",
       "POST /v1/internal/terminal/{team_id}/plans/{plan_id}/send",
       "POST /v1/sqlmate/query",
@@ -455,7 +435,6 @@
       "PlayerWindowValue",
       "ProjectionStats",
       "ProtectedPlayer",
-      "ProtectionCancelled",
       "ProviderCapabilitiesResp",
       "ProviderConnectionDeleteResp",
       "ProviderConnectionInfo",
@@ -477,7 +456,6 @@
       "RecapSeatResp",
       "RecapStandingResp",
       "RecommendationComponent",
-      "RevokeApiKeyResp",
       "RosterProtectionsData",
       "RosterProtectionsResp",
       "RosterTransactionData",
@@ -489,20 +467,13 @@
       "SampleWeekData",
       "ScheduleGame",
       "SchedulePickupReq",
-      "ScheduleWeek",
       "ScheduleWeeksData",
-      "ScheduleWeeksResp",
       "ScheduledPickup",
       "ScheduledPickupListData",
       "ScheduledPickupListResp",
       "ScheduledPickupPlayer",
       "ScheduledPickupResp",
-      "ScoreboardData",
-      "ScoreboardGameItem",
-      "ScoreboardResp",
       "SeasonInfo",
-      "SeasonSummaryData",
-      "SeasonSummaryResp",
       "SentCancel",
       "SentDay",
       "SentLane",
@@ -523,18 +494,12 @@
       "StreamLaneResp",
       "StreamLaneStartReq",
       "StreamLaneUpdateReq",
-      "StreamerData",
-      "StreamerFindReq",
-      "StreamerMode",
       "StreamerPlayerResp",
-      "StreamerResp",
       "StreamingLineData",
       "StreamingLineResp",
       "TeamActivityData",
       "TeamActivityResp",
       "TeamAddResp",
-      "TeamAvailabilityData",
-      "TeamAvailabilityResp",
       "TeamGetResp",
       "TeamHold",
       "TeamHoldPlayer",
@@ -564,13 +529,11 @@
       "WeekFinal",
       "WeekFreeAgent",
       "WeekLook",
-      "WeekResult",
       "WeekRow",
       "WeekRowAdd",
       "WeekRowMove",
       "WeekRowPickup",
       "WeeklyMatchupData",
-      "WeeklyMatchupResp",
       "YahooAuthUrlResponse",
       "YahooLeagueResponse",
       "YahooLeaguesResponse",
@@ -1876,11 +1839,6 @@
         "weight"
        ]
       },
-      "CategoryScoreItem": {
-       "read": [
-        "winner"
-       ]
-      },
       "ConnectionTeamInfo": {
        "read": [
         "league_id",
@@ -2055,10 +2013,8 @@
         "took"
        ],
        "sent": [
-        "conversation_id",
         "facts",
         "for_pick",
-        "id",
         "kind",
         "pick",
         "reason",
@@ -2123,7 +2079,6 @@
         "rank_basis",
         "rank_basis_reason",
         "rank_basis_requested",
-        "rank_source",
         "roster_slots",
         "seats_drafted",
         "value_kind"
@@ -3279,38 +3234,31 @@
         "to_slot_id"
        ]
       },
-      "LineupPlanData": {
-       "sent": [
-        "moves",
-        "nba_date",
-        "roster_version",
-        "scoring_period_id",
-        "summary",
-        "unfilled"
-       ]
-      },
-      "LineupPlanResp": {
-       "read": [
-        "data",
-        "message",
-        "status"
-       ]
-      },
       "LineupPlayer": {
        "read": [
+        "avg_points",
         "default_position_id",
         "eligible_slot_ids",
+        "eligible_slots",
         "game_started",
         "game_time_et",
         "has_game_today",
         "injured",
         "injury_status",
         "lineup_locked",
+        "lineup_slot",
         "lineup_slot_id",
+        "live_night",
+        "live_season",
         "locked",
         "name",
+        "nba_player_id",
         "opponent",
-        "player_id"
+        "playable",
+        "player_id",
+        "team",
+        "value_kind",
+        "value_source"
        ],
        "sent": [
         "avg_points",
@@ -3647,18 +3595,6 @@
         "win_chance",
         "worst",
         "you"
-       ]
-      },
-      "MatchupResp": {
-       "read": [
-        "data",
-        "message",
-        "status"
-       ]
-      },
-      "MatchupScoreHistoryResp": {
-       "read": [
-        "data"
        ]
       },
       "MatchupStreamingLine": {
@@ -4501,7 +4437,6 @@
       },
       "ProviderConnectionResp": {
        "read": [
-        "created",
         "data",
         "message"
        ]
@@ -4623,11 +4558,6 @@
        ]
       },
       "RecapH2HCell": {
-       "read": [
-        "lost",
-        "opponent_slot",
-        "won"
-       ],
        "sent": [
         "lost",
         "opponent_slot",
@@ -4727,7 +4657,6 @@
       "RecapSeatResp": {
        "read": [
         "best_pick",
-        "espn_team_id",
         "grade",
         "is_me",
         "market_value_over_bid",
@@ -4760,7 +4689,6 @@
        "read": [
         "categories",
         "expected_wins",
-        "h2h",
         "roto_points",
         "roto_rank",
         "season_value",
@@ -4883,16 +4811,6 @@
         "opponent_score",
         "status",
         "team_score"
-       ],
-       "sent": [
-        "back_to_back",
-        "date",
-        "home",
-        "opponent",
-        "opponent_def_rating",
-        "opponent_score",
-        "status",
-        "team_score"
        ]
       },
       "SchedulePickupReq": {
@@ -4995,11 +4913,8 @@
        "read": [
         "key",
         "label",
-        "phase",
-        "preseason_start",
         "regular_season_end",
-        "regular_season_start",
-        "season_day"
+        "regular_season_start"
        ]
       },
       "SentCancel": {
@@ -5257,13 +5172,6 @@
         "waivers_until"
        ]
       },
-      "StreamerResp": {
-       "read": [
-        "data",
-        "message",
-        "status"
-       ]
-      },
       "StreamingLineData": {
        "read": [
         "first_matchup",
@@ -5327,13 +5235,6 @@
         "moved_from_season",
         "status",
         "team_id"
-       ]
-      },
-      "TeamAvailabilityResp": {
-       "read": [
-        "data",
-        "message",
-        "status"
        ]
       },
       "TeamGetResp": {
@@ -5749,13 +5650,6 @@
       "WeekRowPickup": {
        "sent": [
         "player_id"
-       ]
-      },
-      "WeeklyMatchupResp": {
-       "read": [
-        "data",
-        "message",
-        "status"
        ]
       },
       "YahooAuthUrlResponse": {
