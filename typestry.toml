@@ -33,3 +33,9 @@ readers = { moxie = "go" }
 kept = false
 service = "gofer"
 why = "A notification is asked for and sent there and then; a caller that gets no answer asks again itself."
+
+[documents.metrics]
+readers = { backend = "python" }
+kept = false
+service = "moxie"
+why = "A service says what it measured and is told how to send the next ones. One that gets no answer sends the same again."
