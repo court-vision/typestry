@@ -14,24 +14,28 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import Any, Generic, TypeVar
 
+import typing_extensions
 from pydantic import TypeAdapter
 
 # The older way to write them, on purpose: a checker works out for itself how `class Route[Takes, Answers]`
 # varies, finds that nothing here holds a `Takes`, and then lets any body through for any route.
 Takes = TypeVar("Takes")
 Answers = TypeVar("Answers")
+Query = typing_extensions.TypeVar("Query", default=None)
 
 
 @dataclass(frozen=True)
-class Route(Generic[Takes, Answers]):
+class Route(Generic[Takes, Answers, Query]):
     """A call a service answers: where it is, what it takes and what it answers. A type checker holds a
-    function that takes a `Route[Takes, Answers]` and a `Takes` to sending that route's own message."""
+    function that takes a `Route[Takes, Answers]` and a `Takes` to sending that route's own message, and lets
+    it have no route that also takes something after the ?, which is a `Route[Takes, Answers, Query]`."""
 
     name: str
     method: str
     path: str       # with its parameters in braces: "/players/{player_id}"
     takes: Any      # the message's type; None when the route has no body
     answers: Any
+    query: Any = None       # the type of what may follow the ?; None when nothing does
 
     @cached_property
     def _reader(self) -> TypeAdapter[Answers]:
