@@ -5,6 +5,6 @@
   {"name": "features", "service": "features", "readers": {"backend": "python", "data-platform": "python"}, "kept": false, "why": "A projection, a lineup or a plan: the backend and data-platform ask and use the answer there and then.", "branch": "main"},
   {"name": "backend-api", "service": "backend", "readers": {"frontend": "typescript"}, "kept": false, "why": "The whole API, which only a page calls. The frontend writes its own file from it (python -m gen types).", "branch": "backend-api/main"},
   {"name": "notifier", "service": "gofer", "readers": {"moxie": "go"}, "kept": false, "why": "A notification is asked for and sent there and then; a caller that gets no answer asks again itself.", "branch": "main"},
-  {"name": "metrics", "service": "moxie", "readers": {"backend": "python"}, "kept": false, "why": "A service says what it measured and is told how to send the next ones. One that gets no answer sends the same again.", "branch": "main"}
+  {"name": "metrics", "service": "moxie", "readers": {"moxie": "python"}, "kept": false, "why": "A service says what it measured and is told how to send the next ones. One that gets no answer sends the same again.", "branch": "main"}
  ]
 }
