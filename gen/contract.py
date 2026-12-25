@@ -205,35 +205,41 @@ class Names:
         return name
 
 
-def sayable(contract: Contract, language: str) -> None:
-    """Refuse what only TypeScript can say as it is. Go has no type for a value of several kinds and can't tell a field
-    left out from null; in Go and Python both, a set of words is worth a name, and a route is its path and a body."""
+def sayable(contract: Contract, language: str, *, unions: bool = False, query: bool = False) -> None:
+    """Refuse what only TypeScript can say as it is. Go has no type for a value of several kinds, can't tell a field left
+    out from null, and has a route be its path and a body. Python has the first (`unions`) and the last (`query`). In both,
+    a set of words is worth a name."""
     def refuse(where: str, why: str) -> None:
         raise ContractError(f"{language}: {where} {why}")
 
     def look(where: str, shape: Optional[Shape]) -> None:
         for part in shape.inside() if shape else ():
             look(where, part)
-        if shape and shape.kind == "union":
+        if shape and shape.kind == "union" and not unions:
             refuse(where, f"is one of {len(shape.parts)} shapes; a message has one; a choice gets a name of its own")
         if shape and shape.kind == "words" and (len(shape.words) > 1 or not isinstance(shape.words[0], str)):
             refuse(where, f"is one of {len(shape.words)} values; a set of words gets a name of its own")
         if shape and shape.kind == "stream":
             refuse(where, "with a stream of events; a contract is of messages")
 
+    def named(where: str, f: Field) -> None:
+        if not re.fullmatch(r"[a-z][A-Za-z0-9_]*", f.name):
+            refuse(f"{where}{f.name}", "is not a lower_case or camelCase name")
+        look(f"{where}{f.name}", f.shape)
+
     for call in (*contract.routes, *contract.commands):
         where = f"{call.method} {call.path}" if isinstance(call, Route) else f"command {call.object}/{call.handler}"
-        if isinstance(call, Route) and call.query:
+        if isinstance(call, Route) and call.query and not query:
             refuse(where, f"takes {', '.join(call.query)} outside its path and body; put it in the body")
+        for f in call.query.values() if isinstance(call, Route) else ():
+            named(f"{where} ?", f)
         for end, shape in (("takes", call.takes), ("answers", call.answers)):
             look(f"{where} {end}", shape)
             if shape and shape.nullable:
                 refuse(f"{where} {end}", "what may be null or left out; say it is required, or put it in a message")
     for message in contract.all(Message):
         for f in message.fields.values():
-            if not re.fullmatch(r"[a-z][A-Za-z0-9_]*", f.name):
-                refuse(f"{message.name}.{f.name}", "is not a lower_case or camelCase name")
-            look(f"{message.name}.{f.name}", f.shape)
+            named(f"{message.name}.", f)
             if f.nullable and not f.required and f.default is not None:
                 # Leaving it out and sending null would be two things.
                 refuse(f"{message.name}.{f.name}", f"defaults to {f.default!r}, which a reader takes for null")
@@ -409,7 +415,7 @@ class _Reader:
         types, called, schema = self.contract.types, self.contract.called, self.schemas[source]
         if source in called:
             return called[source]
-        name = _camel(source)
+        name = camel(source)
         if not name[:1].isalpha():
             raise ContractError(f"{source}: is not a type's name")
         if name in types:
@@ -459,7 +465,7 @@ class _Reader:
             if case.keys() == {"$ref"} and not beside:
                 cases[word] = self._type(self._ref(name, case))
                 continue
-            cases[word] = name + _camel(word)
+            cases[word] = name + camel(word)
             if cases[word] in self.schemas or cases[word] in self.contract.types:
                 raise ContractError(f"{name}'s {word} case would be {cases[word]}, which is another type's name")
             self._message(cases[word], {**read, "properties": {tag: read["properties"][tag], **read["properties"]}})
@@ -478,7 +484,7 @@ class _Reader:
         return Field(name, shape, _says(about), required, nullable, bool(about.get("deprecated")), default)
 
 
-def _camel(text: str) -> str:
+def camel(text: str) -> str:
     return "".join(w[0].upper() + w[1:] for w in re.findall(r"[A-Za-z0-9]+", text))
 
 
