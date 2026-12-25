@@ -1,6 +1,6 @@
 {
  "reader": "data-platform",
- "at": "2026-12-24T17:41:14Z",
+ "at": "2026-12-25T05:52:16Z",
  "searched": [
   "features"
  ],
@@ -10,7 +10,7 @@
    "reads": [
     {
      "document": "features",
-     "pinned": "1b140ae1cab8e7e2128af1feba2c6891d728905f",
+     "pinned": "6b3177999f9c844a5f0afb1bff212fcea1e7cea2",
      "names": [
       "Adjustment",
       "AgainstAverage",
@@ -66,6 +66,8 @@
       "ProjectionIn",
       "ProjectionRaw",
       "ProjectionRow",
+      "Refit",
+      "RefitRequest",
       "ScoreAnswer",
       "ScoreGroup",
       "ScoreRequest",
@@ -93,7 +95,8 @@
       "morning",
       "morning_score",
       "morning_try",
-      "preseason"
+      "preseason",
+      "refit"
      ],
      "fields": {
       "Adjustment": {
@@ -561,6 +564,31 @@
         "min",
         "player",
         "raw"
+       ]
+      },
+      "Refit": {
+       "read": [
+        "base",
+        "board",
+        "groups",
+        "held_to",
+        "lines",
+        "moved",
+        "nights",
+        "passes",
+        "seasons",
+        "verdict",
+        "weights"
+       ]
+      },
+      "RefitRequest": {
+       "read": [
+        "seasons"
+       ],
+       "sent": [
+        "preseason",
+        "seasons",
+        "weights"
        ]
       },
       "ScoreAnswer": {
