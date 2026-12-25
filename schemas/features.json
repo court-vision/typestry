@@ -7131,6 +7131,30 @@
           "score": {
             "$ref": "#/components/schemas/NightScore"
           },
+          "figures": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What the lists of a line hold, in order."
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NightSteps"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when they were not asked for, or could not be worked out (`no_steps` says why)."
+          },
+          "no_steps": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "nights": {
             "type": "array",
             "items": {
@@ -7146,6 +7170,9 @@
           "players",
           "played",
           "score",
+          "figures",
+          "steps",
+          "no_steps",
           "nights"
         ],
         "description": "How the morning's projections did on the night."
@@ -7347,6 +7374,89 @@
         ],
         "description": "The players alike in one way, and how the engine did on them."
       },
+      "NightSteps": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineStep"
+            }
+          },
+          "said": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              }
+            }
+          },
+          "squared": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "The squares of the misses left after it."
+          }
+        },
+        "required": [
+          "steps",
+          "said",
+          "squared"
+        ],
+        "description": "The night's lines after each step, summed over the players who played, a list of `figures` a step.\nWhere the last step ends is today's model on that morning: what was said that day can differ."
+      },
+      "LineStep": {
+        "oneOf": [
+          {
+            "type": "string",
+            "const": "usual",
+            "description": "His season so far, every game alike, and a few games of his preseason projection."
+          },
+          {
+            "type": "string",
+            "const": "recent",
+            "description": "His newest games count for more."
+          },
+          {
+            "type": "string",
+            "const": "teammates",
+            "description": "Who of his teammates is out, held to who was in the games he has played."
+          },
+          {
+            "type": "string",
+            "const": "back",
+            "description": "The first games after an absence."
+          },
+          {
+            "type": "string",
+            "const": "league",
+            "description": "How the league scores against what was projected of it, and how the young get better."
+          },
+          {
+            "type": "string",
+            "const": "note",
+            "description": "A note on his minutes or his share of the ball, by hand or the analyst's."
+          },
+          {
+            "type": "string",
+            "const": "opponent",
+            "description": "Who the game is against, and where."
+          },
+          {
+            "type": "string",
+            "const": "chance",
+            "description": "Whether he plays: no step of his line."
+          }
+        ],
+        "description": "What a part of the model does to a night."
+      },
       "ScoredNight": {
         "type": "object",
         "properties": {
@@ -7380,6 +7490,38 @@
               "null"
             ],
             "format": "double"
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "The whole line, and what he did, in the order of the answer's `figures`."
+          },
+          "had": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "steps": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "The line after each of the answer's `steps`. Null: not asked for, or the morning has none for him."
           }
         },
         "required": [
@@ -7388,7 +7530,10 @@
           "minutes",
           "points",
           "had_minutes",
-          "had_points"
+          "had_points",
+          "line",
+          "had",
+          "steps"
         ],
         "description": "One player's night, for the list of what was said and what happened."
       },
@@ -7778,11 +7923,34 @@
           "name": {
             "type": "string"
           },
+          "short": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What a live part is called inside its step, the step, and the piece of the coefficients' version\nthat changed when it was adopted (`near` for `near-2026-12-20`)."
+          },
           "why": {
             "type": "string"
           },
           "kind": {
             "$ref": "#/components/schemas/IdeaKind"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineStep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "part": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "since": {
             "type": [
@@ -7817,8 +7985,11 @@
         "required": [
           "id",
           "name",
+          "short",
           "why",
           "kind",
+          "step",
+          "part",
           "since",
           "aim",
           "needs",
@@ -16676,6 +16847,17 @@
             "items": {
               "$ref": "#/components/schemas/ScoredPlayer"
             }
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepsOf"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sent: the steps of every line are worked out too, which takes the morning's build seven times over."
           }
         },
         "required": [
@@ -16845,6 +17027,19 @@
           "line"
         ],
         "description": "His average so far this season, as of that morning."
+      },
+      "StepsOf": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "season": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "season"
+        ],
+        "description": "Which season's tables a morning is put together from when its inputs were not saved."
       },
       "RefitRequest": {
         "type": "object",
