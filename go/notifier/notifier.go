@@ -61,7 +61,8 @@ type Notification struct {
 	By Way `json:"by"`
 
 	// Names this one notification. The same key sent to the same user again within a day arrives once,
-	// whatever else it says by then. All callers share these names, so start yours with your service's
+	// whatever else it says by then (only a restart of the service in between can repeat a push, which
+	// replaces the first on the phone). All callers share these names, so start yours with your service's
 	// name, such as 'moxie/'
 	Key string `json:"key"`
 
@@ -82,8 +83,8 @@ type Notification struct {
 	// 'Court Vision: '
 	Title string `json:"title"`
 
-	// The page a tap on the push opens: a path on the app, or an https address on courtvision.dev.
-	// Anything else opens the app's start
+	// The page a tap on the push opens: a path on the app, or an https address on courtvision.dev, of at
+	// most 1000 characters. Anything else opens the app's start
 	URL string `json:"url"`
 
 	// Who it is for. The service finds the address and the devices
