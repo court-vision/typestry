@@ -3,12 +3,14 @@ Python: python/<package>/<service>.py, one module per contract, for a service th
 
 A message is a TypedDict: the plain dict that the JSON reads as, so nothing converts it and a type checker still
 knows its keys. A field that may be left out is `NotRequired`, one that may be null is `| None`. A set of words
-is a Literal, and a choice between messages a union of them. A named id is another name for its int: a checker
-doesn't tell two kinds apart, as it would have to be converted at every step. Dates and times are the text
-that travels, and so are a map's keys, whole numbers included. A `row` is a dict, and it and `any` are unread.
+is a Literal, and a choice between messages a union of them, as any value of several kinds is. A named id is another
+name for its int: a checker doesn't tell two kinds apart, as it would have to be converted at every step. Dates and
+times are the text that travels, and so are a map's keys, whole numbers included. A `row` is a dict, and it and `any`
+are unread.
 
-A route is a constant that holds its path and both its messages (route.py). Commands aren't written: nothing in
-Python takes one through the registry.
+A route is a constant that holds its path and both its messages (route.py). What may follow the ? of its address is a
+TypedDict too, where null isn't a value: it would say no more than leaving the field out. Commands aren't written:
+nothing in Python takes one through the registry.
 """
 
 from __future__ import annotations
@@ -17,8 +19,10 @@ import json
 import keyword
 import re
 import textwrap
+from dataclasses import replace
+from typing import Optional
 
-from gen.contract import Choice, Contract, Field, Message, Names, Route, Scalar, Shape, Words, sayable
+from gen.contract import Choice, Contract, Field, Message, Names, Route, Scalar, Shape, Words, camel, sayable
 from gen.documents import REGISTRY
 
 KINDS = {"text": "str", "int": "int", "number": "float", "bool": "bool", "date": "str", "time": "str",
@@ -63,6 +67,8 @@ def _type(shape: Shape) -> str:
         of = f"tuple[{', '.join(map(_type, shape.parts))}]"
     elif shape.kind == "words":
         of = f"Literal[{', '.join(map(_string, shape.words))}]"
+    elif shape.kind == "union":
+        of = " | ".join(map(_type, shape.parts))
     else:
         of = shape.name if shape.kind == "named" else KINDS[shape.kind]
     return f"{of} | None" if shape.nullable else of
@@ -74,7 +80,7 @@ def _whole(shape: Shape) -> bool:
 
 
 def write(contract: Contract) -> str:
-    sayable(contract, "Python")
+    sayable(contract, "Python", unions=True, query=True)
     top = Names("Python", TAKEN)
     aliases: list[list[str]] = []
     for t in contract.all(Scalar):
@@ -86,6 +92,7 @@ def write(contract: Contract) -> str:
         aliases.append([*_comment(t.says), f"type {top(t.name, f'type {t.name}')} = {' | '.join(t.cases.values())}"])
     going = may_lack(contract)
     messages = [_message(top(t.name, f"type {t.name}"), t, going) for t in contract.all(Message)]
+    messages += [_message(top(q.name, f"the query of route {r.name}"), q, set()) for r in contract.routes if (q := _query(r))]
     routes = [_route(top(r.name.upper(), f"route {r.name}"), r) for r in contract.routes]
 
     about = [f"# Generated from schemas/{contract.service}.json by python -m gen. Do not edit.",
@@ -109,12 +116,14 @@ def may_lack(contract: Contract) -> set[tuple[str, str]]:
 
 def names(contract: Contract) -> dict[str, list[str]]:
     """What each name of the module stands for: a type of the contract, or its route (uses.py)."""
-    return {name: [name] for name in contract.types} | {r.name.upper(): [r.name] for r in contract.routes}
+    return ({name: [name] for name in contract.types} | {q.name: [r.name] for r in contract.routes if (q := _query(r))}
+            | {r.name.upper(): [r.name] for r in contract.routes})
 
 
 def _uses(contract: Contract) -> list[str]:
     """What a contract's module needs from typing."""
-    fields = [f for t in contract.all(Message) for f in t.fields.values()]
+    messages = [*contract.all(Message), *filter(None, map(_query, contract.routes))]
+    fields = [f for t in messages for f in t.fields.values()]
     shapes = [f.shape for f in fields] + [e for r in contract.routes for e in (r.takes, r.answers) if e]
     kinds: set[str] = set()
     while shapes:
@@ -122,7 +131,7 @@ def _uses(contract: Contract) -> list[str]:
         kinds.add(shape.kind)
         shapes += shape.inside()
     used = {"Any": bool(kinds & {"row", "any"}), "Literal": "words" in kinds or any(contract.all(Words)),
-            "NotRequired": not all(f.required for f in fields) or bool(may_lack(contract)), "TypedDict": any(contract.all(Message))}
+            "NotRequired": not all(f.required for f in fields) or bool(may_lack(contract)), "TypedDict": bool(messages)}
     return [name for name in TYPING if used[name]]
 
 
@@ -150,8 +159,14 @@ def _about(f: Field) -> str:
     return says.strip()
 
 
+def _query(route: Route) -> Optional[Message]:
+    """What may follow the ? of a route's address, as a message."""
+    fields = {name: replace(f, nullable=False) for name, f in route.query.items()}
+    return Message(f"{camel(route.name)}Query", f"What may follow the ? of {route.method} {route.path}", fields) if fields else None
+
+
 def _route(name: str, route: Route) -> list[str]:
-    takes, answers = (_type(end) if end else "None" for end in (route.takes, route.answers))
+    ends = [_type(end) if end else "None" for end in (route.takes, route.answers)] + [q.name for q in [_query(route)] if q]
     says = f"{route.says} Deprecated: it is going away." if route.deprecated else route.says
-    return [*_comment(says.strip()), f"{name}: Route[{takes}, {answers}] = Route(",
-            f"    {_string(route.name)}, {_string(route.method)}, {_string(route.path)}, {takes}, {answers})"]
+    return [*_comment(says.strip()), f"{name}: Route[{', '.join(ends)}] = Route(",
+            f"    {', '.join((*map(_string, (route.name, route.method, route.path)), *ends))})"]
