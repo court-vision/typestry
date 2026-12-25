@@ -289,7 +289,9 @@ class _Reader:
 
     @staticmethod
     def _operations(items: dict[str, Any]) -> Iterator[tuple[str, str, dict[str, Any]]]:
-        return ((name, method, item[method]) for name, item in items.items() for method in METHODS if method in item)
+        """Each with the parameters its path declares for them all, before its own, which win."""
+        return ((name, method, {**item[method], "parameters": [*item.get("parameters", ()), *item[method].get("parameters", ())]})
+                for name, item in items.items() for method in METHODS if method in item)
 
     def _ends(self, where: str, op: dict[str, Any]) -> tuple[Optional[Shape], Optional[Shape]]:
         """What an operation takes and answers. Other answers than its 2xx are not its contract."""

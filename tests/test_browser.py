@@ -152,6 +152,16 @@ def only(api, path, method="get", **schemas):
     return api
 
 
+def test_what_a_path_takes_for_all_its_routes(api):
+    week = api["paths"]["/week/{team_id}"]
+    week["parameters"] = [week["get"]["parameters"].pop(0), {"in": "query", "name": "day", "schema": {"type": "integer"}}]
+    read_week, write_week = read("site-api", api).routes[:2]
+    assert [r.params["team_id"].shape.kind for r in (read_week, write_week)] == ["int", "int"]
+    # A route's own goes before its path's.
+    assert (read_week.query["day"].shape.kind, write_week.query["day"].shape.kind) == ("date", "int")
+    assert list(read_week.query) == ["day", "limit"]
+
+
 @pytest.mark.parametrize("edit, says", [
     (lambda d: only(d, "/week/{team_id}"), "GET /week/{team_id} takes day, limit outside its path and body; put it in the body"),
     (lambda d: only(d, "/week/{team_id}", "put"), "PUT /week/{team_id} takes what may be null or left out; say it is required, or put it in a message"),
