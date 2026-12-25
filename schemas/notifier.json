@@ -205,6 +205,12 @@
           "the way the user picked for this kind of alert, which may be not at all"
         ]
       }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -302,5 +308,10 @@
         }
       }
     }
-  }
+  },
+  "security": [
+    {
+      "HTTPBearer": []
+    }
+  ]
 }
