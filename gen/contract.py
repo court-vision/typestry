@@ -56,15 +56,16 @@ class ContractError(ValueError):
 class Shape:
     """What a value looks like. `row` is an object and `any` is anything (null too), passed on unread, in its service's
     own words, or for a row in those of the contract it is from. `words` is one of a few values, or always the one, and `union` one of several shapes, where
-    neither has a name of its own. `stream` is an answer that isn't JSON but server-sent events."""
+    neither has a name of its own. `stream` is an answer of server-sent events: `words` is what each is called, and `parts`
+    what its data is, if its service says."""
 
     kind: str          # text, int, number, bool, date, time, row, any, words, list, map, tuple, union, stream, named
     name: str = ""                     # named: which type. union: the field that tells its messages apart, if one does.
                                        # row: which message of another contract's, if it says (THEIRS)
     of: Optional["Shape"] = None       # list, map: of what
-    parts: tuple["Shape", ...] = ()    # tuple: of what, in order. union: which shapes
+    parts: tuple["Shape", ...] = ()    # tuple: of what, in order. union: which shapes. stream: each event's data
     words: tuple[Any, ...] = ()        # words: which. union: the word in that field, for each of its messages. row: the
-                                       # fields of the other contract's message that it is without (WITHOUT)
+                                       # fields of the other contract's message that it is without (WITHOUT). stream: its events
     whole: bool = False                # map: its keys are whole numbers, which JSON writes as text
     nullable: bool = False             # an item of a list, map or tuple may be null, or a body. A field says so itself
     limits: dict[str, Any] = field(default_factory=dict, compare=False)     # the LIMITS it has
@@ -232,14 +233,14 @@ def sayable(contract: Contract, language: str, *, unions: bool = False, query: b
         raise ContractError(f"{language}: {where} {why}")
 
     def look(where: str, shape: Optional[Shape]) -> None:
+        if shape and shape.kind == "stream":
+            refuse(where, "with a stream of events; a contract is of messages")
         for part in shape.inside() if shape else ():
             look(where, part)
         if shape and shape.kind == "union" and not unions:
             refuse(where, f"is one of {len(shape.parts)} shapes; a message has one; a choice gets a name of its own")
         if shape and shape.kind == "words" and (len(shape.words) > 1 or not isinstance(shape.words[0], str)):
             refuse(where, f"is one of {len(shape.words)} values; a set of words gets a name of its own")
-        if shape and shape.kind == "stream":
-            refuse(where, "with a stream of events; a contract is of messages")
 
     def named(where: str, f: Field) -> None:
         if not re.fullmatch(r"[a-z][A-Za-z0-9_]*", f.name):
@@ -338,10 +339,26 @@ class _Reader:
         if not content:
             return None
         if "text/event-stream" in content:
-            return Shape("stream")
+            return self._stream(where, content["text/event-stream"].get("itemSchema", {}))
         if "application/json" not in content:
             raise ContractError(f"{where}: {', '.join(content)}, which isn't JSON")
         return self._item(where, content["application/json"].get("schema", True))
+
+    def _stream(self, where: str, item: dict[str, Any]) -> Shape:
+        """Server-sent events, as OpenAPI 3.2 says them: `itemSchema` is an event, or `oneOf` them, each with its name and
+        with JSON in its data. One without a name is a `message`, which is what a browser calls it."""
+        events: dict[str, Shape] = {}
+        for one in item.get("oneOf") or [item]:
+            event, data = (one.get("properties", {}).get(key, {}) for key in ("event", "data"))
+            name = event.get("const", "message")
+            if "contentSchema" not in data:
+                if one is item:     # nothing is said of its events
+                    break
+                raise ContractError(f"{where}: its {name} event doesn't say what its data is (contentSchema)")
+            if name in events:
+                raise ContractError(f"{where}: has two events called {name}")
+            events[name] = self._item(f"{where}, {name}", data["contentSchema"])
+        return Shape("stream", words=tuple(events), parts=tuple(events.values()))
 
     def _shape(self, where: str, schema: Any) -> tuple[Shape, bool]:
         """The shape of a schema, and whether it may be null."""

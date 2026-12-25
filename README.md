@@ -179,6 +179,18 @@ API takes out. What the page uses of an invoice is then noted against the billin
 whose service can't take it away while the page reads it. The page has to be among that contract's `readers`. In Go and
 Python such an object is passed on unread, as any other.
 
+A route may answer with server-sent events. What each of them holds is said the way OpenAPI 3.2 has it, by its name:
+
+```json
+"text/event-stream": { "itemSchema": { "oneOf": [ { "properties": {
+  "event": { "const": "line" },
+  "data": { "type": "string", "contentMediaType": "application/json", "contentSchema": { "$ref": "#/components/schemas/Line" } }
+} } ] } }
+```
+
+The page's file then has them as `routes["POST /v1/drafts"]["events"]`, `{ event: "line"; data: Line } | …`, so a page
+that looks at the name knows the data.
+
 A page whose API is served from its own repo writes the same file without `--service`. No other service meets those
 messages, so the document isn't one of the registry's: it needs no line in the table, and none of it comes here.
 
