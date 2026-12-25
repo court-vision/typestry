@@ -129,17 +129,20 @@ python -m gen types openapi.json --service shop-api --to src/types/generated/api
 ```
 
 It is the module above, with every type at the end by the name the API gives it, as openapi-typescript has them:
-`components["schemas"]["Invoice-Input"]`. After those is every route by its method and path, so a call can be held to
-what its route takes and answers:
+`components["schemas"]["Invoice-Input"]`. After those is every route by its method and path, with all that a call to it
+needs: `path` and `query` (what goes in the path and after the ?), `takes` (the body), `security` (the document's name for
+what the caller has to show) and `answers`. So a page needs one function to make its calls, and each is held to its route:
 
 ```ts
 import type { routes } from "./generated/api";
 
-type Search = routes["GET /v1/invoices"];
+declare function call<K extends keyof routes>(
+  route: K, what: Pick<routes[K], "path" | "query">): Promise<routes[K]["answers"]>;
 
-const ask: Search["query"] = { days: 7, status: "open" };    // what may follow the ?
-let answer: Search["answers"];                               // and "takes" is the body
+const invoice = await call("GET /v1/invoices/{invoice_id}", { path: { invoice_id: 24 }, query: { lines: true } });
 ```
+
+`uses` finds which routes a page calls by those keys, and by an address that it hands to a function.
 
 In the table such a document has `pinned = false`. The page runs `gen` from where it is installed, with `PYTHONPATH` set to
 that folder. If the registry is a package of its own, `TYPESTRY_HOME` says where that is.
