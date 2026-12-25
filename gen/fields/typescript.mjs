@@ -175,9 +175,15 @@ function method(options) {
 const says = (type) => parts(type).some((part) => part.flags & ts.TypeFlags.Object && checker.getPropertyOfType(part, "method"));
 
 /** A function that is given any route may take one field out of the answer, in code that is about no route: that is read
- * by who calls it, if the call comes to what the field holds. */
+ * by who calls it. Which field isn't seen, only what the call comes to, so each one that holds that type counts: rather one
+ * too many than one that is used and not told of. A function that always comes to the same type is about no route's answer
+ * (an address, a cache's key), or took the field in code of its own, where that is seen. */
 function taken(answer, call) {
-  const came = parts(checker.getAwaitedType(checker.getTypeAtLocation(call)) ?? answer).filter((type) => type.flags & ts.TypeFlags.Object);
+  const is = checker.getResolvedSignature(call);
+  const of = is?.declaration && checker.getSignatureFromDeclaration(is.declaration);
+  if (of && checker.getReturnTypeOfSignature(of) === checker.getReturnTypeOfSignature(is)) return;
+  const nothing = ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void | ts.TypeFlags.Any;
+  const came = parts(checker.getAwaitedType(checker.getTypeAtLocation(call)) ?? answer).filter((type) => !(type.flags & nothing));
   for (const field of parts(answer).flatMap((type) => checker.getPropertiesOfType(type))) {
     if (parts(checker.getTypeOfSymbol(field)).some((type) => came.includes(type))) note("read", field);
   }
