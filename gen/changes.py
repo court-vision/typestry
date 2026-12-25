@@ -163,7 +163,14 @@ class Reads:
             return len(r.parts) == len(w.parts) and (w.whole or not r.whole)
         if "named" in (r.kind, w.kind):
             return r.kind == "row"
+        if r.kind == w.kind == "row":
+            return self.hands_on(r.name, w.name) and (not (r.name and w.name) or set(w.words) <= set(r.words))
         return r.kind in (w.kind, *ALSO.get(w.kind, ()))
+
+    def hands_on(self, reads: str, writes: str) -> bool:
+        """Whether what one end has as another contract's message is that at the other end too. When it is only now said to
+        be one, that is no change to what was sent before."""
+        return not reads or reads == writes or self.newer and not writes
 
     def called(self, where: str, a: Optional[Type], b: Optional[Type]) -> str:
         """What to call a set of words or a choice: its name now, or where it is."""
@@ -198,6 +205,8 @@ class Reads:
             return
         self.seen.add((reads.name, writes.name))
         name = (reads if self.newer else writes).name
+        if not self.hands_on(reads.over, writes.over):
+            yield f"{name} " + "had the fields of {} too, now {}".format(*(over or "none" for over in self.turn(reads.over, writes.over)))
         yield from self.fields(f"{name}.", reads.fields, writes.fields, closed=name if reads.closed else "")
 
     def fields(self, where: str, reads: dict[str, Field], writes: dict[str, Field], closed: str = "") -> Iterator[str]:
@@ -281,6 +290,8 @@ def _plain(shape: Shape) -> str:
         return f"a map of {inside}{' by whole numbers' if shape.whole else ''}"
     if shape.kind == "union":
         return " or ".join(map(_plain, shape.parts))
+    if shape.kind == "row" and shape.words:
+        return f"{shape.name} without {', '.join(shape.words)}"
     if inside:
         return f"a {shape.kind} of {inside}"
     return f"always {json.dumps(shape.words[0])}" if len(shape.words) == 1 else shape.name or shape.kind
