@@ -1,0 +1,820 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SQLMate API",
+    "description": "Visual queries over a database, and the results that a user saves",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/schema": {
+      "get": {
+        "summary": "Get Schema",
+        "operationId": "get_schema",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SchemaTable"
+                  },
+                  "type": "array",
+                  "title": "Response Get Schema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/save_table": {
+      "post": {
+        "summary": "Save Table",
+        "operationId": "save_table",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveTableResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/users/delete_table": {
+      "post": {
+        "summary": "Drop Table",
+        "operationId": "drop_table",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteTableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteTableResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/users/get_tables": {
+      "get": {
+        "summary": "Get Tables",
+        "operationId": "get_tables",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetTablesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/users/get_table_data": {
+      "get": {
+        "summary": "Get Table Data",
+        "operationId": "get_table_data",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "table_name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Table Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetTableDataResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/query": {
+      "post": {
+        "summary": "Run Query",
+        "operationId": "run_query",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DeleteTableRequest": {
+        "properties": {
+          "table_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Table Names"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table_names"
+        ],
+        "title": "DeleteTableRequest"
+      },
+      "DeleteTableResponse": {
+        "properties": {
+          "details": {
+            "$ref": "#/components/schemas/StatusResponse"
+          },
+          "deleted_tables": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted Tables"
+          }
+        },
+        "type": "object",
+        "required": [
+          "details",
+          "deleted_tables"
+        ],
+        "title": "DeleteTableResponse"
+      },
+      "GetTableDataResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/StatusResponse"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Table"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "table"
+        ],
+        "title": "GetTableDataResponse"
+      },
+      "GetTablesResponse": {
+        "properties": {
+          "details": {
+            "$ref": "#/components/schemas/StatusResponse"
+          },
+          "tables": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/UserTable"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tables"
+          }
+        },
+        "type": "object",
+        "required": [
+          "details",
+          "tables"
+        ],
+        "title": "GetTablesResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "QueryAggregation": {
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "title": "Attribute"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attribute",
+          "type"
+        ],
+        "title": "QueryAggregation"
+      },
+      "QueryAttribute": {
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "title": "Attribute"
+          },
+          "alias": {
+            "type": "string",
+            "title": "Alias"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attribute"
+        ],
+        "title": "QueryAttribute"
+      },
+      "QueryConstraint": {
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "title": "Attribute"
+          },
+          "operator": {
+            "type": "string",
+            "title": "Operator"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attribute",
+          "operator",
+          "value"
+        ],
+        "title": "QueryConstraint"
+      },
+      "QueryOptions": {
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QueryOrder"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order By"
+          }
+        },
+        "type": "object",
+        "title": "QueryOptions"
+      },
+      "QueryOrder": {
+        "properties": {
+          "table_name": {
+            "type": "string",
+            "title": "Table Name"
+          },
+          "attribute": {
+            "type": "string",
+            "title": "Attribute"
+          },
+          "sort": {
+            "type": "string",
+            "title": "Sort"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table_name",
+          "attribute"
+        ],
+        "title": "QueryOrder"
+      },
+      "QueryParams": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/QueryAttribute"
+            },
+            "type": "array",
+            "title": "Attributes"
+          },
+          "constraints": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QueryConstraint"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Constraints"
+          },
+          "group_by": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group By"
+          },
+          "aggregations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QueryAggregation"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aggregations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table",
+          "attributes"
+        ],
+        "title": "QueryParams",
+        "description": "One table of the query, and what is asked of it."
+      },
+      "QueryRequest": {
+        "properties": {
+          "query_params": {
+            "items": {
+              "$ref": "#/components/schemas/QueryParams"
+            },
+            "type": "array",
+            "title": "Query Params"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueryOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "query_params"
+        ],
+        "title": "QueryRequest"
+      },
+      "QueryResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/StatusResponse"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Table"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "table"
+        ],
+        "title": "QueryResponse"
+      },
+      "SaveTableRequest": {
+        "properties": {
+          "table_name": {
+            "type": "string",
+            "title": "Table Name"
+          },
+          "query_params": {
+            "items": {
+              "$ref": "#/components/schemas/QueryParams"
+            },
+            "type": "array",
+            "title": "Query Params",
+            "default": []
+          },
+          "options": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueryOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "table_name"
+        ],
+        "title": "SaveTableRequest",
+        "description": "A name, and the visual query to save under it: what POST /query was asked, not the SQL it answered."
+      },
+      "SaveTableResponse": {
+        "properties": {
+          "details": {
+            "$ref": "#/components/schemas/StatusResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "details"
+        ],
+        "title": "SaveTableResponse"
+      },
+      "SchemaColumn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "SchemaColumn"
+      },
+      "SchemaTable": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaColumn"
+            },
+            "type": "array",
+            "title": "Columns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table",
+          "columns"
+        ],
+        "title": "SchemaTable",
+        "description": "A table that a query may read."
+      },
+      "StatusKind": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error",
+          "warning"
+        ]
+      },
+      "StatusResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/StatusKind"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "code"
+        ],
+        "title": "StatusResponse"
+      },
+      "Table": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query",
+            "description": "The SQL that was run"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At",
+            "description": "When, in UTC"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns",
+            "default": []
+          },
+          "rows": {
+            "items": {
+              "items": {},
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Rows",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "created_at",
+          "columns",
+          "rows"
+        ],
+        "title": "Table"
+      },
+      "UserTable": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaColumn"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "table_name": {
+            "type": "string",
+            "title": "Table Name",
+            "description": "The name its owner gave it"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "In UTC, with no zone on it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table",
+          "columns",
+          "table_name",
+          "created_at"
+        ],
+        "title": "UserTable",
+        "description": "A result that its owner saved, with the `table` and `columns` that a query reads it by."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

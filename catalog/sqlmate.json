@@ -1,0 +1,35 @@
+{
+ "document": "sqlmate",
+ "title": "SQLMate API",
+ "says": "Visual queries over a database, and the results that a user saves",
+ "calls": [
+  {"name": "get_schema", "kind": "route", "at": "GET /schema", "answers": "SchemaTable[]"},
+  {"name": "save_table", "kind": "route", "at": "POST /users/save_table", "takes": "SaveTableRequest", "answers": "SaveTableResponse"},
+  {"name": "drop_table", "kind": "route", "at": "POST /users/delete_table", "takes": "DeleteTableRequest", "answers": "DeleteTableResponse"},
+  {"name": "get_tables", "kind": "route", "at": "GET /users/get_tables", "answers": "GetTablesResponse"},
+  {"name": "get_table_data", "kind": "route", "at": "GET /users/get_table_data", "query": [{"name": "table_name", "type": "text"}], "answers": "GetTableDataResponse"},
+  {"name": "run_query", "kind": "route", "at": "POST /query", "takes": "QueryRequest", "answers": "QueryResponse"}
+ ],
+ "types": [
+  {"name": "SchemaTable", "kind": "message", "says": "A table that a query may read.", "fields": [{"name": "table", "type": "text"}, {"name": "columns", "type": "SchemaColumn[]"}]},
+  {"name": "SchemaColumn", "kind": "message", "fields": [{"name": "name", "type": "text"}, {"name": "type", "type": "text"}]},
+  {"name": "SaveTableRequest", "kind": "message", "says": "A name, and the visual query to save under it: what POST /query was asked, not the SQL it answered.", "fields": [{"name": "table_name", "type": "text"}, {"name": "query_params", "type": "QueryParams[]", "optional": true}, {"name": "options", "type": "QueryOptions", "optional": true, "null": true}]},
+  {"name": "QueryParams", "kind": "message", "says": "One table of the query, and what is asked of it.", "fields": [{"name": "table", "type": "text"}, {"name": "attributes", "type": "QueryAttribute[]"}, {"name": "constraints", "type": "QueryConstraint[]", "optional": true, "null": true}, {"name": "group_by", "type": "text[]", "optional": true, "null": true}, {"name": "aggregations", "type": "QueryAggregation[]", "optional": true, "null": true}]},
+  {"name": "QueryAttribute", "kind": "message", "fields": [{"name": "attribute", "type": "text"}, {"name": "alias", "type": "text", "optional": true}]},
+  {"name": "QueryConstraint", "kind": "message", "fields": [{"name": "attribute", "type": "text"}, {"name": "operator", "type": "text"}, {"name": "value", "type": "text"}]},
+  {"name": "QueryAggregation", "kind": "message", "fields": [{"name": "attribute", "type": "text"}, {"name": "type", "type": "text"}]},
+  {"name": "QueryOptions", "kind": "message", "fields": [{"name": "limit", "type": "int", "optional": true, "null": true}, {"name": "order_by", "type": "QueryOrder[]", "optional": true, "null": true}]},
+  {"name": "QueryOrder", "kind": "message", "fields": [{"name": "table_name", "type": "text"}, {"name": "attribute", "type": "text"}, {"name": "sort", "type": "text", "optional": true}]},
+  {"name": "SaveTableResponse", "kind": "message", "fields": [{"name": "details", "type": "StatusResponse"}]},
+  {"name": "StatusResponse", "kind": "message", "fields": [{"name": "status", "type": "StatusKind"}, {"name": "message", "type": "text", "null": true}, {"name": "code", "type": "int", "null": true}]},
+  {"name": "StatusKind", "kind": "words", "words": {"success": "", "error": "", "warning": ""}},
+  {"name": "DeleteTableRequest", "kind": "message", "fields": [{"name": "table_names", "type": "text[]"}]},
+  {"name": "DeleteTableResponse", "kind": "message", "fields": [{"name": "details", "type": "StatusResponse"}, {"name": "deleted_tables", "type": "text[]", "null": true}]},
+  {"name": "GetTablesResponse", "kind": "message", "fields": [{"name": "details", "type": "StatusResponse"}, {"name": "tables", "type": "UserTable[]", "null": true}]},
+  {"name": "UserTable", "kind": "message", "says": "A result that its owner saved, with the `table` and `columns` that a query reads it by.", "fields": [{"name": "table", "type": "text"}, {"name": "columns", "type": "SchemaColumn[]"}, {"name": "table_name", "type": "text", "says": "The name its owner gave it"}, {"name": "created_at", "type": "time", "says": "In UTC, with no zone on it"}]},
+  {"name": "GetTableDataResponse", "kind": "message", "fields": [{"name": "status", "type": "StatusResponse"}, {"name": "table", "type": "Table", "null": true}]},
+  {"name": "Table", "kind": "message", "fields": [{"name": "query", "type": "text", "says": "The SQL that was run"}, {"name": "created_at", "type": "text", "says": "When, in UTC", "null": true}, {"name": "columns", "type": "text[]"}, {"name": "rows", "type": "anything[][]"}]},
+  {"name": "QueryRequest", "kind": "message", "fields": [{"name": "query_params", "type": "QueryParams[]"}, {"name": "options", "type": "QueryOptions", "optional": true, "null": true}]},
+  {"name": "QueryResponse", "kind": "message", "fields": [{"name": "status", "type": "StatusResponse"}, {"name": "table", "type": "Table", "null": true}]}
+ ]
+}
