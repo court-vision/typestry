@@ -61,7 +61,8 @@ type Notification struct {
 	By Way `json:"by"`
 
 	// Names this one notification. The same key sent to the same user again within a day arrives once,
-	// whatever else it says by then
+	// whatever else it says by then. All callers share these names, so start yours with your service's
+	// name, such as 'moxie/'
 	Key string `json:"key"`
 
 	// Which kind of alert it is. Needed when it goes by the user's own pick
@@ -102,9 +103,10 @@ type Sent struct {
 }
 
 // SendPath is where Send is served (POST). Send one notification to one user. A 2xx says what went
-// out. A 5xx is worth asking again, with the same key: 502 when nothing could go out (or, by both, the
-// email couldn't), 503 when the user can't be looked up. A 4xx is not: 401 is the wrong token, 404 a
-// user that doesn't exist, 422 a message this doesn't take. Takes a Notification, answers a Sent.
+// out. A 5xx is worth asking again, with the same key, and then only what is still missing goes out:
+// 502 when nothing could go out (or, by both, the email couldn't), 503 when the user can't be looked
+// up. A 4xx is not: 401 is the wrong token, 404 a user that doesn't exist, 422 a message this doesn't
+// take. Takes a Notification, answers a Sent.
 func SendPath() string {
 	return "/v1/send"
 }
