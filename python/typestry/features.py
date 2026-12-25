@@ -75,6 +75,26 @@ type NotesRead = Literal[
     "analyst",
 ]
 
+# What a part of the model does to a night.
+type LineStep = Literal[
+    # His season so far, every game alike, and a few games of his preseason projection.
+    "usual",
+    # His newest games count for more.
+    "recent",
+    # Who of his teammates is out, held to who was in the games he has played.
+    "teammates",
+    # The first games after an absence.
+    "back",
+    # How the league scores against what was projected of it, and how the young get better.
+    "league",
+    # A note on his minutes or his share of the ball, by hand or the analyst's.
+    "note",
+    # Who the game is against, and where.
+    "opponent",
+    # Whether he plays: no step of his line.
+    "chance",
+]
+
 # What a run came to, over the whole board.
 type IdeaVerdict = Literal[
     "worse",
@@ -3081,6 +3101,8 @@ class ScoreRequest(TypedDict):
     # What a stat is worth in points.
     weights: dict[str, float]
     players: list[ScoredPlayer]
+    # Sent: the steps of every line are worked out too, which takes the morning's build seven times over.
+    steps: NotRequired[StepsOf | None]
 
 
 class ScoredPlayer(TypedDict):
@@ -3124,6 +3146,12 @@ class SeasonAverage(TypedDict):
     line: StoredLine
 
 
+class StepsOf(TypedDict):
+    """Which season's tables a morning is put together from when its inputs were not saved."""
+
+    season: str
+
+
 class ScoreAnswer(TypedDict):
     """How the morning's projections did on the night."""
 
@@ -3136,6 +3164,11 @@ class ScoreAnswer(TypedDict):
     players: int
     played: int
     score: NightScore
+    # What the lists of a line hold, in order.
+    figures: list[str]
+    # Null when they were not asked for, or could not be worked out (`no_steps` says why).
+    steps: NightSteps | None
+    no_steps: str | None
     # Every player sent, in the request's order.
     nights: list[ScoredNight]
 
@@ -3203,6 +3236,17 @@ class ScoreGroup(TypedDict):
     chance: ChanceTotals
 
 
+class NightSteps(TypedDict):
+    """The night's lines after each step, summed over the players who played, a list of `figures` a step.
+    Where the last step ends is today's model on that morning: what was said that day can differ.
+    """
+
+    steps: list[LineStep]
+    said: list[list[float]]
+    # The squares of the misses left after it.
+    squared: list[list[float]]
+
+
 class ScoredNight(TypedDict):
     """One player's night, for the list of what was said and what happened."""
 
@@ -3213,6 +3257,11 @@ class ScoredNight(TypedDict):
     # Null: he did not play.
     had_minutes: float | None
     had_points: float | None
+    # The whole line, and what he did, in the order of the answer's `figures`.
+    line: list[float]
+    had: list[float] | None
+    # The line after each of the answer's `steps`. Null: not asked for, or the morning has none for him.
+    steps: list[list[float]] | None
 
 
 class RefitRequest(TypedDict):
@@ -3343,8 +3392,13 @@ class ListedIdea(TypedDict):
 
     id: str
     name: str
+    # What a live part is called inside its step, the step, and the piece of the coefficients' version that
+    # changed when it was adopted (`near` for `near-2026-12-20`).
+    short: str | None
     why: str
     kind: IdeaKind
+    step: LineStep | None
+    part: str | None
     # (YYYY-MM-DD)
     since: str | None
     aim: IdeaAim
