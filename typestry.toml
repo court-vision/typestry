@@ -27,3 +27,9 @@ kept = false
 pinned = false
 service = "backend"
 why = "The whole API, which only a page calls. The frontend writes its own file from it (python -m gen types)."
+
+[documents.notifier]
+readers = { moxie = "go" }
+kept = false
+service = "gofer"
+why = "A notification is asked for and sent there and then; a caller that gets no answer asks again itself."
