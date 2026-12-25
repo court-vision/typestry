@@ -8,7 +8,8 @@
  * A value may also be handed to a type that the page wrote itself, whose fields are then its own: every field that type
  * has a place for counts as read there (`handed`). What goes to `unknown` or `any` is lost sight of.
  *
- * A route has no type to follow, so it is found by its address, wherever one is handed to a function (`addresses`).
+ * A route has no type to follow, so it is found wherever one is handed to a function (`addresses`): by its key ("GET /week"),
+ * which is any that the checker says it may be, or by its address.
  */
 
 import { createRequire } from "node:module";
@@ -16,7 +17,7 @@ import { relative, resolve } from "node:path";
 
 const root = resolve(process.argv[2]);
 const ts = createRequire(resolve(root, "package.json"))("typescript");
-const generated = new Map(process.argv.slice(3).map((file) => [ts.sys.realpath(resolve(file)), { file, uses: {}, routes: [], calls: new Set() }]));
+const generated = new Map(process.argv.slice(3).map((file) => [ts.sys.realpath(resolve(file)), { file, uses: {}, routes: [], answers: new Map(), calls: new Set() }]));
 
 const fail = (diagnostic) => {
   throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
@@ -42,11 +43,12 @@ function note(how, property) {
   for (const { of, type, name } of meant(property)) ((of.uses[type] ??= {})[how] ??= new Set()).add(name);
 }
 
-/** Whether a type has a field that the page or the registry wrote, and not only a library's: worth following. */
+/** Whether a type has a field that the page or the registry wrote, or worked out (`{ [N in Name]: Of }`, which nothing
+ * declares), and not only a library's: worth following. */
 const written = new Map();
 function mine(type) {
   if (!written.has(type)) {
-    written.set(type, checker.getPropertiesOfType(type).some((p) => (p.declarations ?? []).some((d) => {
+    written.set(type, checker.getPropertiesOfType(type).some((p) => !p.declarations || p.declarations.some((d) => {
       const source = d.getSourceFile();
       return !program.isSourceFileDefaultLibrary(source) && (!program.isSourceFileFromExternalLibrary(source) || generated.has(source.fileName));
     })));
@@ -172,12 +174,34 @@ function method(options) {
 /** Whether something of a type may say a call's method, as fetch's options do. */
 const says = (type) => parts(type).some((part) => part.flags & ts.TypeFlags.Object && checker.getPropertyOfType(part, "method"));
 
-/** The routes at the addresses among some expressions: a call's arguments, or what a function returns. An address may be
- * in two of them, its start and then the rest. Which method is among them too. Without one it is a GET, if the call had a
- * place to say another, and otherwise any of those at the address. */
+/** A function that is given any route may take one field out of the answer, in code that is about no route: that is read
+ * by who calls it. Which field isn't seen, only what the call comes to, so each one that holds that type counts: rather one
+ * too many than one that is used and not told of. A function that always comes to the same type is about no route's answer
+ * (an address, a cache's key), or took the field in code of its own, where that is seen. */
+function taken(answer, call) {
+  const is = checker.getResolvedSignature(call);
+  const of = is?.declaration && checker.getSignatureFromDeclaration(is.declaration);
+  if (of && checker.getReturnTypeOfSignature(of) === checker.getReturnTypeOfSignature(is)) return;
+  const nothing = ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void | ts.TypeFlags.Any;
+  const came = parts(checker.getAwaitedType(checker.getTypeAtLocation(call)) ?? answer).filter((type) => !(type.flags & nothing));
+  for (const field of parts(answer).flatMap((type) => checker.getPropertiesOfType(type))) {
+    if (parts(checker.getTypeOfSymbol(field)).some((type) => came.includes(type))) note("read", field);
+  }
+}
+
+/** The routes among some expressions, by their keys or their addresses: a call's arguments, or what a function returns. An
+ * address may be in two of them, its start and then the rest. Which method is among them too. Without one it is a GET, if
+ * the call had a place to say another, and otherwise any of those at the address. */
 const METHOD = /^(GET|POST|PUT|PATCH|DELETE)$/;
 function addresses(given, call) {
   const known = given.map((one) => (ts.isObjectLiteralExpression(one) || ts.isFunctionLike(one) ? [] : texts(one)));
+  const keys = given.flatMap((one) => parts(checker.getTypeAtLocation(one))).filter((type) => type.isStringLiteral()).map((type) => type.value);
+  for (const { routes, calls, answers } of generated.values()) {
+    for (const key of keys.filter((one) => routes.includes(one))) {
+      calls.add(key);
+      if (call) taken(checker.getTypeFromTypeNode(answers.get(key)), call);
+    }
+  }
   const all = [...known.flat(), ...known.flatMap((starts, i) => starts.flatMap((start) => (known[i + 1] ?? []).filter((rest) => rest.startsWith("/")).map((rest) => start + rest)))];
   const paths = all.map((text) => text.replace(/^(https?:\/\/[^/]*|\0)(?=\/)/, "").split("?")[0]).filter((text) => /^\/[^\0]/.test(text));
   if (!paths.length) return;
@@ -248,6 +272,7 @@ function look(path) {
   for (const [name, one] of generated) {
     const index = program.getSourceFile(name)?.statements.find((s) => ts.isInterfaceDeclaration(s) && s.name.text === "routes");
     one.routes = index?.members.map((member) => member.name.text) ?? [];
+    one.answers = new Map(index?.members.map((member) => [member.name.text, member.type.members.find((m) => m.name.text === "answers").type]));
   }
   for (const file of program.getSourceFiles()) {
     if (program.isSourceFileFromExternalLibrary(file) || file.isDeclarationFile || generated.has(ts.sys.realpath(file.fileName))) continue;

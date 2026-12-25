@@ -276,6 +276,57 @@ def test_a_route_that_is_called_where_nothing_imports_the_types(repo):
 
 
 @pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
+def test_a_route_that_is_called_by_its_key(repo):
+    root = repo({
+        "package.json": "{}", "tsconfig.json": json.dumps(APP), "src/api.ts": typescript.drop_in(read("weeks", WEEK)),
+        "src/app.ts": '''
+import type { routes } from "./api";
+
+type Part<Name extends string, Of> = { [N in Name]?: Of };
+declare function call<K extends keyof routes>(route: K, what: Part<"body", routes[K]["takes"]>): Promise<routes[K]["answers"]>;
+declare function days<K extends "GET /weeks/now">(route: K): Promise<routes[K]["answers"]["days"] | null>;
+const SLOW: { [K in keyof routes]?: number } = { "GET /weeks/now": 40 };
+
+export const save = (id: number, late: boolean) => call(late ? "PUT /weeks/{week_id}" : "POST /teams", { body: { team: id, days: [] } });
+export const ends = async () => [(await call("GET /weeks/{week_id}", {})).ends, SLOW];
+export const either = (what: "notes" | "seats") => call(`GET /${what}`, {});
+export const now = () => days("GET /weeks/now");
+export const why = (given = { body: { team: 1, days: [], why: "late" } }) => call("PUT /weeks/{week_id}", given);
+'''})
+    (root / "node_modules").symlink_to(REPO / "node_modules")
+    found = in_typescript(root, [root / "src" / "api.ts"])[root / "src" / "api.ts"]
+    assert found["calls"] == ["GET /notes", "GET /seats", "GET /weeks/now", "GET /weeks/{week_id}", "POST /teams", "PUT /weeks/{week_id}"]
+    assert plain(found["fields"]) == {"Ask": {"sent": ["days", "team", "why"]}, "Week": {"read": ["days", "ends"]}}
+
+
+@pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
+@pytest.mark.parametrize("line, says", [
+    ('export const all = () => field("GET /weeks/now", "days");', ["days"]),
+    ('export const one = () => field("GET /weeks/now", "score");', ["score"]),
+    # Which of its texts isn't seen: each may be the one.
+    ('export const text = () => field("GET /weeks/now", "ends");', ["ends", "label", "note", "unread"]),
+    ('export const none = () => field("GET /weeks/now", "days").then(() => null);', ["days"]),
+    # They come to a text whatever the route is.
+    ('export const at = () => address("GET /weeks/now");', []),
+    ('export const own = async (route: "GET /weeks/now") => (await whole(route)).ends; own("GET /weeks/now");', ["ends"]),
+])
+def test_a_field_that_a_call_hands_on(repo, line, says):
+    root = repo({
+        "package.json": "{}", "tsconfig.json": json.dumps(APP), "src/api.ts": typescript.drop_in(read("weeks", WEEK)),
+        "src/app.ts": '''
+import type { routes } from "./api";
+
+declare function whole<K extends keyof routes>(route: K): Promise<routes[K]["answers"]>;
+declare function field<K extends keyof routes, F extends string>(route: K, name: F): Promise<F extends keyof routes[K]["answers"] ? routes[K]["answers"][F] : null>;
+declare function address(route: keyof routes): string;
+''' + line})
+    (root / "node_modules").symlink_to(REPO / "node_modules")
+    found = in_typescript(root, [root / "src" / "api.ts"])[root / "src" / "api.ts"]
+    assert found["calls"] == ["GET /weeks/now"]
+    assert plain(found["fields"]).get("Week", {}).get("read", []) == says
+
+
+@pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
 @pytest.mark.parametrize("line", [
     'import type { Week } from "nowhere";', 'export type { Week } from "nowhere";', 'export * from "nowhere";',
     'export const week = () => import("nowhere");', 'export type Week = import("nowhere").Week;'])

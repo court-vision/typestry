@@ -9,9 +9,9 @@ that may be left out is optional (`?`). A `row` is an object of unknown values.
 
 A page may keep the types of one document in a file of its own, `drop_in`: the same, and at its end every
 message by the document's own name for it, as openapi-typescript has them (`components["schemas"]["Week"]`), and
-every route by its method and path (`routes["GET /week/{team_id}"]["answers"]`). What a call may leave out may be
-undefined there, and so is what a route doesn't have. Nothing after the ? is null, whatever the document says: it
-would be sent as a word. A stream of events is `unknown`: it isn't a message.
+every route by its method and path (`routes["GET /week/{team_id}"]["answers"]`), with all that a call to it needs. What
+a call may leave out may be undefined there, and so is what a route doesn't have. Nothing after the ? is null, whatever
+the document says: it would be sent as a word. A stream of events is `unknown`: it isn't a message.
 
 The modules here have no routes, and no commands: nothing in TypeScript calls one through the registry.
 """
@@ -98,11 +98,14 @@ def names(contract: Contract) -> dict[str, list[str]]:
 
 def _route(route: Route) -> list[str]:
     going = " @deprecated It is going away." if route.deprecated else ""
-    query = ["    query: undefined;"]
-    if route.query:
-        query = ["    query: {", *(line for f in route.query.values() for line in _field(replace(f, nullable=False), "      ")), "    };"]
+    given = []
+    for name, some in (("path", route.params), ("query", route.query)):
+        lines = [line for f in some.values() for line in _field(replace(f, nullable=False), "      ")]
+        given += [f"    {name}: {{", *lines, "    };"] if lines else [f"    {name}: undefined;"]
+    shows = " | ".join(json.dumps(one, ensure_ascii=False) if one else "undefined" for one in route.security) or "undefined"
     takes, answers = route.takes, route.answers
-    return [*_comment(f"{route.says}{going}".strip(), "  "), f"  {json.dumps(f'{route.method} {route.path}')}: {{", *query,
+    return [*_comment(f"{route.says}{going}".strip(), "  "), f"  {json.dumps(f'{route.method} {route.path}')}: {{", *given,
+            f"    security: {shows};",
             f"    takes{'?' if takes and takes.nullable else ''}: {_item(takes) if takes else 'undefined'};",
             f"    answers: {_item(answers) if answers else 'undefined'};", "  };"]
 
@@ -115,5 +118,6 @@ def drop_in(contract: Contract, shared: bool = True) -> str:
     return "\n".join([f"// Generated from {whose} by typestry (python -m gen types). Do not edit.", types,
                       "/** Every type by the name the API gives it. */", "export interface components {", "  schemas: {",
                       *index, "  };", "}", "",
-                      *_comment("Every route by its method and path: what may follow the ?, the body it takes and what it answers."),
+                      *_comment("Every route by its method and path: what goes in the path and after the ?, what the caller has to show, the body it "
+                                "takes and what it answers."),
                       "export interface routes {", *(line for route in contract.routes for line in _route(route)), "}", ""])

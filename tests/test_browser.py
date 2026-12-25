@@ -93,32 +93,49 @@ def test_a_file_of_the_pages_own(api, tmp_path, capsys):
 def test_every_route_by_its_method_and_path(api):
     api["paths"]["/turns"]["post"].update(deprecated=True, requestBody=body(ref("Table")))
     api["paths"]["/turns"]["delete"] = {"operationId": "forget", "responses": {"204": {"description": "Gone"}}}
+    # A route that says nothing of who may call it goes by what the whole document says.
+    api["security"] = [{"Session": []}]
+    api["paths"]["/week/{team_id}"]["get"]["security"] = [{"Session": []}, {"Seal": [], "Key": []}]
+    api["paths"]["/turns"]["post"]["security"] = []
+    api["paths"]["/turns"]["delete"]["security"] = [{"Session": []}, {}]
     text = typescript.drop_in(read("site-api", api))
     assert text[text.index("export interface routes {"):] == """\
 export interface routes {
   "GET /week/{team_id}": {
+    path: {
+      team_id: number;
+    };
     query: {
       /** (YYYY-MM-DD) */
       day?: string;
       /** Left out, it reads as 20. */
       limit?: number;
     };
+    security: "Session" | "Key and Seal";
     takes: undefined;
     answers: Week;
   };
   "PUT /week/{team_id}": {
+    path: {
+      team_id: string;
+    };
     query: undefined;
+    security: "Session";
     takes?: KeeperInput | null;
     answers: unknown;
   };
   /** @deprecated It is going away. */
   "POST /turns": {
+    path: undefined;
     query: undefined;
+    security: undefined;
     takes: Table;
     answers: unknown;
   };
   "DELETE /turns": {
+    path: undefined;
     query: undefined;
+    security: "Session" | undefined;
     takes: undefined;
     answers: undefined;
   };
@@ -133,6 +150,16 @@ def only(api, path, method="get", **schemas):
     api["paths"] = {path: {method: api["paths"][path][method]}}
     api["components"]["schemas"].update(schemas)
     return api
+
+
+def test_what_a_path_takes_for_all_its_routes(api):
+    week = api["paths"]["/week/{team_id}"]
+    week["parameters"] = [week["get"]["parameters"].pop(0), {"in": "query", "name": "day", "schema": {"type": "integer"}}]
+    read_week, write_week = read("site-api", api).routes[:2]
+    assert [r.params["team_id"].shape.kind for r in (read_week, write_week)] == ["int", "int"]
+    # A route's own goes before its path's.
+    assert (read_week.query["day"].shape.kind, write_week.query["day"].shape.kind) == ("date", "int")
+    assert list(read_week.query) == ["day", "limit"]
 
 
 @pytest.mark.parametrize("edit, says", [

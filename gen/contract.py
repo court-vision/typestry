@@ -141,8 +141,9 @@ class Route:
     name: str
     method: str
     path: str
-    params: tuple[str, ...]            # the ones in the path, in order
+    params: dict[str, Field]           # the ones in the path, in order
     query: dict[str, Field]            # the ones after the ?
+    security: tuple[str, ...]          # the document's name for what the caller shows, or for each that will do. "" is nothing
     takes: Optional[Shape]
     answers: Optional[Shape]
     says: str
@@ -274,19 +275,23 @@ class _Reader:
                 raise ContractError(f"{where}: another route is called {name} too")
             if odd := [p for p in re.findall(r"\{([^}]*)\}", path) if not re.fullmatch(r"[a-z][a-z0-9_]*", p)]:
                 raise ContractError(f"{where}: {odd[0]!r} in its path is not a lower_case name")
-            query: dict[str, Field] = {}
+            given: dict[str, dict[str, Field]] = {"path": {}, "query": {}}
             for p in op.get("parameters", ()):
-                if p["in"] == "query":
-                    about = {**p.get("schema", {}), **{k: p[k] for k in ("description", "deprecated") if k in p}}
-                    query[p["name"]] = self._field(f"{where} ?{p['name']}", p["name"], about, bool(p.get("required")))
-                elif p["in"] != "path":
+                if p["in"] not in given:
                     raise ContractError(f"{where}: takes {p['name']} in its {p['in']}; put it in the body")
-            self.contract.routes.append(Route(name, method.upper(), path, tuple(re.findall(r"\{([^}]+)\}", path)), query,
+                about = {**p.get("schema", {}), **{k: p[k] for k in ("description", "deprecated") if k in p}}
+                mark = "?" if p["in"] == "query" else ""
+                given[p["in"]][p["name"]] = self._field(f"{where} {mark}{p['name']}", p["name"], about, bool(p.get("required")))
+            params = {p: given["path"].get(p) or Field(p, Shape("text"), "", True, False, False) for p in re.findall(r"\{([^}]+)\}", path)}
+            security = tuple(" and ".join(sorted(one)) for one in op.get("security", document.get("security", ())))
+            self.contract.routes.append(Route(name, method.upper(), path, params, given["query"], security,
                                               *self._ends(where, op), _says(op), bool(op.get("deprecated"))))
 
     @staticmethod
     def _operations(items: dict[str, Any]) -> Iterator[tuple[str, str, dict[str, Any]]]:
-        return ((name, method, item[method]) for name, item in items.items() for method in METHODS if method in item)
+        """Each with the parameters its path declares for them all, before its own, which win."""
+        return ((name, method, {**item[method], "parameters": [*item.get("parameters", ()), *item[method].get("parameters", ())]})
+                for name, item in items.items() for method in METHODS if method in item)
 
     def _ends(self, where: str, op: dict[str, Any]) -> tuple[Optional[Shape], Optional[Shape]]:
         """What an operation takes and answers. Other answers than its 2xx are not its contract."""
