@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-24T17:40:14Z",
+ "at": "2026-12-25T05:42:11Z",
  "searched": [
   "backend-api",
   "data-platform"
@@ -39,6 +39,7 @@
       "AiAsksData",
       "AiAsksResp",
       "AiAutomationRow",
+      "AiAutopilotReq",
       "AiAutopilotResp",
       "AiAutopilotTeam",
       "AiBlockPart",
@@ -53,14 +54,16 @@
       "AiCheckinSummary",
       "AiCheckinsData",
       "AiCheckinsResp",
+      "AiConversationCreateReq",
       "AiConversationDetail",
       "AiConversationListResp",
       "AiConversationResp",
       "AiConversationSummary",
       "AiDecisionAction",
       "AiDecisionBlock",
-      "AiDecisionVerdictResp",
+      "AiDecisionVerdictReq",
       "AiFeatures",
+      "AiFeedbackReq",
       "AiHoldChange",
       "AiHoldCleared",
       "AiLaneAction",
@@ -79,6 +82,7 @@
       "AiProposalMove",
       "AiProposalPlayer",
       "AiProposalResp",
+      "AiSettingsReq",
       "AiSettingsResp",
       "AiSteerAction",
       "AiTable",
@@ -89,19 +93,19 @@
       "AiTimelineData",
       "AiTimelineResp",
       "AiTurnCommentData",
+      "AiTurnCommentReq",
       "AiTurnCommentResp",
-      "AiTurnFeedbackResp",
       "AiTurnView",
       "AiUsageData",
       "AiUsageResp",
       "ApiKeyListItem",
       "ApiKeyListResp",
       "ApiStatus",
+      "ApplyHoldsReq",
       "ApplyLineupMovesData",
       "ApplyLineupMovesReq",
       "ApplyLineupMovesResp",
       "AvgStats",
-      "BaseResponse",
       "Benchmark",
       "BreakoutBeneficiary",
       "BreakoutCandidateResp",
@@ -142,17 +146,24 @@
       "DailyActionsResp",
       "DailyMatchupFuturePlayer",
       "DailyMatchupPlayerStats",
+      "DimeDraftChatReq",
       "DimeDraftNote",
+      "DimeDraftNoteReq",
       "DimeDraftNoteResp",
       "DimeDraftRoom",
       "DimeDraftRoomResp",
       "DimeDraftSeat",
+      "DimeDraftSeatReq",
       "DraftBoardMeta",
+      "DraftBoardResp",
       "DraftBoardRow",
       "DraftCapResp",
       "DraftCongestionResp",
       "DraftImportResp",
+      "DraftImportResponse",
+      "DraftInitSyncRequest",
       "DraftInitSyncResp",
+      "DraftInitSyncResponse",
       "DraftKeeperInput",
       "DraftKeeperOutput",
       "DraftLeagueAdoption",
@@ -160,20 +171,28 @@
       "DraftLiveRanksResp",
       "DraftOpenSlotResp",
       "DraftPickCreate",
+      "DraftPickDeleteResponse",
       "DraftPickResp",
+      "DraftPickResponse",
       "DraftPlayoffsResp",
+      "DraftRecapResp",
       "DraftRecommendation",
       "DraftRosterEntry",
       "DraftSeatResp",
       "DraftSessionCreate",
+      "DraftSessionDeleteResponse",
+      "DraftSessionListResponse",
       "DraftSessionResp",
+      "DraftSessionResponse",
       "DraftSessionUpdate",
       "DraftStackResp",
       "DraftedPlayer",
       "ESPNMarketData",
       "ESPNMarketMovementData",
       "ESPNMarketMovementPlayer",
+      "ESPNMarketMovementResp",
       "ESPNMarketPlayer",
+      "ESPNMarketResp",
       "EspnAccountTeam",
       "EspnAccountTeamsResp",
       "EspnConnectReq",
@@ -269,13 +288,16 @@
       "GET /v1/week/sample",
       "GET /v1/week/sample/player-lines",
       "GameDetailData",
+      "GameDetailResp",
       "GameInfo",
       "GameLine",
       "GameLog",
       "GamePlay",
       "GamePlaysData",
+      "GamePlaysResp",
       "GameScoreSnapshot",
       "GamesOnDateData",
+      "GamesOnDateResp",
       "InjuredPlayer",
       "LanePlayer",
       "LaneProjection",
@@ -311,12 +333,14 @@
       "LivePlayerEspn",
       "LivePlayerItem",
       "LivePlayerRankData",
+      "LivePlayerRankResp",
       "LivePlayersData",
       "LivePlayersResp",
       "LiveRankDay",
       "LiveRankingsCompared",
       "LiveRankingsData",
       "LiveRankingsPlayer",
+      "LiveRankingsResp",
       "MarketChanges",
       "MarketMeasurements",
       "MatchupBenchmark",
@@ -325,6 +349,7 @@
       "MatchupStreamingLine",
       "MockAdvanceRequest",
       "MockAdvanceResp",
+      "MockAdvanceResponse",
       "MoveOutcome",
       "MoveOutcomeListData",
       "MoveOutcomeListResp",
@@ -332,11 +357,15 @@
       "MovePlayer",
       "MoveSourceSummary",
       "NBATeamLiveGameData",
+      "NBATeamLiveGameResp",
       "NBATeamRosterData",
       "NBATeamRosterPlayer",
+      "NBATeamRosterResp",
       "NBATeamStatsData",
+      "NBATeamStatsResp",
       "NewsItemResp",
       "NewsListData",
+      "NewsListResp",
       "NewsPlayerRef",
       "NotificationPreferenceReq",
       "NotificationPreferenceResp",
@@ -345,6 +374,14 @@
       "NotificationTeamPreferenceReq",
       "NotificationTeamPreferenceResp",
       "NotificationTeamPreferenceSingleResponse",
+      "OpAdd",
+      "OpAuto",
+      "OpCancel",
+      "OpChip",
+      "OpMove",
+      "OpOne",
+      "OpProtect",
+      "OpSwap",
       "OverviewAutomation",
       "OverviewCategories",
       "OverviewDay",
@@ -357,6 +394,7 @@
       "OverviewTonight",
       "OwnershipTrend",
       "OwnershipTrendingData",
+      "OwnershipTrendingResp",
       "PATCH /v1/internal/ai/notes/{note_id}",
       "PATCH /v1/internal/drafts/{session_id}",
       "PATCH /v1/internal/teams/{team_id}/stream-lanes/{lane_id}",
@@ -424,14 +462,22 @@
       "PlayerLinesResp",
       "PlayerLiveStats",
       "PlayerOwnershipData",
+      "PlayerOwnershipResp",
+      "PlayerPercentilesResp",
       "PlayerProfileData",
       "PlayerProfileDetails",
+      "PlayerProfileResp",
       "PlayerProjectionData",
+      "PlayerProjectionResp",
       "PlayerSearchData",
       "PlayerSearchItem",
+      "PlayerSearchResp",
       "PlayerStats",
+      "PlayerStatsResp",
       "PlayerStatusData",
+      "PlayerStatusResp",
       "PlayerTrendsData",
+      "PlayerTrendsResp",
       "PlayerWindowValue",
       "ProjectionStats",
       "ProtectedPlayer",
@@ -442,12 +488,15 @@
       "ProviderConnectionResp",
       "PushDeviceReq",
       "PushDeviceResp",
+      "PushEndpointReq",
       "PushStateResp",
       "PushStateResponse",
+      "PushTestReq",
       "PushTestResp",
       "PushTestResponse",
       "RankingsMeta",
       "RankingsPlayer",
+      "RankingsResp",
       "RankingsScoring",
       "RecapCategoryLine",
       "RecapH2HCell",
@@ -462,12 +511,21 @@
       "RosterTransactionPlayer",
       "RosterTransactionReq",
       "RosterTransactionResp",
+      "SampleBase",
       "SampleDeskData",
       "SampleDeskReq",
+      "SampleLaneReq",
+      "SampleMarketReq",
+      "SampleReadReq",
+      "SampleTerminalMacroReq",
+      "SampleTerminalPlanReq",
+      "SampleTerminalWeekReq",
       "SampleWeekData",
+      "SampleWeekResp",
       "ScheduleGame",
       "SchedulePickupReq",
       "ScheduleWeeksData",
+      "ScheduleWeeksResp",
       "ScheduledPickup",
       "ScheduledPickupListData",
       "ScheduledPickupListResp",
@@ -490,6 +548,7 @@
       "StreamLaneListResp",
       "StreamLanePlan",
       "StreamLanePlanOther",
+      "StreamLanePlanReq",
       "StreamLanePlanResp",
       "StreamLaneResp",
       "StreamLaneStartReq",
@@ -499,6 +558,7 @@
       "StreamingLineResp",
       "TeamActivityData",
       "TeamActivityResp",
+      "TeamAddReq",
       "TeamAddResp",
       "TeamGetResp",
       "TeamHold",
@@ -510,9 +570,22 @@
       "TeamRemoveResp",
       "TeamResponse",
       "TeamScheduleData",
+      "TeamScheduleResp",
+      "TeamUpdateReq",
       "TeamUpdateResp",
       "TeamsOverviewData",
       "TeamsOverviewResp",
+      "TerminalLogResp",
+      "TerminalMacroResp",
+      "TerminalNewsResp",
+      "TerminalPlanReq",
+      "TerminalPlanResp",
+      "TerminalReadResp",
+      "TerminalSent",
+      "TerminalSentResp",
+      "TerminalTodayResp",
+      "TerminalWeekResp",
+      "TerminalWhereResp",
       "TierBenchmark",
       "TierEdge",
       "TopPerformer",
@@ -522,6 +595,7 @@
       "ValueWindow",
       "Verdict",
       "WeekAdd",
+      "WeekChoices",
       "WeekDeskData",
       "WeekDeskMarketData",
       "WeekDeskMarketReq",
@@ -839,9 +913,7 @@
       },
       "AiAskResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "AiAskView": {
@@ -875,9 +947,7 @@
       },
       "AiAsksResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "AiAutomationRow": {
@@ -896,11 +966,16 @@
         "row"
        ]
       },
+      "AiAutopilotReq": {
+       "sent": [
+        "autopilot",
+        "checkins",
+        "levels"
+       ]
+      },
       "AiAutopilotResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "AiAutopilotTeam": {
@@ -1010,14 +1085,16 @@
       },
       "AiCheckinResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "AiCheckinRunReq": {
        "read": [
         "kind"
+       ],
+       "sent": [
+        "kind",
+        "team_id"
        ]
       },
       "AiCheckinSlot": {
@@ -1084,9 +1161,12 @@
       },
       "AiCheckinsResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
+       ]
+      },
+      "AiConversationCreateReq": {
+       "sent": [
+        "team_id"
        ]
       },
       "AiConversationDetail": {
@@ -1118,16 +1198,12 @@
       },
       "AiConversationListResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "AiConversationResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "AiConversationSummary": {
@@ -1187,6 +1263,11 @@
         "verdict"
        ]
       },
+      "AiDecisionVerdictReq": {
+       "sent": [
+        "verdict"
+       ]
+      },
       "AiFeatures": {
        "read": [
         "draft_rooms",
@@ -1195,6 +1276,11 @@
        "sent": [
         "draft_rooms",
         "memory"
+       ]
+      },
+      "AiFeedbackReq": {
+       "sent": [
+        "feedback"
        ]
       },
       "AiHoldChange": {
@@ -1280,16 +1366,12 @@
       },
       "AiNoteListResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "AiNoteResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "AiPendingTurn": {
@@ -1405,9 +1487,7 @@
       },
       "AiProposalDismissResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "AiProposalMove": {
@@ -1433,16 +1513,18 @@
       },
       "AiProposalResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
+       ]
+      },
+      "AiSettingsReq": {
+       "sent": [
+        "draft_rooms",
+        "memory"
        ]
       },
       "AiSettingsResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "AiSteerAction": {
@@ -1594,13 +1676,16 @@
       },
       "AiTimelineResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "AiTurnCommentData": {
        "read": [
+        "comment"
+       ]
+      },
+      "AiTurnCommentReq": {
+       "sent": [
         "comment"
        ]
       },
@@ -1641,9 +1726,7 @@
       },
       "AiUsageResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "ApiKeyListItem": {
@@ -1671,9 +1754,12 @@
       },
       "ApiKeyListResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
+       ]
+      },
+      "ApplyHoldsReq": {
+       "sent": [
+        "proposal_id"
        ]
       },
       "ApplyLineupMovesData": {
@@ -1696,9 +1782,7 @@
       },
       "ApplyLineupMovesResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "AvgStats": {
@@ -1724,12 +1808,6 @@
         "avg_three_rate",
         "avg_ts_pct",
         "avg_turnovers"
-       ]
-      },
-      "BaseResponse": {
-       "read": [
-        "message",
-        "status"
        ]
       },
       "Benchmark": {
@@ -1783,9 +1861,7 @@
       },
       "BreakoutResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "BreakoutSignals": {
@@ -1890,9 +1966,7 @@
       },
       "CvLoginWaitingResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "CvTerminal": {
@@ -1911,9 +1985,7 @@
       },
       "CvTerminalsResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "DailyAction": {
@@ -1993,9 +2065,12 @@
       },
       "DailyActionsResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
+       ]
+      },
+      "DimeDraftChatReq": {
+       "sent": [
+        "fresh"
        ]
       },
       "DimeDraftNote": {
@@ -2022,11 +2097,14 @@
         "state"
        ]
       },
+      "DimeDraftNoteReq": {
+       "sent": [
+        "kind"
+       ]
+      },
       "DimeDraftNoteResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "DimeDraftRoom": {
@@ -2050,9 +2128,7 @@
       },
       "DimeDraftRoomResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "DimeDraftSeat": {
@@ -2060,6 +2136,11 @@
         "live",
         "reason",
         "state"
+       ]
+      },
+      "DimeDraftSeatReq": {
+       "sent": [
+        "on"
        ]
       },
       "DraftBoardMeta": {
@@ -2116,6 +2197,15 @@
         "settings_synced",
         "unsupported",
         "value_kind"
+       ]
+      },
+      "DraftBoardResp": {
+       "read": [
+        "data",
+        "message",
+        "meta",
+        "recommendations",
+        "roster"
        ]
       },
       "DraftBoardRow": {
@@ -2230,6 +2320,16 @@
         "session"
        ]
       },
+      "DraftImportResponse": {
+       "read": [
+        "data"
+       ]
+      },
+      "DraftInitSyncRequest": {
+       "sent": [
+        "payload"
+       ]
+      },
       "DraftInitSyncResp": {
        "read": [
         "draft_state",
@@ -2239,6 +2339,11 @@
         "league_adopted",
         "league_adoption_error",
         "session"
+       ]
+      },
+      "DraftInitSyncResponse": {
+       "read": [
+        "data"
        ]
       },
       "DraftKeeperInput": {
@@ -2334,6 +2439,11 @@
         "source"
        ]
       },
+      "DraftPickDeleteResponse": {
+       "read": [
+        "data"
+       ]
+      },
       "DraftPickResp": {
        "read": [
         "by_me",
@@ -2359,6 +2469,11 @@
         "source"
        ]
       },
+      "DraftPickResponse": {
+       "read": [
+        "data"
+       ]
+      },
       "DraftPlayoffsResp": {
        "read": [
         "games_max",
@@ -2379,6 +2494,15 @@
         "weeks",
         "weight",
         "weights"
+       ]
+      },
+      "DraftRecapResp": {
+       "read": [
+        "data",
+        "message",
+        "meta",
+        "seats",
+        "standings"
        ]
       },
       "DraftRecommendation": {
@@ -2455,6 +2579,16 @@
         "team_id"
        ]
       },
+      "DraftSessionDeleteResponse": {
+       "read": [
+        "data"
+       ]
+      },
+      "DraftSessionListResponse": {
+       "read": [
+        "data"
+       ]
+      },
       "DraftSessionResp": {
        "read": [
         "created_at",
@@ -2511,6 +2645,11 @@
         "updated_at"
        ]
       },
+      "DraftSessionResponse": {
+       "read": [
+        "data"
+       ]
+      },
       "DraftSessionUpdate": {
        "read": [
         "keepers",
@@ -2565,12 +2704,22 @@
         "player_id"
        ]
       },
+      "ESPNMarketMovementResp": {
+       "read": [
+        "data"
+       ]
+      },
       "ESPNMarketPlayer": {
        "read": [
         "adp",
         "auction_value",
         "overall_rank",
         "player_id"
+       ]
+      },
+      "ESPNMarketResp": {
+       "read": [
+        "data"
        ]
       },
       "EspnAccountTeam": {
@@ -2601,9 +2750,7 @@
       },
       "EspnAccountTeamsResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "EspnConnectReq": {
@@ -2673,6 +2820,11 @@
         "lines",
         "lines_source",
         "score_history"
+       ]
+      },
+      "GameDetailResp": {
+       "read": [
+        "data"
        ]
       },
       "GameInfo": {
@@ -2794,6 +2946,11 @@
         "rev"
        ]
       },
+      "GamePlaysResp": {
+       "read": [
+        "data"
+       ]
+      },
       "GameScoreSnapshot": {
        "read": [
         "away_score",
@@ -2816,6 +2973,11 @@
         "date",
         "games",
         "live_age_ms"
+       ]
+      },
+      "GamesOnDateResp": {
+       "read": [
+        "data"
        ]
       },
       "InjuredPlayer": {
@@ -2907,9 +3069,7 @@
       },
       "LeagueGetResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "LeagueInfoPublic": {
@@ -3005,9 +3165,7 @@
       },
       "LeagueProjectionResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "LeagueSummary": {
@@ -3104,9 +3262,7 @@
       },
       "LeagueTradesResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "LeagueValuesData": {
@@ -3147,9 +3303,7 @@
       },
       "LeagueValuesResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "LineLane": {
@@ -3328,9 +3482,7 @@
       },
       "LineupStateResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "LiveBoardPlace": {
@@ -3396,9 +3548,7 @@
       },
       "LiveMatchupResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "LiveMatchupTeam": {
@@ -3489,6 +3639,11 @@
         "history"
        ]
       },
+      "LivePlayerRankResp": {
+       "read": [
+        "data"
+       ]
+      },
       "LivePlayersData": {
        "read": [
         "game_date",
@@ -3498,9 +3653,7 @@
       },
       "LivePlayersResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "LiveRankDay": {
@@ -3537,6 +3690,11 @@
         "points",
         "position",
         "team"
+       ]
+      },
+      "LiveRankingsResp": {
+       "read": [
+        "data"
        ]
       },
       "MarketChanges": {
@@ -3627,6 +3785,9 @@
       "MockAdvanceRequest": {
        "read": [
         "until"
+       ],
+       "sent": [
+        "until"
        ]
       },
       "MockAdvanceResp": {
@@ -3649,6 +3810,11 @@
         "stopped_at",
         "stopped_reason",
         "until"
+       ]
+      },
+      "MockAdvanceResponse": {
+       "read": [
+        "data"
        ]
       },
       "MoveOutcome": {
@@ -3688,9 +3854,7 @@
       },
       "MoveOutcomeListResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "MoveOutcomePlayer": {
@@ -3758,6 +3922,11 @@
         "status"
        ]
       },
+      "NBATeamLiveGameResp": {
+       "read": [
+        "data"
+       ]
+      },
       "NBATeamRosterData": {
        "read": [
         "as_of_date",
@@ -3780,6 +3949,11 @@
         "reb",
         "stl",
         "tov"
+       ]
+      },
+      "NBATeamRosterResp": {
+       "read": [
+        "data"
        ]
       },
       "NBATeamStatsData": {
@@ -3811,6 +3985,11 @@
         "w_pct"
        ]
       },
+      "NBATeamStatsResp": {
+       "read": [
+        "data"
+       ]
+      },
       "NewsItemResp": {
        "read": [
         "attribution",
@@ -3829,6 +4008,11 @@
         "items"
        ]
       },
+      "NewsListResp": {
+       "read": [
+        "data"
+       ]
+      },
       "NewsPlayerRef": {
        "read": [
         "name",
@@ -3839,6 +4023,7 @@
        "sent": [
         "alert_minutes_before",
         "auto_lineup_enabled",
+        "channels",
         "daily_actions_level",
         "delivery",
         "email",
@@ -3869,16 +4054,12 @@
       },
       "NotificationPreferenceResponse": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "NotificationTeamPreferenceListResponse": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "NotificationTeamPreferenceReq": {
@@ -3893,6 +4074,7 @@
        "sent": [
         "alert_minutes_before",
         "auto_lineup_enabled",
+        "channels",
         "daily_actions_level",
         "email",
         "late_scratch_level",
@@ -3924,9 +4106,47 @@
       },
       "NotificationTeamPreferenceSingleResponse": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
+       ]
+      },
+      "OpAdd": {
+       "read": [
+        "kind"
+       ]
+      },
+      "OpAuto": {
+       "read": [
+        "kind"
+       ]
+      },
+      "OpCancel": {
+       "read": [
+        "kind"
+       ]
+      },
+      "OpChip": {
+       "read": [
+        "kind"
+       ]
+      },
+      "OpMove": {
+       "read": [
+        "kind"
+       ]
+      },
+      "OpOne": {
+       "read": [
+        "kind"
+       ]
+      },
+      "OpProtect": {
+       "read": [
+        "kind"
+       ]
+      },
+      "OpSwap": {
+       "read": [
+        "kind"
        ]
       },
       "OverviewAutomation": {
@@ -4116,6 +4336,11 @@
         "trending_up"
        ]
       },
+      "OwnershipTrendingResp": {
+       "read": [
+        "data"
+       ]
+      },
       "PartnerFreeAgentMove": {
        "read": [
         "add",
@@ -4144,9 +4369,7 @@
       },
       "PastWeeksResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "PercentileData": {
@@ -4190,9 +4413,7 @@
       },
       "PlayerLinesResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "PlayerLiveStats": {
@@ -4229,6 +4450,16 @@
         "snapshot_date"
        ]
       },
+      "PlayerOwnershipResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "PlayerPercentilesResp": {
+       "read": [
+        "data"
+       ]
+      },
       "PlayerProfileData": {
        "read": [
         "name",
@@ -4255,11 +4486,21 @@
         "weight"
        ]
       },
+      "PlayerProfileResp": {
+       "read": [
+        "data"
+       ]
+      },
       "PlayerProjectionData": {
        "read": [
         "as_of_date",
         "projected_gp",
         "stats"
+       ]
+      },
+      "PlayerProjectionResp": {
+       "read": [
+        "data"
        ]
       },
       "PlayerSearchData": {
@@ -4276,6 +4517,11 @@
         "team"
        ]
       },
+      "PlayerSearchResp": {
+       "read": [
+        "data"
+       ]
+      },
       "PlayerStats": {
        "read": [
         "advanced_stats",
@@ -4287,6 +4533,11 @@
         "team",
         "window",
         "window_games"
+       ]
+      },
+      "PlayerStatsResp": {
+       "read": [
+        "data"
        ]
       },
       "PlayerStatusData": {
@@ -4301,11 +4552,21 @@
         "report_date"
        ]
       },
+      "PlayerStatusResp": {
+       "read": [
+        "data"
+       ]
+      },
       "PlayerTrendsData": {
        "read": [
         "current_rank",
         "ownership",
         "trends"
+       ]
+      },
+      "PlayerTrendsResp": {
+       "read": [
+        "data"
        ]
       },
       "PlayerWindowValue": {
@@ -4430,9 +4691,7 @@
       },
       "ProviderConnectionListResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "ProviderConnectionResp": {
@@ -4467,6 +4726,11 @@
         "last_sent_at"
        ]
       },
+      "PushEndpointReq": {
+       "sent": [
+        "endpoint"
+       ]
+      },
       "PushStateResp": {
        "read": [
         "delivery",
@@ -4483,9 +4747,12 @@
       },
       "PushStateResponse": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
+       ]
+      },
+      "PushTestReq": {
+       "sent": [
+        "endpoint"
        ]
       },
       "PushTestResp": {
@@ -4532,6 +4799,13 @@
         "rank_change",
         "score",
         "team"
+       ]
+      },
+      "RankingsResp": {
+       "read": [
+        "data",
+        "message",
+        "meta"
        ]
       },
       "RankingsScoring": {
@@ -4770,9 +5044,12 @@
       },
       "RosterTransactionResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
+       ]
+      },
+      "SampleBase": {
+       "sent": [
+        "sent"
        ]
       },
       "SampleDeskData": {
@@ -4793,12 +5070,79 @@
       "SampleDeskReq": {
        "read": [
         "sent"
+       ],
+       "sent": [
+        "act",
+        "boards",
+        "choices",
+        "free_agents",
+        "look",
+        "period",
+        "read",
+        "rows",
+        "sent"
+       ]
+      },
+      "SampleLaneReq": {
+       "sent": [
+        "player_id",
+        "sent"
+       ]
+      },
+      "SampleMarketReq": {
+       "sent": [
+        "ask",
+        "choices",
+        "day",
+        "free_agents",
+        "from",
+        "player",
+        "pool",
+        "sent"
+       ]
+      },
+      "SampleReadReq": {
+       "sent": [
+        "sent"
+       ]
+      },
+      "SampleTerminalMacroReq": {
+       "sent": [
+        "day",
+        "n",
+        "sent",
+        "tz"
+       ]
+      },
+      "SampleTerminalPlanReq": {
+       "read": [
+        "day",
+        "op",
+        "tz"
+       ],
+       "sent": [
+        "day",
+        "op",
+        "sent",
+        "tz"
+       ]
+      },
+      "SampleTerminalWeekReq": {
+       "sent": [
+        "market",
+        "sent",
+        "tz"
        ]
       },
       "SampleWeekData": {
        "read": [
         "breakouts",
         "past_weeks"
+       ]
+      },
+      "SampleWeekResp": {
+       "read": [
+        "data"
        ]
       },
       "ScheduleGame": {
@@ -4824,6 +5168,11 @@
       "ScheduleWeeksData": {
        "read": [
         "season"
+       ]
+      },
+      "ScheduleWeeksResp": {
+       "read": [
+        "data"
        ]
       },
       "ScheduledPickup": {
@@ -4884,9 +5233,7 @@
       },
       "ScheduledPickupListResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "ScheduledPickupPlayer": {
@@ -5077,9 +5424,7 @@
       },
       "StreamLaneListResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "StreamLanePlan": {
@@ -5097,11 +5442,14 @@
         "projection"
        ]
       },
+      "StreamLanePlanReq": {
+       "sent": [
+        "player_id"
+       ]
+      },
       "StreamLanePlanResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "StreamLaneResp": {
@@ -5200,9 +5548,7 @@
       },
       "StreamingLineResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "TeamActivityData": {
@@ -5222,9 +5568,12 @@
       },
       "TeamActivityResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
+       ]
+      },
+      "TeamAddReq": {
+       "sent": [
+        "league_info"
        ]
       },
       "TeamAddResp": {
@@ -5239,9 +5588,7 @@
       },
       "TeamGetResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "TeamHold": {
@@ -5281,9 +5628,7 @@
       },
       "TeamHoldsResp": {
        "read": [
-        "data",
-        "message",
-        "status"
+        "data"
        ]
       },
       "TeamOverview": {
@@ -5393,6 +5738,17 @@
         "schedule"
        ]
       },
+      "TeamScheduleResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "TeamUpdateReq": {
+       "sent": [
+        "league_info",
+        "team_id"
+       ]
+      },
       "TeamUpdateResp": {
        "read": [
         "message",
@@ -5414,9 +5770,69 @@
       },
       "TeamsOverviewResp": {
        "read": [
-        "data",
+        "data"
+       ]
+      },
+      "TerminalLogResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "TerminalMacroResp": {
+       "read": [
+        "message"
+       ]
+      },
+      "TerminalNewsResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "TerminalPlanReq": {
+       "read": [
+        "op"
+       ],
+       "sent": [
+        "day",
+        "op",
+        "tz"
+       ]
+      },
+      "TerminalPlanResp": {
+       "read": [
+        "message"
+       ]
+      },
+      "TerminalReadResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "TerminalSent": {
+       "read": [
         "message",
-        "status"
+        "ms",
+        "ok"
+       ]
+      },
+      "TerminalSentResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "TerminalTodayResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "TerminalWeekResp": {
+       "read": [
+        "message"
+       ]
+      },
+      "TerminalWhereResp": {
+       "read": [
+        "data"
        ]
       },
       "TierBenchmark": {
@@ -5527,6 +5943,16 @@
         "took"
        ]
       },
+      "WeekChoices": {
+       "sent": [
+        "add",
+        "drops",
+        "held",
+        "mode",
+        "staged",
+        "view_day"
+       ]
+      },
       "WeekDeskData": {
        "read": [
         "boards_id",
@@ -5557,11 +5983,14 @@
        "read": [
         "ask",
         "day",
+        "free_agents",
         "from",
-        "player"
+        "player",
+        "pool"
        ],
        "sent": [
         "ask",
+        "choices",
         "day",
         "free_agents",
         "from",
@@ -5572,11 +6001,17 @@
       "WeekDeskReq": {
        "read": [
         "act",
-        "read"
+        "boards",
+        "free_agents",
+        "look",
+        "period",
+        "read",
+        "rows"
        ],
        "sent": [
         "act",
         "boards",
+        "choices",
         "free_agents",
         "look",
         "period",
@@ -5704,7 +6139,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "db803b07b5f3bd01cb5a5f28a7ccf762dd2f9530",
+     "pinned": "46146f2332b764778bcfb7c5eed40f1c86550267",
      "names": [
       "GamePlay",
       "LiveSheet",
