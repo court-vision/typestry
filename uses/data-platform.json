@@ -1,6 +1,6 @@
 {
  "reader": "data-platform",
- "at": "2026-12-25T09:13:00Z",
+ "at": "2026-12-25T09:13:42Z",
  "searched": [
   "features"
  ],
@@ -10,7 +10,7 @@
    "reads": [
     {
      "document": "features",
-     "pinned": "6b3177999f9c844a5f0afb1bff212fcea1e7cea2",
+     "pinned": "b6a90399eed0ef33b7564c33df982b60c2fd7567",
      "names": [
       "Adjustment",
       "AgainstAverage",
@@ -40,6 +40,7 @@
       "LedgerScoring",
       "LedgerWindow",
       "LedgerWindows",
+      "LineStep",
       "LinesRequest",
       "LinesResponse",
       "ListedIdea",
@@ -53,6 +54,7 @@
       "MorningReading",
       "MorningRequest",
       "NightScore",
+      "NightSteps",
       "NoteStanding",
       "NotesRead",
       "PlayerLines",
@@ -82,6 +84,7 @@
       "StandardScoring",
       "StatLine",
       "StateRef",
+      "StepsOf",
       "StoredLine",
       "TeamRegular",
       "TriedNote",
@@ -366,8 +369,11 @@
         "kind",
         "name",
         "needs",
+        "part",
         "runs",
+        "short",
         "since",
+        "step",
         "why"
        ]
       },
@@ -459,6 +465,13 @@
         "points",
         "points_at_his_minutes",
         "stats"
+       ]
+      },
+      "NightSteps": {
+       "read": [
+        "said",
+        "squared",
+        "steps"
        ]
       },
       "NoteStanding": {
@@ -594,11 +607,14 @@
       "ScoreAnswer": {
        "read": [
         "as_of",
+        "figures",
         "game_date",
         "nights",
+        "no_steps",
         "played",
         "players",
         "score",
+        "steps",
         "versions"
        ]
       },
@@ -621,14 +637,21 @@
         "as_of",
         "game_date",
         "players",
+        "steps",
         "weights"
        ]
       },
       "ScoredNight": {
        "read": [
+        "chance",
+        "had",
         "had_minutes",
         "had_points",
-        "player_id"
+        "line",
+        "minutes",
+        "player_id",
+        "points",
+        "steps"
        ]
       },
       "ScoredPlayer": {
@@ -702,6 +725,11 @@
       "StateRef": {
        "read": [
         "version"
+       ]
+      },
+      "StepsOf": {
+       "sent": [
+        "season"
        ]
       },
       "StoredLine": {
