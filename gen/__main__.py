@@ -29,12 +29,20 @@ def types(argv: list[str]) -> int:
     args = argparse.ArgumentParser(prog="python -m gen types")
     args.add_argument("document", type=Path)
     args.add_argument("--service", help=f"which of {NAME}'s documents it is, if it is one")
-    args.add_argument("--to", type=Path, required=True)
+    args.add_argument("--to", type=Path, required=True, help="the file for its types")
+    args.add_argument("--calls", type=Path, help="and one for a function per route")
+    args.add_argument("--caller", metavar="MODULE", help=f"which those are made by: the module that exports `{typescript.CALLER}`")
     got = args.parse_args(argv)
+    if bool(got.calls) != bool(got.caller):
+        args.error("--calls and --caller go together")
     if got.service and "typescript" not in about(got.service).languages:
         raise ContractError(f"{got.service} has no readers in TypeScript, by {NAME}")
-    document = json.loads(got.document.read_text(encoding="utf-8"))
-    got.to.write_text(typescript.drop_in(read(got.service or "api", document), shared=bool(got.service)), encoding="utf-8")
+    contract = read(got.service or "api", json.loads(got.document.read_text(encoding="utf-8")))
+    written = {got.to: typescript.drop_in(contract, shared=bool(got.service))}
+    if got.calls:
+        written[got.calls] = typescript.calls(contract, got.caller, shared=bool(got.service))
+    for file, text in written.items():
+        file.write_text(text, encoding="utf-8")
     return 0
 
 

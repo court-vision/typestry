@@ -300,6 +300,44 @@ export const why = (given = { body: { team: 1, days: [], why: "late" } }) => cal
 
 
 @pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
+def test_a_route_that_is_called_by_its_function(repo):
+    weeks = read("weeks", WEEK)
+    root = repo({
+        "package.json": "{}", "tsconfig.json": json.dumps(APP), "src/api.ts": typescript.drop_in(weeks), "src/calls.ts": typescript.calls(weeks, "./caller"),
+        "src/caller.ts": '''
+import type { routes } from "./api";
+
+type Answer<K extends keyof routes> = routes[K]["answers"];
+type Part<K extends keyof routes> = Answer<K> extends { days: infer Of } | { games: infer Of } ? Of : never;
+interface Caller<K extends keyof routes> {
+  (what?: { body?: routes[K]["takes"] }): Promise<Part<K>>;
+  <Empty>(what: { body?: routes[K]["takes"] }, empty: Empty): Promise<Part<K> | Empty>;
+  whole(what?: { body?: routes[K]["takes"] }): Promise<Answer<K>>;
+  url(): string;
+}
+export declare function caller<K extends keyof routes>(route: K): Caller<K>;
+''',
+        "src/app.ts": '''
+import * as api from "./calls";
+import { getNotes, getSeats as seats, getTeams, now, saveWeek } from "./calls";
+
+export const ends = async () => (await now.whole()).ends;
+export const week = () => api.week.whole();
+export const save = () => saveWeek.whole({ body: { team: 1, days: [] } });
+export const at = () => seats.url();
+export const either = (late: boolean) => (late ? getNotes : api.postNotes).url();
+export const handed = [getTeams];
+'''})
+    (root / "node_modules").symlink_to(REPO / "node_modules")
+    found = in_typescript(root, [root / "src" / "api.ts", root / "src" / "calls.ts"])
+    assert found[root / "src" / "calls.ts"] == {"calls": [], "fields": {}}
+    found = found[root / "src" / "api.ts"]
+    assert found["calls"] == ["GET /notes", "GET /seats", "GET /teams", "GET /weeks/now", "GET /weeks/{week_id}", "POST /notes", "PUT /weeks/{week_id}"]
+    # A function may take one field out, as this page's do unless it is asked for the whole answer or an address.
+    assert plain(found["fields"]) == {"Week": {"read": ["ends"]}, "Day": {"read": ["games"]}, "Ask": {"sent": ["days", "team"]}}
+
+
+@pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
 @pytest.mark.parametrize("line, says", [
     ('export const all = () => field("GET /weeks/now", "days");', ["days"]),
     ('export const one = () => field("GET /weeks/now", "score");', ["score"]),

@@ -5,6 +5,7 @@ is in it, Go and Python name the place, and the check holds it to the live rule.
 
 import copy
 import json
+import re
 
 import pytest
 from conftest import body, maybe, ref
@@ -143,6 +144,39 @@ export interface routes {
 """
     # Only here: the modules are for readers who don't call the service.
     assert "routes" not in typescript.write(read("site-api", api))
+
+
+def test_a_function_for_each_route(api, tmp_path, capsys):
+    api["paths"]["/turns"]["post"].update(deprecated=True, description="Starts a turn.")
+    (tmp_path / "openapi.json").write_text(json.dumps(api))
+    ask = ["types", str(tmp_path / "openapi.json"), "--service", "site-api", "--to", str(tmp_path / "api.ts"), "--calls", str(tmp_path / "calls.ts")]
+    assert cli.main([*ask, "--caller", "@/lib/api"]) == 0
+    assert (tmp_path / "calls.ts").read_text() == """\
+// Generated from site-api's contract by typestry (python -m gen types). Do not edit.
+
+import { caller } from "@/lib/api";
+
+export const readWeek = /* @__PURE__ */ caller("GET /week/{team_id}");
+
+export const writeWeek = /* @__PURE__ */ caller("PUT /week/{team_id}");
+
+/** Starts a turn. @deprecated It is going away. */
+export const turn = /* @__PURE__ */ caller("POST /turns");
+"""
+    with pytest.raises(SystemExit):
+        cli.main(ask)
+    assert "--calls and --caller go together" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("name, says", [
+    ("delete", "POST /turns: would be called delete, and TypeScript has that word for itself"),
+    ("caller", "POST /turns: would be called caller, and that is what makes them"),
+    ("read__week", "POST /turns: would be called readWeek, and GET /week/{team_id} is too"),
+])
+def test_a_route_whose_name_is_taken(api, name, says):
+    api["paths"]["/turns"]["post"]["operationId"] = name
+    with pytest.raises(ContractError, match=re.escape(says)):
+        typescript.calls(read("site-api", api), "@/lib/api")
 
 
 def only(api, path, method="get", **schemas):
