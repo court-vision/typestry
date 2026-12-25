@@ -75,21 +75,6 @@ type NotesRead = Literal[
     "analyst",
 ]
 
-# Whether an idea adds to the live model or takes a part of it away.
-type IdeaKind = Literal[
-    # Something the live model does not do.
-    "new",
-    # Something it does, taken away.
-    "live",
-]
-
-# What an idea is meant to move. Its values are picked on this, and it is judged on the whole board.
-type IdeaAim = Literal[
-    "points",
-    "minutes",
-    "chance",
-]
-
 # What a run came to, over the whole board.
 type IdeaVerdict = Literal[
     "worse",
@@ -140,6 +125,21 @@ type BoardReads = Literal[
     "worse",
     # More than luck usually does, and not enough to act on: one in twenty of these is luck.
     "maybe_better",
+]
+
+# Whether an idea adds to the live model or takes a part of it away.
+type IdeaKind = Literal[
+    # Something the live model does not do.
+    "new",
+    # Something it does, taken away.
+    "live",
+]
+
+# What an idea is meant to move. Its values are picked on this, and it is judged on the whole board.
+type IdeaAim = Literal[
+    "points",
+    "minutes",
+    "chance",
 ]
 
 # How days ahead are lined up: as set on ESPN (carried forward) or the best fit for each day's games.
@@ -3215,6 +3215,115 @@ class ScoredNight(TypedDict):
     had_points: float | None
 
 
+class RefitRequest(TypedDict):
+    """What a refit is asked with (`POST /v1/refit`): the facts of the seasons are in the tables."""
+
+    # The seasons to fit on (`2023-24`), two or more.
+    seasons: list[str]
+    # What each stat is worth in points: the scoreboard's points are counted in them. The fit itself counts
+    # every stat alike.
+    weights: dict[str, float]
+    # The preseason projection's own coefficients: a past season's is made again on them.
+    preseason: CoefficientsDoc
+
+
+class CoefficientsDoc(TypedDict):
+    """Everything fitted or chosen, as the data platform's coefficients file names it."""
+
+    version: str
+    # Bucket (`exp1`..`exp3`, `age22`..`age37`) -> a factor per stat and the minutes delta under `MPG`.
+    # Anything else a step carries (the fit's sample size) is not read.
+    curve: dict[str, dict[str, float]]
+    gp_beta: list[float]
+    weights: list[float]
+    reg_minutes: float
+    reg_games: float
+    gp_mean: float
+    gp_shrink: float
+    espn_weight: float
+    rookie_gp_mean: float
+
+
+class Refit(TypedDict):
+    """The model's numbers fitted again, and how they did on seasons they had not seen."""
+
+    # The coefficients this build of the engine carries. The version is worth something only as long as the
+    # engine still carries these.
+    base: str
+    # The coefficients that were live, which it started from and was held to.
+    held_to: str
+    # The coefficients it comes to, whole: the engine's own document, to be stored as it is.
+    weights: Any
+    # Every number that moved, the furthest first.
+    moved: list[MovedNumber]
+    seasons: list[str]
+    # The nights priced on their own morning, and the lines of players who played on them.
+    nights: int
+    lines: int
+    verdict: IdeaVerdict
+    # Whether it may go live: better at something, and worse at nothing and for no group of players by more
+    # than 0.2%.
+    passes: bool
+    # Each season on the numbers the other seasons ask for, held to the live ones.
+    board: list[BoardMark]
+    groups: list[GroupMark]
+
+
+class MovedNumber(TypedDict):
+    """One number of the model that a refit moved."""
+
+    # Where it sits in the coefficients: `minutes.half_life`.
+    name: str
+    # In the coefficients it was held to.
+    was: float
+    # In the ones it comes to.
+    now: float
+    # How far that is, in steps: 1 is as far as the number could reasonably have been off by.
+    steps: float
+
+
+class BoardMark(TypedDict):
+    """One line of the board: an idea held to the model it was tried on."""
+
+    when: BoardWhen
+    figure: BoardFigure
+    # How the base and the idea read.
+    base: float
+    idea: float
+    # How much better the idea reads, as a share of the base: below 0 is worse.
+    gain: float
+    # How far luck alone moves that share: one standard error.
+    noise: float
+    # The seasons it is better in.
+    better: int
+    # The seasons it is worse in. In one where it changes nothing it is neither.
+    worse: int
+    # How many seasons both were scored on.
+    seasons: int
+    reads: BoardReads
+
+
+class GroupMark(TypedDict):
+    """The morning's points again, for the players alike in one way (`scorecard::Group`)."""
+
+    by: str
+    key: str
+    # How the base and the idea read.
+    base: float
+    idea: float
+    # How much better the idea reads, as a share of the base: below 0 is worse.
+    gain: float
+    # How far luck alone moves that share: one standard error.
+    noise: float
+    # The seasons it is better in.
+    better: int
+    # The seasons it is worse in. In one where it changes nothing it is neither.
+    worse: int
+    # How many seasons both were scored on.
+    seasons: int
+    reads: BoardReads
+
+
 class ExperimentsRequest(TypedDict):
     """Nothing to say: the whole list is the answer."""
 
@@ -3270,48 +3379,6 @@ class IdeaRun(TypedDict):
     groups: list[GroupMark]
 
 
-class BoardMark(TypedDict):
-    """One line of the board: an idea held to the model it was tried on."""
-
-    when: BoardWhen
-    figure: BoardFigure
-    # How the base and the idea read.
-    base: float
-    idea: float
-    # How much better the idea reads, as a share of the base: below 0 is worse.
-    gain: float
-    # How far luck alone moves that share: one standard error.
-    noise: float
-    # The seasons it is better in.
-    better: int
-    # The seasons it is worse in. In one where it changes nothing it is neither.
-    worse: int
-    # How many seasons both were scored on.
-    seasons: int
-    reads: BoardReads
-
-
-class GroupMark(TypedDict):
-    """The morning's points again, for the players alike in one way (`scorecard::Group`)."""
-
-    by: str
-    key: str
-    # How the base and the idea read.
-    base: float
-    idea: float
-    # How much better the idea reads, as a share of the base: below 0 is worse.
-    gain: float
-    # How far luck alone moves that share: one standard error.
-    noise: float
-    # The seasons it is better in.
-    better: int
-    # The seasons it is worse in. In one where it changes nothing it is neither.
-    worse: int
-    # How many seasons both were scored on.
-    seasons: int
-    reads: BoardReads
-
-
 class EarlierIdea(TypedDict):
     """An idea measured before the scoreboard: a correction to the next game's line, sized on the seasons
     before the one it was scored on.
@@ -3337,23 +3404,6 @@ class PreseasonRequest(TypedDict):
     adjustments: list[Adjustment]
     # Who is in the league now. A retired player keeps his history and gets no projection.
     roster: list[int]
-
-
-class CoefficientsDoc(TypedDict):
-    """Everything fitted or chosen, as the data platform's coefficients file names it."""
-
-    version: str
-    # Bucket (`exp1`..`exp3`, `age22`..`age37`) -> a factor per stat and the minutes delta under `MPG`.
-    # Anything else a step carries (the fit's sample size) is not read.
-    curve: dict[str, dict[str, float]]
-    gp_beta: list[float]
-    weights: list[float]
-    reg_minutes: float
-    reg_games: float
-    gp_mean: float
-    gp_shrink: float
-    espn_weight: float
-    rookie_gp_mean: float
 
 
 class HistoryRow(TypedDict):
@@ -5816,6 +5866,9 @@ MORNING_TRY: Route[TryRequest, TryAnswer] = Route(
 
 MORNING_SCORE: Route[ScoreRequest, ScoreAnswer] = Route(
     "morning_score", "POST", "/v1/morning/score", ScoreRequest, ScoreAnswer)
+
+REFIT: Route[RefitRequest, Refit] = Route(
+    "refit", "POST", "/v1/refit", RefitRequest, Refit)
 
 EXPERIMENTS: Route[ExperimentsRequest, ExperimentsAnswer] = Route(
     "experiments", "POST", "/v1/experiments", ExperimentsRequest, ExperimentsAnswer)
