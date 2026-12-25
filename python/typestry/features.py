@@ -147,6 +147,16 @@ type BoardReads = Literal[
     "maybe_better",
 ]
 
+# Where a trial stands.
+type TrialOutcome = Literal[
+    # Fewer nights than a trial takes, so far.
+    "running",
+    # Worse at nothing, as far as the nights can tell: it may go live.
+    "held",
+    # Worse at something, by more than 0.2% and by more than luck usually does.
+    "harmed",
+]
+
 # Whether an idea adds to the live model or takes a part of it away.
 type IdeaKind = Literal[
     # Something the live model does not do.
@@ -3373,6 +3383,37 @@ class GroupMark(TypedDict):
     reads: BoardReads
 
 
+class TrialRequest(TypedDict):
+    """What a trial is asked with (`POST /v1/refit/trial`): the facts of the nights are in the tables."""
+
+    # The refit's number in `nba.model_versions`.
+    version: int
+    # The season of the nights (`2026-27`).
+    season: str
+    # The nights since it was made that are over. One whose morning was not saved is passed over.
+    nights: list[str]
+    # What each stat is worth in points: the points are counted in them.
+    weights: dict[str, float]
+
+
+class Trial(TypedDict):
+    """How a refit did beside the numbers in force."""
+
+    # The refit's coefficients, as the engine names them once they are in force.
+    version: str
+    # The coefficients in force, which it was held to.
+    held_to: str
+    # The nights both were scored on, and how many it takes.
+    nights: list[str]
+    takes: int
+    # The lines of players who played on them.
+    lines: int
+    # Points, minutes and the chance to play, each priced that morning. Empty after one night, which says
+    # nothing of how far luck moves them.
+    board: list[BoardMark]
+    outcome: TrialOutcome
+
+
 class ExperimentsRequest(TypedDict):
     """Nothing to say: the whole list is the answer."""
 
@@ -5923,6 +5964,9 @@ MORNING_SCORE: Route[ScoreRequest, ScoreAnswer] = Route(
 
 REFIT: Route[RefitRequest, Refit] = Route(
     "refit", "POST", "/v1/refit", RefitRequest, Refit)
+
+REFIT_TRIAL: Route[TrialRequest, Trial] = Route(
+    "refit_trial", "POST", "/v1/refit/trial", TrialRequest, Trial)
 
 EXPERIMENTS: Route[ExperimentsRequest, ExperimentsAnswer] = Route(
     "experiments", "POST", "/v1/experiments", ExperimentsRequest, ExperimentsAnswer)

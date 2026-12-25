@@ -627,6 +627,33 @@
         }
       }
     },
+    "/v1/refit/trial": {
+      "post": {
+        "operationId": "refit_trial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrialRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trial"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/experiments": {
       "post": {
         "operationId": "experiments",
@@ -7885,6 +7912,78 @@
           "reads"
         ],
         "description": "The morning's points again, for the players alike in one way (`scorecard::Group`)."
+      },
+      "Trial": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "The refit's coefficients, as the engine names them once they are in force."
+          },
+          "held_to": {
+            "type": "string",
+            "description": "The coefficients in force, which it was held to."
+          },
+          "nights": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "The nights both were scored on, and how many it takes."
+          },
+          "takes": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          },
+          "lines": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The lines of players who played on them."
+          },
+          "board": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardMark"
+            },
+            "description": "Points, minutes and the chance to play, each priced that morning. Empty after one night, which\nsays nothing of how far luck moves them."
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/TrialOutcome"
+          }
+        },
+        "required": [
+          "version",
+          "held_to",
+          "nights",
+          "takes",
+          "lines",
+          "board",
+          "outcome"
+        ],
+        "description": "How a refit did beside the numbers in force."
+      },
+      "TrialOutcome": {
+        "oneOf": [
+          {
+            "type": "string",
+            "const": "running",
+            "description": "Fewer nights than a trial takes, so far."
+          },
+          {
+            "type": "string",
+            "const": "held",
+            "description": "Worse at nothing, as far as the nights can tell: it may go live."
+          },
+          {
+            "type": "string",
+            "const": "harmed",
+            "description": "Worse at something, by more than 0.2% and by more than luck usually does."
+          }
+        ],
+        "description": "Where a trial stands."
       },
       "ExperimentsAnswer": {
         "type": "object",
@@ -17142,6 +17241,44 @@
           "rookie_gp_mean"
         ],
         "description": "Everything fitted or chosen, as the data platform's coefficients file names it."
+      },
+      "TrialRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The refit's number in `nba.model_versions`."
+          },
+          "season": {
+            "type": "string",
+            "description": "The season of the nights (`2026-27`)."
+          },
+          "nights": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "The nights since it was made that are over. One whose morning was not saved is passed over."
+          },
+          "weights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "What each stat is worth in points: the points are counted in them."
+          }
+        },
+        "required": [
+          "version",
+          "season",
+          "nights",
+          "weights"
+        ],
+        "description": "What a trial is asked with (`POST /v1/refit/trial`): the facts of the nights are in the tables."
       },
       "ExperimentsRequest": {
         "type": "object",
