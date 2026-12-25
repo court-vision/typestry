@@ -14,8 +14,9 @@ from pathlib import Path
 from typing import Any
 
 from gen.fields.python import Module, fields as python
+from gen.fields.rust import marked, rust
 
-__all__ = ["Module", "go", "python", "typescript"]
+__all__ = ["Module", "go", "marked", "python", "rust", "typescript"]
 HERE = Path(__file__).resolve().parent
 
 

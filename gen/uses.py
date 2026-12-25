@@ -6,7 +6,7 @@ uses/action.yml, which finds them, and tell/action.yml, which puts them in the r
     python -m gen uses <reader> --put <file>
 
 It looks for the names of the package that the reader pins (Go's `billing.Invoice`, Python's
-`billing.SEND_INVOICE`, TypeScript's imports), or of the file that it writes for itself (`python -m gen types`), and
+`billing.SEND_INVOICE`, TypeScript's imports), or of the files that it writes for itself (`python -m gen types`), and
 puts what they stand for on the registry's branch uses/<reader>, as uses/<reader>.json. The page that shows the
 messages reads it there (catalog.py), and so does the check that nothing in use is taken away (readers.py). A change to
 it asks nobody for anything, so it needs no pull request.
@@ -18,8 +18,8 @@ it may use whatever there is.
 
 The registry is public and its readers aren't: what is written down is a contract's own names, the commit pinned and
 when the code was committed, and never a file's name or a line of code. Tests don't count. A Go repo has a program per
-folder of its own, so what each may read is told apart, by the packages it is built from; any other repo is one program,
-by the reader's name.
+folder of its own, so what each may read is told apart, by the packages it is built from. A Rust one has a program per crate
+that wrote itself a file. Any other repo is one program, by the reader's name.
 
 --check-only, for a pull request, only says what it found, and looks for no fields. --to writes the report to a file, and
 --put puts that in the registry. The type checker is the reader's own, and so is what it installed, which could take the
@@ -102,7 +102,7 @@ class Pinned:
         self.contracts: dict[str, tuple[Contract, dict[str, list[str]]]] = {}
         for service in DOCUMENTS:
             text = git("show", f"{sha}:schemas/{service}.json", ok=True) if sha else None
-            if text and language in about(service).languages:
+            if text and language in WRITERS and language in about(service).languages:
                 contract = read(service, json.loads(text))
                 self.contracts[Path(WRITERS[language].path(contract)).name.split(".")[0]] = contract, WRITERS[language].names(contract)
 
@@ -275,8 +275,79 @@ def _looked_up(code: str) -> Iterator[tuple[str, str]]:
         yield "routes", key
 
 
-READ = {"go": go, "python": python, "typescript": typescript}
-FIELDS: dict[str, Callable[[Path, list[Program], Pinned], None]] = {"go": go_fields, "python": python_fields, "typescript": typescript_fields}
+def rust(root: Path, reader: str, pinned: Pinned) -> list[Program]:
+    programs = []
+    for crate, own in _crates(root).items():
+        programs.append(Program(crate.name if crate != root else reader))
+        names = {file.stem: fields.marked(file.read_text(encoding="utf-8"), service)[1] for file, service in own.items()}
+        for path in files(crate, ".rs"):
+            if path not in own:
+                for document, name in _imported(bare(path.read_text(encoding="utf-8")), names):
+                    programs[-1].names[document].add(name)
+    return programs
+
+
+def rust_fields(root: Path, programs: list[Program], pinned: Pinned) -> None:
+    for program, (crate, own) in zip(programs, _crates(root).items()):
+        for document, name, key, hows in fields.rust(root, crate, own):
+            program.names[document].add(name)
+            if key:
+                program.uses(document, name, {how: [key] for how in hows})
+
+
+def _crates(root: Path) -> dict[Path, dict[Path, str]]:
+    """The crates that have files of generated types, and those."""
+    found: dict[Path, dict[Path, str]] = defaultdict(dict)
+    for file, service in _own(files(root, ".rs")).items():
+        found[next(folder for folder in file.parents if (folder / "Cargo.toml").exists() or folder == root)][file] = service
+    return found
+
+
+def _imported(code: str, names: dict[str, dict[str, tuple[str, str]]]) -> Iterator[tuple[str, str]]:
+    """What a file of Rust names of the generated modules, by its paths: `use crate::api::{billing::Invoice, Week as Mine};`,
+    `api::Week`, and `billing::Invoice` once that module is in use."""
+    trees: list[str] = []
+    rest = re.sub(r"\buse\s+([^;]+);", lambda found: trees.append(" ".join(found[1].split())) or " ", code)
+    paths = [one for tree in trees for one in _spread(tree)]
+    paths += [(tuple(path.split("::")), "") for path in re.findall(r"\w+(?:::\w+)+", rest)]
+    called = {module: (module, "") for module in names}        # what one is called here: whose names, and how those start
+    for path, alias in paths:
+        at = next((n for n, part in enumerate(path) if part in called), len(path))
+        if left := path[at + 1:]:
+            module, start = called[path[at]]
+            if left[-1] == "*":
+                start += "".join(f"{part}::" for part in left[:-1])
+                yield from (names[module][name] for name in names[module] if name.startswith(start) and re.search(rf"\b{name[len(start):]}\b", rest))
+            else:
+                whole = [start + "::".join(left[:n + 1]) for n in range(len(left))]
+                yield from (names[module][name] for name in whole if name in names[module])
+                if alias and any(name.startswith(f"{whole[-1]}::") for name in names[module]):
+                    called[alias] = module, f"{whole[-1]}::"
+        elif at < len(path) and alias:
+            called[alias] = called[path[at]]
+
+
+def _spread(tree: str, before: tuple[str, ...] = ()) -> Iterator[tuple[tuple[str, ...], str]]:
+    """Each path of a `use`, and what it is called from there on."""
+    head, inside = re.fullmatch(r"([^{]*)(?:\{(.*)\})?", tree.strip()).groups()
+    said, _, alias = head.partition(" as ")
+    path = (*before, *(part.strip() for part in said.split("::") if part.strip()))
+    if inside is None:
+        path = path[:-1] if path and path[-1] == "self" else path
+        yield path, alias.strip() or (path or ("",))[-1]
+        return
+    deep, start = 0, 0
+    for at, sign in enumerate(f"{inside},"):
+        deep += (sign == "{") - (sign == "}")
+        if sign == "," and not deep:
+            if inside[start:at].strip():
+                yield from _spread(inside[start:at], path)
+            start = at + 1
+
+
+READ = {"go": go, "python": python, "typescript": typescript, "rust": rust}
+FIELDS: dict[str, Callable[[Path, list[Program], Pinned], None]] = {
+    "go": go_fields, "python": python_fields, "typescript": typescript_fields, "rust": rust_fields}
 
 
 def uses(reader: str, root: Path, *, inside: bool = True) -> dict:

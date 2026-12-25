@@ -6,10 +6,12 @@
                                       that an older build can't take (CI, against the pull request's base)
     python -m gen publish ...         put a service's new contract in the registry (publish.py)
     python -m gen uses ...            say which messages a reader's code uses (uses.py)
-    python -m gen types <document> [--service <service>] --to <file>
-                                      write one document's TypeScript to a file of the reader's own, with every
-                                      type by its name in the API at the end (typescript.py's drop_in). No
-                                      --service: the page and the API it calls are one repo's, so nobody else's
+    python -m gen types <document> [--service <service>] [--only <name>...] --to <file>
+                                      write one document's types to a file of the reader's own: TypeScript, with
+                                      every type by its name in the API at the end (typescript.py's drop_in), or
+                                      Rust, for a file.rs (rust.py's). --only: these routes and types, and what is
+                                      in them. No --service: the reader and the API it calls are one repo's, so
+                                      nobody else's
 """
 
 from __future__ import annotations
@@ -19,9 +21,9 @@ import json
 import sys
 from pathlib import Path
 
-from gen import publish, typescript, uses
+from gen import publish, rust, typescript, uses
 from gen.contract import ContractError, read
-from gen.documents import HOME as ROOT, NAME, about
+from gen.documents import HOME as ROOT, LANGUAGES, NAME, about
 from gen.generate import contracts, generate, since, theirs
 
 
@@ -29,18 +31,26 @@ def types(argv: list[str]) -> int:
     args = argparse.ArgumentParser(prog="python -m gen types")
     args.add_argument("document", type=Path)
     args.add_argument("--service", help=f"which of {NAME}'s documents it is, if it is one")
-    args.add_argument("--to", type=Path, required=True, help="the file for its types")
+    args.add_argument("--only", nargs="+", metavar="NAME", help="the routes and types to have there, and what is in them")
+    args.add_argument("--to", type=Path, required=True, help="the file for its types: Rust when it is a .rs, or else TypeScript")
     args.add_argument("--calls", type=Path, help="and one for a function per route")
     args.add_argument("--caller", metavar="MODULE", help=f"which those are made by: the module that exports `{typescript.CALLER}`")
     got = args.parse_args(argv)
     if bool(got.calls) != bool(got.caller):
         args.error("--calls and --caller go together")
-    if got.service and "typescript" not in about(got.service).languages:
-        raise ContractError(f"{got.service} has no readers in TypeScript, by {NAME}")
+    language = "rust" if got.to.suffix == ".rs" else "typescript"
+    if language == "rust" and got.calls:
+        args.error("--calls is TypeScript's: a file of Rust has its routes in it")
+    if got.service and language not in about(got.service).languages:
+        raise ContractError(f"{got.service} has no readers in {LANGUAGES[language]}, by {NAME}")
     contract = read(got.service or "api", json.loads(got.document.read_text(encoding="utf-8")))
-    if contract.theirs():
-        theirs(contract, contracts(ROOT / "schemas"))
-    written = {got.to: typescript.drop_in(contract, shared=bool(got.service))}
+    if got.only:
+        contract = contract.only(got.only)
+    others = contracts(ROOT / "schemas") if contract.theirs() else {}
+    if others:
+        theirs(contract, others, language)
+    drop_in = rust.drop_in(contract, others, bool(got.service)) if language == "rust" else typescript.drop_in(contract, bool(got.service))
+    written = {got.to: drop_in}
     if got.calls:
         written[got.calls] = typescript.calls(contract, got.caller, shared=bool(got.service))
     for file, text in written.items():

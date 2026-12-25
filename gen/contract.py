@@ -42,7 +42,7 @@ EMPTY: dict[str, Any] = {"text": "", "int": 0, "number": 0, "bool": False}
 FIRST = "x-readers-first"
 
 # How a service says that an object it hands on is a message of another's contract, "billing/Invoice". On a message of its
-# own, that it has all the fields of the other's beside those it lists. WITHOUT lists the ones that it takes out.
+# own, that it has the fields of the other's beside those it lists. WITHOUT lists the ones that it takes out.
 THEIRS, WITHOUT = "x-message", "x-without"
 
 UNSAID: Any = object()    # the default of a field whose service doesn't say what it reads as, left out
@@ -125,7 +125,7 @@ class Message:
     says: str
     fields: dict[str, Field]
     closed: bool = False               # its service refuses a field it doesn't know
-    over: str = ""                     # the message of another contract's whose fields it has too (THEIRS)
+    over: Optional[Shape] = None       # the message of another contract's whose fields it has too, a row (THEIRS)
 
 
 @dataclass(frozen=True)
@@ -189,8 +189,9 @@ class Contract:
 
     def theirs(self) -> dict[str, set[str]]:
         """The messages of other contracts that it hands on (THEIRS), and the fields it takes out of each."""
-        found: dict[str, set[str]] = {t.over: set() for t in self.all(Message) if t.over}
-        todo = [end for call in (*self.routes, *self.commands) for end in (call.takes, call.answers) if end]
+        found: dict[str, set[str]] = {}
+        todo = [t.over for t in self.all(Message) if t.over]
+        todo += [end for call in (*self.routes, *self.commands) for end in (call.takes, call.answers) if end]
         todo += [f.shape for of in (*(t.fields for t in self.all(Message)), *(r.query for r in self.routes)) for f in of.values()]
         while todo:
             shape = todo.pop()
@@ -199,8 +200,23 @@ class Contract:
                 found.setdefault(shape.name, set()).update(shape.words)
         return dict(sorted(found.items()))
 
+    def only(self, names: Iterable[str]) -> Contract:
+        """The contract as it would be with these alone: routes, by their names, types, and all that is in either."""
+        names = dict.fromkeys(names)
+        routes = [r for r in self.routes if r.name in names]
+        if odd := names.keys() - {r.name for r in routes} - self.types.keys():
+            raise ContractError(f"{self.service} has no route or type called {', '.join(sorted(odd))}")
+        shapes = [end for r in routes for end in (r.takes, r.answers, *(f.shape for f in r.query.values()))]
+        met = self.met([*shapes, *(Shape("named", name) for name in names if name in self.types)])
+        return replace(self, types={name: t for name, t in self.types.items() if name in met}, routes=routes, commands=[],
+                       called={source: name for source, name in self.called.items() if name in met})
+
     def within(self, shapes: Iterable[Optional[Shape]]) -> set[str]:
         """The messages that values of these shapes hold, by name, however deep."""
+        return {name for name in self.met(shapes) if isinstance(self.types[name], Message)}
+
+    def met(self, shapes: Iterable[Optional[Shape]]) -> set[str]:
+        """Every type that these shapes name, and that those do."""
         found, todo = set(), [shape for shape in shapes if shape]
         while todo:
             shape = todo.pop()
@@ -210,7 +226,7 @@ class Contract:
                 t = self.types[shape.name]
                 todo += [f.shape for f in t.fields.values()] if isinstance(t, Message) else ()
                 todo += [Shape("named", name) for name in t.cases.values()] if isinstance(t, Choice) else ()
-        return {name for name in found if isinstance(self.types[name], Message)}
+        return found
 
 
 class Names:
@@ -259,7 +275,7 @@ def sayable(contract: Contract, language: str, *, unions: bool = False, query: b
                 refuse(f"{where} {end}", "what may be null or left out; say it is required, or put it in a message")
     for message in contract.all(Message):
         if message.over:
-            refuse(message.name, f"has the fields of {message.over} beside its own; put that in a field")
+            refuse(message.name, f"has the fields of {message.over.name} beside its own; put that in a field")
         for f in message.fields.values():
             named(f"{message.name}.", f)
             if f.nullable and not f.required and f.default is not None:
@@ -497,12 +513,10 @@ class _Reader:
         if isinstance(schema.get("additionalProperties"), dict) or "patternProperties" in schema:
             raise ContractError(f"{name}: holds a map beside its own fields; put the map in a field")
         over, without = self._theirs(name, schema)
-        if without:
-            raise ContractError(f"{name}: takes {', '.join(without)} out of {over}, and has fields of its own; do one or the other")
         closed = schema.get("additionalProperties") is False
         if over and closed:
             raise ContractError(f"{name}: refuses a field it doesn't list, and has those of {over} too")
-        message = Message(name, _says(schema), {}, closed, over)
+        message = Message(name, _says(schema), {}, closed, Shape("row", over, words=without) if over else None)
         self.contract.types[name] = message               # in before its fields: one may hold it again
         for key, part in schema["properties"].items():
             message.fields[key] = self._field(f"{name}.{key}", key, part, key in schema.get("required", ()))

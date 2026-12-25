@@ -11,9 +11,9 @@ from pathlib import Path
 from gen import catalog, golang, package, python, typescript
 from gen.changes import breaks
 from gen.contract import Contract, ContractError, Message, read
-from gen.documents import DOCUMENTS, NAME, about
+from gen.documents import DOCUMENTS, LANGUAGES, NAME, about
 
-WRITERS = {"go": golang, "typescript": typescript, "python": python}     # each has path, write and names
+WRITERS = {"go": golang, "typescript": typescript, "python": python}     # of a package, each with path, write and names
 
 
 def contracts(folder: Path) -> dict[str, Contract]:
@@ -22,15 +22,15 @@ def contracts(folder: Path) -> dict[str, Contract]:
 
 def paths(contract: Contract) -> list[str]:
     """The files a contract is written to."""
-    return [WRITERS[language].path(contract) for language in about(contract.service).languages]
+    return [WRITERS[language].path(contract) for language in about(contract.service).languages if language in WRITERS]
 
 
-def theirs(contract: Contract, others: dict[str, Contract]) -> None:
-    """Refuse a contract that hands on another's message which TypeScript hasn't got: it would import a name from nowhere."""
+def theirs(contract: Contract, others: dict[str, Contract], language: str = "typescript") -> None:
+    """Refuse a contract that hands on another's message which isn't there for its reader."""
     for name, without in contract.theirs().items():
         document, message = name.split("/")
-        if document not in DOCUMENTS or "typescript" not in about(document).languages or document == contract.service:
-            raise ContractError(f"{contract.service} hands on {name}, and {document} isn't another document that {NAME} has read in TypeScript")
+        if document not in DOCUMENTS or language not in about(document).languages or document == contract.service:
+            raise ContractError(f"{contract.service} hands on {name}, and {document} isn't another document that {NAME} has read in {LANGUAGES[language]}")
         if document not in others or message not in others[document].types:
             raise ContractError(f"{contract.service} hands on {name}, and the {document} contract here has no {message}")
         has = others[document].types[message]
@@ -49,7 +49,9 @@ def generate(root: Path, *, check: bool = False) -> list[str]:
         if contract.commands and not about(contract.service).kept:
             raise ContractError(f"{contract.service} sends commands, which Restate keeps: {NAME} has it as live")
         for language in about(contract.service).languages:
-            if language == "typescript":        # the only one that has another contract's type for what is handed on
+            if language not in WRITERS:
+                continue
+            if language == "typescript":        # the only one here that has another contract's type for what is handed on
                 theirs(contract, every)
             path = WRITERS[language].path(contract)
             if owner.setdefault(path, contract.service) != contract.service:

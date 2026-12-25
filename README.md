@@ -177,7 +177,7 @@ writes the message a second time. On a message with fields of its own, the mark 
 (`interface Quote extends billing.Invoice`), and `"x-without": ["paid_on"]` beside it says which of the other's fields the
 API takes out. What the page uses of an invoice is then noted against the billing contract,
 whose service can't take it away while the page reads it. The page has to be among that contract's `readers`. In Go and
-Python such an object is passed on unread, as any other.
+Python such an object is passed on unread, as any other. [Rust](#rust) has its type too.
 
 A route may answer with server-sent events. What each of them holds is said the way OpenAPI 3.2 has it, by its name (a 3.1 document may too):
 
@@ -227,6 +227,30 @@ An id is a plain `int` here, whatever its kind: an `InvoiceId` says which number
 another. The package's version is made from its contents, since pip keeps the copy it has when another
 commit's calls itself the same version.
 
+### Rust
+
+A program that people install, or a page's Wasm module, carries what it is built from, and calls a few of an API's routes.
+So there is no package for Rust: a crate writes a file of its own, as a page does, of the routes and types that it names
+and what is in them.
+
+```bash
+python -m gen types openapi.json --service shop-api --only read_invoice pay_invoice --to src/generated/api.rs
+```
+
+```rust
+use generated::api::{self, Invoice, State};
+
+let (method, path) = api::READ_INVOICE;        // ("GET", "/v1/invoices/{invoice_id}")
+let invoice: Invoice = serde_json::from_str(&text)?;
+if invoice.state == State::Paid { println!("Paid on {}", invoice.paid_on.unwrap_or_default()) }
+```
+
+It needs `serde`, with its derive, and `serde_json`. Such a program may be older than the service, or newer, so it reads
+whatever comes: a field that isn't there is empty, one that it doesn't know is stepped over, and a word or a case that it
+doesn't know is `Unknown`. What it sends has no defaults, so a field that is forgotten doesn't compile. A choice between
+messages is an enum, by the field that tells them apart, and so are a stream's events. What another contract's message is
+(`x-message`) is in a module by that contract's name, in the same file, so the crate's repo has to be among its `readers`.
+
 ## Seeing every message
 
 `catalog/` has every message in a form that a page can show without knowing any language here: its fields, the call that
@@ -266,8 +290,8 @@ the readers may not be, so no file's name and no code of theirs is in it. On a p
 
 On the reader's main it also finds each field that the code reads or fills in, which
 [holds a field in place](#taking-something-away) for as long as it is used. A search for a field's name would be no good,
-since half of them share it with something else. So it asks the reader's own type checker (`gen/fields/`): Go's, pyright or
-TypeScript's. That takes up to a minute or two, and what the reader's own type check needs has to be there, so the step goes after
+since half of them share it with something else. So it asks the reader's own type checker (`gen/fields/`): Go's, pyright,
+TypeScript's or rustc. That takes up to a minute or two, and what the reader's own type check needs has to be there, so the step goes after
 the reader's dependencies are installed. When it can't be found, the report has the messages alone and the log says why. A
 reader's CI never fails for it.
 
@@ -430,7 +454,8 @@ and says what to do by hand when it fails:
 
 **A language** is one file in `gen/` with `path(contract)` and `write(contract)`, added to `WRITERS` in
 `gen/generate.py`, to `LANGUAGES` in `gen/documents.py`, and to the documents it is for in `typestry.toml`. A document that stops being written in one has
-that file removed. A writer works from `gen/contract.py`'s plain types, not from OpenAPI.
+that file removed. A writer works from `gen/contract.py`'s plain types, not from OpenAPI. One that only writes a reader a file
+of its own, as `gen/rust.py` does, isn't in `WRITERS`: it has a `drop_in`, which `gen/__main__.py` calls.
 
 ### The key's own job
 
@@ -451,7 +476,7 @@ a report that holds up a removal or lets one through.
 ```bash
 python -m gen            # write every language's types from schemas/, and the packages from typestry.toml
 npm install --no-save typescript@5.9.3
-python -m pytest -q      # needs pytest and pydantic; the parts on Go, pyright and TypeScript need those
+python -m pytest -q      # needs pytest and pydantic; the parts on Go, pyright, TypeScript and cargo need those
 ```
 
 The tests have a registry of their own, `tests/typestry.toml`, and `tests/test_actions.py` sets up somebody else's from

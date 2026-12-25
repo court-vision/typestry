@@ -35,7 +35,8 @@ from typing import Any
 from gen.contract import ContractError
 
 NAME = "typestry.toml"
-LANGUAGES = {"go": "Go", "typescript": "TypeScript", "python": "Python"}      # generate.py has the writer of each
+# generate.py has the writer of each, but of Rust: no package of it is made, so a reader in it has a file of its own (rust.py).
+LANGUAGES = {"go": "Go", "typescript": "TypeScript", "python": "Python", "rust": "Rust"}
 CALLED = {str: "text", bool: "true or false", list: "a list", dict: "a table"}
 
 

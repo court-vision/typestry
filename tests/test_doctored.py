@@ -13,6 +13,7 @@ from collections import Counter
 import pytest
 
 from conftest import DOCUMENT, body, ref
+from gen import rust
 from gen.contract import ContractError, read
 from gen.generate import WRITERS
 from gen.python import _docstring
@@ -72,7 +73,7 @@ def runs(language, code):
         ast.parse(code)
         tokens = [t.string for t in tokenize.generate_tokens(io.StringIO(code).readline)]
         return any(a.endswith("RUN") and b == "." for a, b in zip(tokens, tokens[1:]))
-    line = r"//[^\n]*" if language == "go" else "//[^\\n\\r\\u2028\\u2029]*"        # a comment ends at more in TypeScript
+    line = r"//[^\n]*" if language in ("go", "rust") else "//[^\\n\\r\\u2028\\u2029]*"        # a comment ends at more in TypeScript
     return bool(re.search(r"RUN\s*\.", re.sub(QUIET.pattern.replace(r"//[^\n]*", line), " ", code, flags=re.S)))
 
 
@@ -86,10 +87,14 @@ def written(document):
             pass
     yield "drop_in", "typescript", drop_in(contract, shared=True)
     yield "calls", "typescript", calls(contract, "@/api", shared=True)
+    try:
+        yield "rust", "rust", rust.drop_in(contract, {})
+    except ContractError:
+        pass
 
 
 def test_this_would_see_it():
-    assert all(runs(language, 'x = "a"\nRUN.this()\n') and not runs(language, 'x = "RUN.this()"\n') for language in WRITERS)
+    assert all(runs(language, 'x = "a"\nRUN.this()\n') and not runs(language, 'x = "RUN.this()"\n') for language in (*WRITERS, "rust"))
 
 
 @pytest.mark.parametrize("text", DOCTORED, ids=range(len(DOCTORED)))
@@ -103,7 +108,7 @@ def test_nothing_a_document_says_comes_out_as_code(text):
                 came_out[writer] += 1
         except ContractError:
             continue
-    assert came_out.keys() == {*WRITERS, "drop_in", "calls"} and min(came_out.values()) > 20, came_out
+    assert came_out.keys() == {*WRITERS, "drop_in", "calls", "rust"} and min(came_out.values()) > 20, came_out
 
 
 @pytest.mark.parametrize("text", ['""{}\\u', '{}"""', '"""{}"', "{}\\", '\\"{} \\N{{x}} "" "'])
