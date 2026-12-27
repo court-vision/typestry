@@ -11,7 +11,7 @@ import pytest
 from conftest import body, maybe, ref
 
 from gen import __main__ as cli
-from gen import golang, python, typescript
+from gen import catalog, golang, python, typescript
 from gen.changes import breaks
 from gen.contract import ContractError, read
 from gen.documents import DOCUMENTS
@@ -166,6 +166,76 @@ export const turn = /* @__PURE__ */ caller("POST /turns");
     with pytest.raises(SystemExit):
         cli.main(ask)
     assert "--calls and --caller go together" in capsys.readouterr().err
+
+
+def event(data, *name):
+    """One of a stream, as OpenAPI 3.2 says it. FastAPI's own say no name."""
+    return {"type": "object", "properties": {"event": {"const": name[0]} if name else {"type": "string"},
+                                             "data": {"type": "string", "contentMediaType": "application/json", "contentSchema": data}}}
+
+
+def streams(api, item):
+    api["openapi"] = "3.2.0"
+    api["paths"]["/turns"]["post"]["responses"]["200"]["content"]["text/event-stream"] = {"itemSchema": item}
+    return api
+
+
+def test_the_events_of_a_stream(api):
+    contract = read("site-api", streams(api, {"oneOf": [event(ref("Table"), "table"), event(maybe(tagged("Table", "Chart")), "any one"),
+                                                        event({"type": "object", "x-message": "desk/Answer"}, "answer")]}))
+    text = typescript.drop_in(contract)
+    assert """\
+    answers: unknown;
+    events:
+      | { event: "table"; data: Table }
+      | { event: "any one"; data: Table | Chart | null }
+      | { event: "answer"; data: desk.Answer };
+  };
+""" in text
+    assert 'import type * as desk from "contracts/desk";' in text
+    assert '"answers": "events {table: Table, any one: Table | Chart | null, answer: desk/Answer}"' in catalog.write(contract)
+    # Each of them, and which they are, may be said once and referred to.
+    schemas(api).update(TableEvent=event(ref("Table"), "table"), TurnEvent={"oneOf": [ref("TableEvent"), event(NUMBER, "count")]})
+    assert """\
+      | { event: "table"; data: Table }
+      | { event: "count"; data: number };
+""" in typescript.drop_in(read("site-api", streams(api, ref("TurnEvent"))))
+    # One whose events have no name, or an empty one, and one of which nothing is said, or not what its data is.
+    for unnamed in (event(ref("Table")), event(ref("Table"), "")):
+        assert '      | { event: "message"; data: Table };' in typescript.drop_in(read("site-api", streams(api, unnamed)))
+    for nothing in (True, {}, {"type": "object", "properties": {"data": {"type": "string"}, "event": {"type": "string"}}}):
+        text = typescript.drop_in(read("site-api", streams(api, nothing)))
+        assert "answers: unknown;" in text and "events" not in text
+
+
+@pytest.mark.parametrize("events, says", [
+    ([event(TEXT, "note"), {"properties": {"event": {"const": "done"}}}], "POST /turns answers: its done event doesn't say what its data is"),
+    ([event(TEXT, "note"), event(NUMBER, "note")], "POST /turns answers: has two events called note"),
+])
+def test_a_stream_that_leaves_something_out(api, events, says):
+    with pytest.raises(ContractError) as caught:
+        read("site-api", streams(api, {"oneOf": events}))
+    assert says in str(caught.value)
+
+
+@pytest.mark.parametrize("edit, says", [
+    # An event more or less is stepped over, and so is the order they are said in.
+    (lambda d: streams(d, {"oneOf": [event(ref("Chart"), "chart"), event(NUMBER, "count"), event(ref("Table"), "table")]}), []),
+    (lambda d: streams(d, {"oneOf": [event(ref("Table"), "table")]}), []),
+    # What is in one isn't.
+    (lambda d: schemas(d)["Table"]["properties"].pop("rows"), ["Table.rows is gone: mark it deprecated first"]),
+    (lambda d: streams(d, {"oneOf": [event(ref("Table"), "table"), event(TEXT, "count")]}), ["POST /turns answers, count was number, now text"]),
+    (lambda d: streams(d, {"oneOf": [event(ref("Table"), "table"), event(maybe(NUMBER), "count")]}), ["POST /turns answers, count: "]),
+    # Nor is a stream that no longer says what is in it.
+    (lambda d: streams(d, {}), ["POST /turns answers was a stream of Table, number, now stream"]),
+])
+def test_what_an_open_page_can_take_of_a_stream(api, edit, says):
+    old = read("site-api", streams(copy.deepcopy(api), {"oneOf": [event(ref("Table"), "table"), event(NUMBER, "count")]}))
+    edit(streams(api, {"oneOf": [event(ref("Table"), "table"), event(NUMBER, "count")]}))
+    lines = breaks(old, read("site-api", api), DOCUMENTS["site-api"])
+    assert len(lines) == len(says) and all(s in line for s, line in zip(says, lines)), lines
+    # What nothing was said of may be anything from now on.
+    assert breaks(read("site-api", streams(copy.deepcopy(api), {})), read("site-api", api), DOCUMENTS["site-api"]) == []
 
 
 @pytest.mark.parametrize("name, says", [
