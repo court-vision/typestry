@@ -1,16 +1,94 @@
 {
  "reader": "backend",
- "at": "2026-12-27T08:38:25Z",
+ "at": "2026-12-27T20:24:36Z",
  "searched": [
-  "features"
+  "fantasy-writer",
+  "features",
+  "sqlmate"
  ],
  "programs": [
   {
    "name": "backend",
    "reads": [
     {
+     "document": "fantasy-writer",
+     "pinned": "d08bbbba4177839b054cf338bf426479a901e01c",
+     "names": [
+      "EspnCredentials",
+      "LineupMoveIn",
+      "LineupWriteRequest",
+      "TransactionWriteRequest",
+      "WriteResponse",
+      "espn_lineup",
+      "espn_transaction"
+     ],
+     "fields": {
+      "EspnCredentials": {
+       "sent": [
+        "espn_s2",
+        "swid"
+       ]
+      },
+      "LineupMoveIn": {
+       "sent": [
+        "from_slot_id",
+        "player_id",
+        "to_slot_id"
+       ]
+      },
+      "LineupWriteRequest": {
+       "read": [
+        "moves"
+       ],
+       "sent": [
+        "credentials",
+        "current_scoring_period_id",
+        "espn_team_id",
+        "idempotency_key",
+        "league_id",
+        "member_id",
+        "moves",
+        "scoring_period_id",
+        "season"
+       ]
+      },
+      "TransactionWriteRequest": {
+       "read": [
+        "add_player_id",
+        "drop_player_id"
+       ],
+       "sent": [
+        "add_player_id",
+        "credentials",
+        "drop_player_id",
+        "espn_team_id",
+        "idempotency_key",
+        "league_id",
+        "member_id",
+        "scoring_period_id",
+        "season"
+       ]
+      },
+      "WriteResponse": {
+       "read": [
+        "detail",
+        "error_code",
+        "espn_body_excerpt",
+        "espn_error_code",
+        "espn_message",
+        "http_status",
+        "idempotent_replay",
+        "ok"
+       ],
+       "sent": [
+        "ok"
+       ]
+      }
+     }
+    },
+    {
      "document": "features",
-     "pinned": "f54c820af892e07f5198f1ed2c22e79aaff9d37f",
+     "pinned": "d08bbbba4177839b054cf338bf426479a901e01c",
      "names": [
       "AppliedMove",
       "Benchmark",
@@ -1894,6 +1972,22 @@
        ]
       }
      }
+    },
+    {
+     "document": "sqlmate",
+     "pinned": "d08bbbba4177839b054cf338bf426479a901e01c",
+     "names": [
+      "DeleteTableRequest",
+      "DeleteTableResponse",
+      "GetTableDataResponse",
+      "GetTablesResponse",
+      "QueryRequest",
+      "QueryResponse",
+      "SaveTableRequest",
+      "SaveTableResponse",
+      "SchemaTable"
+     ],
+     "fields": {}
     }
    ]
   }
