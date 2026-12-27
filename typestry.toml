@@ -45,3 +45,13 @@ readers = { moxie = "python" }
 kept = false
 service = "moxie"
 why = "A service says what it measured and is told how to send the next ones. One that gets no answer sends the same again."
+
+[documents.sqlmate]
+readers = { backend = "python", frontend = "typescript" }
+kept = false
+why = "A visual query or a saved table: the page asks, the backend passes it on, and the answer is used there and then."
+
+[documents.fantasy-writer]
+readers = { backend = "python" }
+kept = false
+why = "A write to ESPN: the backend sends one, once, and uses the answer there and then."
