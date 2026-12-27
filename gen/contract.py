@@ -41,6 +41,10 @@ EMPTY: dict[str, Any] = {"text": "", "int": 0, "number": 0, "bool": False}
 # How a service marks a new word, or a new case of a choice, that its readers have before it sends it (changes.py).
 FIRST = "x-readers-first"
 
+# How a service says that an object it hands on is a message of another's contract, "billing/Invoice". On a message of its
+# own, that it has all the fields of the other's beside those it lists. WITHOUT lists the ones that it takes out.
+THEIRS, WITHOUT = "x-message", "x-without"
+
 UNSAID: Any = object()    # the default of a field whose service doesn't say what it reads as, left out
 
 
@@ -50,15 +54,17 @@ class ContractError(ValueError):
 
 @dataclass(frozen=True)
 class Shape:
-    """What a value looks like. `row` is an object and `any` is anything (null too), passed on unread, in its
-    service's own words. `words` is one of a few values, or always the one, and `union` one of several shapes, where
+    """What a value looks like. `row` is an object and `any` is anything (null too), passed on unread, in its service's
+    own words, or for a row in those of the contract it is from. `words` is one of a few values, or always the one, and `union` one of several shapes, where
     neither has a name of its own. `stream` is an answer that isn't JSON but server-sent events."""
 
     kind: str          # text, int, number, bool, date, time, row, any, words, list, map, tuple, union, stream, named
-    name: str = ""                     # named: which type. union: the field that tells its messages apart, if one does
+    name: str = ""                     # named: which type. union: the field that tells its messages apart, if one does.
+                                       # row: which message of another contract's, if it says (THEIRS)
     of: Optional["Shape"] = None       # list, map: of what
     parts: tuple["Shape", ...] = ()    # tuple: of what, in order. union: which shapes
-    words: tuple[Any, ...] = ()        # words: which. union: the word in that field, for each of its messages
+    words: tuple[Any, ...] = ()        # words: which. union: the word in that field, for each of its messages. row: the
+                                       # fields of the other contract's message that it is without (WITHOUT)
     whole: bool = False                # map: its keys are whole numbers, which JSON writes as text
     nullable: bool = False             # an item of a list, map or tuple may be null, or a body. A field says so itself
     limits: dict[str, Any] = field(default_factory=dict, compare=False)     # the LIMITS it has
@@ -118,6 +124,7 @@ class Message:
     says: str
     fields: dict[str, Field]
     closed: bool = False               # its service refuses a field it doesn't know
+    over: str = ""                     # the message of another contract's whose fields it has too (THEIRS)
 
 
 @dataclass(frozen=True)
@@ -179,6 +186,18 @@ class Contract:
     def all(self, kind: type) -> Iterator[Any]:
         return (t for t in self.types.values() if isinstance(t, kind))
 
+    def theirs(self) -> dict[str, set[str]]:
+        """The messages of other contracts that it hands on (THEIRS), and the fields it takes out of each."""
+        found: dict[str, set[str]] = {t.over: set() for t in self.all(Message) if t.over}
+        todo = [end for call in (*self.routes, *self.commands) for end in (call.takes, call.answers) if end]
+        todo += [f.shape for of in (*(t.fields for t in self.all(Message)), *(r.query for r in self.routes)) for f in of.values()]
+        while todo:
+            shape = todo.pop()
+            todo += shape.inside()
+            if shape.kind == "row" and shape.name:
+                found.setdefault(shape.name, set()).update(shape.words)
+        return dict(sorted(found.items()))
+
     def within(self, shapes: Iterable[Optional[Shape]]) -> set[str]:
         """The messages that values of these shapes hold, by name, however deep."""
         found, todo = set(), [shape for shape in shapes if shape]
@@ -238,6 +257,8 @@ def sayable(contract: Contract, language: str, *, unions: bool = False, query: b
             if shape and shape.nullable:
                 refuse(f"{where} {end}", "what may be null or left out; say it is required, or put it in a message")
     for message in contract.all(Message):
+        if message.over:
+            refuse(message.name, f"has the fields of {message.over} beside its own; put that in a field")
         for f in message.fields.values():
             named(f"{message.name}.", f)
             if f.nullable and not f.required and f.default is not None:
@@ -328,6 +349,8 @@ class _Reader:
             return Shape("any"), False
         if not isinstance(schema, dict):
             raise ContractError(f"{where}: can't write a type for {schema!r}")
+        if odd := [mark for mark in (THEIRS, WITHOUT) if mark in schema and schema.get("type") != "object"]:
+            raise ContractError(f"{where}: has {odd[0]}, and is not an object")
         if "$ref" in schema:
             return Shape("named", self._type(self._ref(where, schema)), limits=_limits(schema)), False
         for union in ("anyOf", "oneOf"):
@@ -396,7 +419,8 @@ class _Reader:
                 limits = {**{k: v for k, v in limits.items() if k != "propertyNames"}, "keys": sorted(names["enum"])}
         if named is None and keyed is None:
             if rest in (None, True):
-                return Shape("row", limits=limits)
+                name, without = self._theirs(where, schema)
+                return Shape("row", name, words=without, limits=limits)
             if rest is not False:
                 return Shape("map", of=self._item(f"{where}, an item", rest), limits=limits)
         elif rest is False and named is None and keyed and len(keyed) == 1 and set(keyed) <= set(WHOLE):
@@ -408,6 +432,16 @@ class _Reader:
             if all(other == of for other in others):
                 return Shape("map", of=self._item(f"{where}, an item", of), limits={**limits, "keys": sorted(named)})
         raise ContractError(f"{where}: can't write a type for {_brief(schema)}; a message gets a name of its own")
+
+    @staticmethod
+    def _theirs(where: str, schema: dict[str, Any]) -> tuple[str, tuple[str, ...]]:
+        """Which message of another contract's an object is, if it says, and the fields it is without."""
+        name, without = schema.get(THEIRS, ""), schema.get(WITHOUT, [])
+        if name != "" and not re.fullmatch(r"[a-z][a-z0-9-]*/[A-Z][A-Za-z0-9]*", str(name)):
+            raise ContractError(f"{where}: its {THEIRS} is {name!r}, not a document and a message of it, as billing/Invoice is")
+        if WITHOUT in schema and not (name and without and isinstance(without, list) and all(isinstance(key, str) for key in without)):
+            raise ContractError(f"{where}: its {WITHOUT} is {without!r}, not a list of the fields it takes out of the message in {THEIRS}")
+        return name, tuple(sorted(without))
 
     def _type(self, source: str) -> str:
         """Read the named schema into the contract's types, with what it holds, and answer its name there: the
@@ -440,7 +474,13 @@ class _Reader:
     def _message(self, name: str, schema: dict[str, Any]) -> None:
         if isinstance(schema.get("additionalProperties"), dict) or "patternProperties" in schema:
             raise ContractError(f"{name}: holds a map beside its own fields; put the map in a field")
-        message = Message(name, _says(schema), {}, closed=schema.get("additionalProperties") is False)
+        over, without = self._theirs(name, schema)
+        if without:
+            raise ContractError(f"{name}: takes {', '.join(without)} out of {over}, and has fields of its own; do one or the other")
+        closed = schema.get("additionalProperties") is False
+        if over and closed:
+            raise ContractError(f"{name}: refuses a field it doesn't list, and has those of {over} too")
+        message = Message(name, _says(schema), {}, closed, over)
         self.contract.types[name] = message               # in before its fields: one may hold it again
         for key, part in schema["properties"].items():
             message.fields[key] = self._field(f"{name}.{key}", key, part, key in schema.get("required", ()))

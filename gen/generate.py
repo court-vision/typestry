@@ -10,8 +10,8 @@ from pathlib import Path
 
 from gen import catalog, golang, package, python, typescript
 from gen.changes import breaks
-from gen.contract import Contract, ContractError, read
-from gen.documents import NAME, about
+from gen.contract import Contract, ContractError, Message, read
+from gen.documents import DOCUMENTS, NAME, about
 
 WRITERS = {"go": golang, "typescript": typescript, "python": python}     # each has path, write and names
 
@@ -25,16 +25,32 @@ def paths(contract: Contract) -> list[str]:
     return [WRITERS[language].path(contract) for language in about(contract.service).languages]
 
 
+def theirs(contract: Contract, others: dict[str, Contract]) -> None:
+    """Refuse a contract that hands on another's message which TypeScript hasn't got: it would import a name from nowhere."""
+    for name, without in contract.theirs().items():
+        document, message = name.split("/")
+        if document not in DOCUMENTS or "typescript" not in about(document).languages or document == contract.service:
+            raise ContractError(f"{contract.service} hands on {name}, and {document} isn't another document that {NAME} has read in TypeScript")
+        if document not in others or message not in others[document].types:
+            raise ContractError(f"{contract.service} hands on {name}, and the {document} contract here has no {message}")
+        has = others[document].types[message]
+        if odd := sorted(without - (has.fields.keys() if isinstance(has, Message) else set())):
+            raise ContractError(f"{contract.service} hands on {name} without {', '.join(odd)}, which it doesn't have")
+
+
 def generate(root: Path, *, check: bool = False) -> list[str]:
     """Write the files that are behind their schema or the registry's settings, and remove those of a language the
     document isn't written in, and the catalog of a document that is gone.
     With `check`, only name them."""
     want, owner = package.files(), {}
-    everything = list(contracts(root / "schemas").values())
+    every = contracts(root / "schemas")
+    everything = list(every.values())
     for contract in everything:
         if contract.commands and not about(contract.service).kept:
             raise ContractError(f"{contract.service} sends commands, which Restate keeps: {NAME} has it as live")
         for language in about(contract.service).languages:
+            if language == "typescript":        # the only one that has another contract's type for what is handed on
+                theirs(contract, every)
             path = WRITERS[language].path(contract)
             if owner.setdefault(path, contract.service) != contract.service:
                 raise ContractError(f"{contract.service} and {owner[path]} would both be written to {path}")
