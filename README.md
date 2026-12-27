@@ -16,7 +16,7 @@ code with another `typestry.toml`.
 | Where | What |
 | --- | --- |
 | `typestry.toml` | This registry: its repo, its package's name, and its documents, with who reads each and in which language |
-| `schemas/<document>.json` | A service's contract, as its own code writes it: an OpenAPI 3.1 document. Its paths are the routes other services call, its webhooks the commands it sends through a durable workflow engine (`Object/handler`, as Restate has them) |
+| `schemas/<document>.json` | A service's contract, as its own code writes it: an OpenAPI 3.1 or 3.2 document. Its paths are the routes other services call, its webhooks the commands it sends through a durable workflow engine (`Object/handler`, as Restate has them) |
 | `go/<document>` | The Go types: a struct per message, a type per kind of id, constants for the words and commands, a function per route's path |
 | `ts/<document>.d.ts` | The TypeScript types: an interface per message, a type per kind of id, a union per set of words. Types only: nothing of it reaches a browser |
 | `python/<package>/<document>.py` | The Python types: a `TypedDict` per message, a `Literal` per set of words, and a `Route` per route, which knows its path, what it takes there and in its body, and what it answers |
@@ -33,7 +33,7 @@ The examples below are of a registry at `acme/contracts` whose package is called
 
 ## A registry of your own
 
-It needs a public repo on GitHub, and a service that can write an OpenAPI 3.1 document of what it serves.
+It needs a public repo on GitHub, and a service that can write an OpenAPI 3.1 (or 3.2) document of what it serves.
 
 1. Make the repo, with one file in it:
 
@@ -178,6 +178,18 @@ writes the message a second time. On a message with fields of its own, the mark 
 API takes out. What the page uses of an invoice is then noted against the billing contract,
 whose service can't take it away while the page reads it. The page has to be among that contract's `readers`. In Go and
 Python such an object is passed on unread, as any other.
+
+A route may answer with server-sent events. What each of them holds is said the way OpenAPI 3.2 has it, by its name (a 3.1 document may too):
+
+```json
+"text/event-stream": { "itemSchema": { "oneOf": [ { "properties": {
+  "event": { "const": "line" },
+  "data": { "type": "string", "contentMediaType": "application/json", "contentSchema": { "$ref": "#/components/schemas/Line" } }
+} } ] } }
+```
+
+The page's file then has them as `routes["POST /v1/drafts"]["events"]`, `{ event: "line"; data: Line } | …`, so a page
+that looks at the name knows the data.
 
 A page whose API is served from its own repo writes the same file without `--service`. No other service meets those
 messages, so the document isn't one of the registry's: it needs no line in the table, and none of it comes here.

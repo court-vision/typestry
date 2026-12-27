@@ -13,7 +13,8 @@ A page may keep the types of one document in a file of its own, `drop_in`: the s
 message by the document's own name for it, as openapi-typescript has them (`components["schemas"]["Week"]`), and
 every route by its method and path (`routes["GET /week/{team_id}"]["answers"]`), with all that a call to it needs. What
 a call may leave out may be undefined there, and so is what a route doesn't have. Nothing after the ? is null, whatever
-the document says: it would be sent as a word. A stream of events is `unknown`: it isn't a message.
+the document says: it would be sent as a word. An answer that is a stream is `unknown`, as it isn't a message, and beside it
+`events` is what each event of it is, by its name, if the service says: looking at the name narrows the data.
 
 Its calls may have a file too, `calls`: a function per route, by the route's name. How a call is made is the page's own
 affair, so each is only its route's key handed to a function that the page writes once.
@@ -27,6 +28,7 @@ import json
 import re
 import textwrap
 from dataclasses import replace
+from typing import Optional
 
 from gen.contract import Choice, Contract, ContractError, Field, Message, Route, Scalar, Shape, Words
 from gen.documents import REGISTRY
@@ -145,7 +147,14 @@ def _route(route: Route) -> list[str]:
     return [*_about(route, "  "), f"  {_key(route)}: {{", *given,
             f"    security: {shows};",
             f"    takes{'?' if takes and takes.nullable else ''}: {_item(takes) if takes else 'undefined'};",
-            f"    answers: {_item(answers) if answers else 'undefined'};", "  };"]
+            f"    answers: {_item(answers) if answers else 'undefined'};", *_events(answers), "  };"]
+
+
+def _events(answers: Optional[Shape]) -> list[str]:
+    if not answers or answers.kind != "stream" or not answers.parts:
+        return []
+    lines = [f"      | {{ event: {json.dumps(name)}; data: {_item(data)} }}" for name, data in zip(answers.words, answers.parts)]
+    return ["    events:", *lines[:-1], f"{lines[-1]};"]
 
 
 def _first(contract: Contract, shared: bool) -> str:

@@ -131,8 +131,7 @@ class Reads:
         elif not self.like(r, w):
             yield self.changed(where, reads, writes)
         else:
-            for i, (p, q) in enumerate(zip(r.inside(), w.inside()), 1):      # what a list, a map or a tuple is of
-                part = f"{where}, part {i}" if r.parts else where
+            for part, p, q in _pairs(where, r, w):
                 yield from self.shape(part, p, q)
                 if _null(p, q):
                     yield f"{part}: " + "{} before, now {}".format(*self.turn("an item is never null", "an item may be null"))
@@ -159,6 +158,9 @@ class Reads:
             return y is not None or w.kind in _kinds(x) and not self.checks and not self.keeps
         if y is not None:
             return all(r.kind in (kind, *ALSO.get(kind, ())) for kind in _kinds(y))
+        if r.kind == w.kind == "stream":
+            # An event that a page doesn't know is stepped over. One that is no longer said to be what it was isn't
+            return bool(w.words) or not r.words
         if r.kind == w.kind and r.inside():
             return len(r.parts) == len(w.parts) and (w.whole or not r.whole)
         if "named" in (r.kind, w.kind):
@@ -262,6 +264,17 @@ def _parts(named: Optional[Type], shape: Shape) -> tuple[Shape, ...]:
     if isinstance(named, Choice):
         return tuple(Shape("named", name) for name in named.cases.values())
     return shape.parts if shape.kind == "union" else (shape,)
+
+
+def _pairs(where: str, reads: Shape, writes: Shape) -> Iterator[tuple[str, Shape, Shape]]:
+    """What two shapes of one kind are made of, each with its like, and what to call it: a stream's events by their names,
+    and what a list, a map or a tuple is of by where it is."""
+    if reads.kind == "stream":
+        sent = dict(zip(writes.words, writes.parts))
+        yield from ((f"{where}, {name}", data, sent[name]) for name, data in zip(reads.words, reads.parts) if name in sent)
+        return
+    for i, (p, q) in enumerate(zip(reads.inside(), writes.inside()), 1):
+        yield f"{where}, part {i}" if reads.parts else where, p, q
 
 
 def _limits(shape: Shape, named: Optional[Type]) -> dict[str, Any]:

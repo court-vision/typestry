@@ -174,7 +174,7 @@ def schema(document, name):
 
 
 @pytest.mark.parametrize("edit, says", [
-    (lambda d: d.update(openapi="3.0.3"), "not an OpenAPI 3.1 document"),
+    (lambda d: d.update(openapi="3.0.3"), "not an OpenAPI 3.1 or 3.2 document"),
     (lambda d: d["webhooks"].update({"cancel": d["webhooks"].pop("Pickup/cancel")}), "named Object/handler"),
     (lambda d: d["paths"]["/pickups/{pickup_id}/cancel"]["post"].pop("operationId"), "its operationId is ''"),
     (lambda d: d["paths"]["/pickups/{pickup_id}/cancel"]["post"].update(
