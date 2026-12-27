@@ -1,0 +1,479 @@
+{
+  "components": {
+    "schemas": {
+      "ErrorDetail": {
+        "additionalProperties": true,
+        "properties": {
+          "location": {
+            "description": "Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'",
+            "type": "string"
+          },
+          "message": {
+            "description": "Error message text",
+            "type": "string"
+          },
+          "value": {
+            "description": "The value at the given location"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorModel": {
+        "additionalProperties": true,
+        "properties": {
+          "detail": {
+            "description": "A human-readable explanation specific to this occurrence of the problem.",
+            "examples": [
+              "Property foo is required but is missing."
+            ],
+            "type": "string"
+          },
+          "errors": {
+            "description": "Optional list of individual error details",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "description": "A URI reference that identifies the specific occurrence of the problem.",
+            "examples": [
+              "https://example.com/error-log/abc123"
+            ],
+            "format": "uri",
+            "type": "string"
+          },
+          "status": {
+            "description": "HTTP status code",
+            "examples": [
+              400
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "description": "A short, human-readable summary of the problem type. This value should not change between occurrences of the error.",
+            "examples": [
+              "Bad Request"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "default": "about:blank",
+            "description": "A URI reference to human-readable documentation for the error.",
+            "examples": [
+              "https://example.com/errors/example"
+            ],
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Level": {
+        "description": "How loud an alert is.",
+        "enum": [
+          "warning",
+          "critical"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "Something to look at. It waits for the morning.",
+          "Something to stop for. It is sent at once, and so is the word that it recovered."
+        ]
+      },
+      "Metric": {
+        "additionalProperties": true,
+        "properties": {
+          "about": {
+            "description": "What one point of it is.",
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "type": "array"
+          },
+          "subject": {
+            "description": "What its subjects are: job, route, check.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "unit": {
+            "description": "What its value is in: ms, rows, usd.",
+            "maxLength": 16,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "about"
+        ],
+        "type": "object"
+      },
+      "Metrics": {
+        "additionalProperties": true,
+        "properties": {
+          "adds": {
+            "description": "These come on top of what the service said before. Left out, they are all of them, and one that is missing is no longer measured.",
+            "type": "boolean"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "maxItems": 500,
+            "type": "array"
+          },
+          "service": {
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "metrics"
+        ],
+        "type": "object"
+      },
+      "MetricsKnown": {
+        "additionalProperties": true,
+        "properties": {
+          "pace": {
+            "$ref": "#/components/schemas/Pace"
+          }
+        },
+        "required": [
+          "pace"
+        ],
+        "type": "object"
+      },
+      "Outcome": {
+        "description": "How the thing that a point is about went.",
+        "enum": [
+          "ok",
+          "refused",
+          "failed"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "It went as it should.",
+          "A normal no. It is kept and counted, and no rule looks at it.",
+          "It went wrong. Only this can open an alert."
+        ]
+      },
+      "Pace": {
+        "additionalProperties": true,
+        "properties": {
+          "full": {
+            "description": "How many make a batch that doesn't wait.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "gather_ms": {
+            "description": "How long to gather points before sending them.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "hold": {
+            "description": "How many to hold at most, while nothing takes them.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "shares": {
+            "additionalProperties": {
+              "format": "double",
+              "type": "number"
+            },
+            "description": "By metric, what share of its successes to send, where that isn't all of them. Everything else is always sent.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "gather_ms",
+          "full",
+          "hold"
+        ],
+        "type": "object"
+      },
+      "Point": {
+        "additionalProperties": true,
+        "properties": {
+          "at": {
+            "description": "When it happened, not when it was sent.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "detail": {
+            "description": "Anything that helps to look into it. It is kept as it came, and nothing here reads it."
+          },
+          "id": {
+            "description": "The sender makes it up, so a batch that is sent twice is kept once.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "What else to tell points apart by. Ids and small sets, never a name or an address.",
+            "type": "object"
+          },
+          "metric": {
+            "description": "What was measured, such as job.run.",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "stands_for": {
+            "description": "How many it counts for, when the sender was asked to send only a share. 1 when it is left out.",
+            "format": "int64",
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "subject": {
+            "description": "Which one of them: the job, the route, the check. One of a small set.",
+            "type": "string"
+          },
+          "value": {
+            "description": "The one number, in the metric's unit.",
+            "format": "double",
+            "type": "number"
+          },
+          "why": {
+            "description": "Why it was refused or failed, in a line.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "metric",
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "Points": {
+        "additionalProperties": true,
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "type": "array"
+          },
+          "service": {
+            "description": "Who sends it.",
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "points"
+        ],
+        "type": "object"
+      },
+      "PointsTaken": {
+        "additionalProperties": true,
+        "properties": {
+          "known": {
+            "description": "How many were here already, from a batch whose answer got lost.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "left_out": {
+            "description": "How many were too old to keep, or from the future.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "pace": {
+            "$ref": "#/components/schemas/Pace"
+          },
+          "saved": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unsaid": {
+            "description": "Metrics in it that the service hasn't said anything about, so no rule was checked. Say what they are.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "saved",
+          "known",
+          "left_out",
+          "pace"
+        ],
+        "type": "object"
+      },
+      "Rule": {
+        "additionalProperties": true,
+        "properties": {
+          "across": {
+            "description": "A label. The failures then have to come from so many different ones of it, whatever their subject. Left out, each subject is looked at by itself.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "count": {
+            "description": "How many in a row.",
+            "format": "int64",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "do": {
+            "description": "What to do about it. An alert that can't say so is noise.",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RuleKind"
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "title": {
+            "description": "What is wrong, in a few words.",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "count",
+          "level",
+          "title",
+          "do"
+        ],
+        "type": "object"
+      },
+      "RuleKind": {
+        "description": "What a rule looks for.",
+        "enum": [
+          "in_a_row"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "So many failures one after another, with nothing that went well in between."
+        ]
+      }
+    },
+    "securitySchemes": {
+      "token": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Takes what every service measures, keeps it, and says when something is wrong.",
+    "title": "metrics proxy",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/metrics": {
+      "post": {
+        "operationId": "know_metrics",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Metrics"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsKnown"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Here is what I measure, and when it is a problem."
+      }
+    },
+    "/v1/points": {
+      "post": {
+        "operationId": "take_points",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Points"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointsTaken"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Here are some points. They are saved once this answers."
+      }
+    }
+  },
+  "security": [
+    {
+      "token": []
+    }
+  ]
+}

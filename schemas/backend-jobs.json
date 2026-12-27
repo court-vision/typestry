@@ -1,0 +1,2835 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Court Vision backend's jobs",
+    "description": "What the data platform asks the backend: a team's lineup and daily actions, an analyst's read, and what AI has spent and may.",
+    "version": "1"
+  },
+  "paths": {
+    "/v1/internal/jobs/lineup/evaluate": {
+      "post": {
+        "tags": [
+          "internal jobs"
+        ],
+        "summary": "Evaluate Lineup",
+        "description": "Plan today's fill-only moves for one team; apply them when `apply` is set.\n\nCalled by data-platform's lineup-alerts pipeline for every opted-in team.\nBusiness outcomes are reported in `data.outcome`, never raised.",
+        "operationId": "evaluate_lineup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineupEvaluateReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineupEvaluationResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/internal/jobs/daily-actions/run": {
+      "post": {
+        "tags": [
+          "internal jobs"
+        ],
+        "summary": "Run Daily Actions",
+        "description": "Make one team's daily actions at Act: the Week desk's IR moves and a free agent for each\nopen roster spot, never a drop.\n\nCalled by data-platform's daily_actions pipeline once a day per team at Act, before the\nfirst tip. The outcome is reported in `data.outcome`, never raised: applied (with the IR\nmoves and pickups made, and `held` when something was left), noop, skipped (why), rejected\nor failed (nothing went).",
+        "operationId": "run_daily_actions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailyActionsRunReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyActionsRunResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/internal/jobs/analyst/read": {
+      "post": {
+        "tags": [
+          "internal jobs"
+        ],
+        "summary": "Analyst Read",
+        "description": "One read of one player by the live rankings' analyst (the Live rankings plan, step 4).\n\nCalled by data-platform's analyst pipeline for each player its morning\nscreen picks, with what the live projection assumes about him and the stored\nitems about him. The answer is a proposal in the projection's own inputs (a\nreturn date, minutes, a share of the offense, an end, the items it rests\non), or that nothing should be written. Nothing is written here: the data\nplatform checks the proposal against its stored items and bounds and owns\nthe tables. `data.outcome` carries every business result (`read`, `declined`,\n`malformed`, `budget`, `off`); only a provider failure is an error, and the\npipeline reads the player again on its next run.",
+        "operationId": "analyst_read",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalystReadReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalystReadResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/internal/jobs/analyst/spend": {
+      "get": {
+        "tags": [
+          "internal jobs"
+        ],
+        "summary": "Analyst Spend",
+        "description": "What the analyst's reads have spent this month and what they may, for the\ndata platform's morning digest.",
+        "operationId": "analyst_spend",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalystSpendResp"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/internal/jobs/ai/spend": {
+      "get": {
+        "tags": [
+          "internal jobs"
+        ],
+        "summary": "Ai Spend",
+        "description": "What AI has spent, for the data platform's AI spend page: this month against\neach line's cap (the desk, Dime's check-ins, the analyst) and against the whole\napp's, the ledger over the window split by day, feature, user and team, what each call's record says it used\n(model and tokens), and every user with spend or a cap, with their caps.",
+        "operationId": "ai_spend",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "description": "How many UTC days back, today included",
+              "default": 30,
+              "title": "Days"
+            },
+            "description": "How many UTC days back, today included"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSpendResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/jobs/ai/bill": {
+      "get": {
+        "tags": [
+          "internal jobs"
+        ],
+        "summary": "Ai Bill",
+        "description": "The bill check, for the data platform's AI spend page: what Anthropic bills the\norganization, last month and this one by UTC day and by API key, beside the ledger.\nRead with ANTHROPIC_ADMIN_KEY and kept 5 minutes; `state` says why when it couldn't be\nread (no key, a refused key). No model call: it spends nothing.",
+        "operationId": "ai_bill",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiBillResp"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/internal/jobs/ai/caps": {
+      "put": {
+        "tags": [
+          "internal jobs"
+        ],
+        "summary": "Ai Cap",
+        "description": "Set a line's monthly cap, the whole app's (`line` app), or one user's cap on the\ndesk or autopilot line, from the next reservation on. `monthly_usd` null clears it:\nthe environment's number applies again (and a user's desk cap is an equal part of\nthe desk's).",
+        "operationId": "ai_cap",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiCapReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCapResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AiBill": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/AiBillState"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "Why the check couldn't run, in Anthropic's words when it said"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Read At",
+            "description": "When Anthropic was read (answers are kept a few minutes)"
+          },
+          "refreshed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refreshed At",
+            "description": "Anthropic's data_refreshed_at: its numbers are complete up to here, short after it"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/AiBillMonth"
+            },
+            "type": "array",
+            "title": "Months",
+            "description": "Last month, then this month"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/AiBillDay"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Every UTC day of both months to today"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/AiBillKey"
+            },
+            "type": "array",
+            "title": "Keys",
+            "description": "This month, largest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "message",
+          "read_at",
+          "refreshed_at",
+          "months",
+          "days",
+          "keys"
+        ],
+        "title": "AiBill"
+      },
+      "AiBillDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "billed_micros": {
+            "type": "integer",
+            "title": "Billed Micros"
+          },
+          "ours_micros": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ours Micros"
+          },
+          "ledger_micros": {
+            "type": "integer",
+            "title": "Ledger Micros"
+          },
+          "open_micros": {
+            "type": "integer",
+            "title": "Open Micros",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "billed_micros",
+          "ours_micros",
+          "ledger_micros",
+          "open_micros"
+        ],
+        "title": "AiBillDay"
+      },
+      "AiBillKey": {
+        "properties": {
+          "api_key_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key Id",
+            "description": "Null: usage made without a key (the Console)"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint",
+            "description": "Anthropic's partial hint, like sk-ant-api03-R2D...igAA"
+          },
+          "ours": {
+            "type": "boolean",
+            "title": "Ours",
+            "description": "The key this app sends its model calls with",
+            "default": false
+          },
+          "billed_micros": {
+            "type": "integer",
+            "title": "Billed Micros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "api_key_id",
+          "name",
+          "hint",
+          "ours",
+          "billed_micros"
+        ],
+        "title": "AiBillKey",
+        "description": "An API key Anthropic billed this month, as its key list names it."
+      },
+      "AiBillMonth": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month",
+            "description": "Its first day"
+          },
+          "billed_micros": {
+            "type": "integer",
+            "title": "Billed Micros",
+            "description": "Anthropic's cost for the whole organization, before credits"
+          },
+          "ours_micros": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ours Micros",
+            "description": "Of it, on this app's API key; null: the key wasn't found"
+          },
+          "ledger_micros": {
+            "type": "integer",
+            "title": "Ledger Micros",
+            "description": "The ledger's settled spend"
+          },
+          "open_micros": {
+            "type": "integer",
+            "title": "Open Micros",
+            "description": "The ledger's reservations still open (turns running)",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "billed_micros",
+          "ours_micros",
+          "ledger_micros",
+          "open_micros"
+        ],
+        "title": "AiBillMonth",
+        "description": "One calendar month (UTC): what Anthropic bills against what the ledger priced."
+      },
+      "AiBillResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiBill"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "AiBillResp"
+      },
+      "AiBillState": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "no_key",
+          "refused",
+          "unavailable",
+          "unreachable"
+        ],
+        "description": "Whether Anthropic's bill could be read",
+        "x-enum-descriptions": [
+          "Anthropic answered",
+          "ANTHROPIC_ADMIN_KEY isn't set on the backend",
+          "Anthropic refused the key (401 or 403): not an Admin key, or revoked",
+          "the organization has no Usage and Cost Analytics API (404)",
+          "Anthropic didn't answer, or answered with an error of its own"
+        ]
+      },
+      "AiCapData": {
+        "properties": {
+          "cap_micros": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap Micros",
+            "description": "In force; null: no cap of the user's own on this line"
+          },
+          "default_cap_micros": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Cap Micros",
+            "description": "What applies with no row; null: none"
+          },
+          "cap_set": {
+            "type": "boolean",
+            "title": "Cap Set",
+            "description": "A row from the dashboard sets it",
+            "default": false
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "line": {
+            "$ref": "#/components/schemas/AiCapLine"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cap_micros",
+          "default_cap_micros",
+          "cap_set",
+          "updated_at",
+          "updated_by",
+          "line",
+          "user_id"
+        ],
+        "title": "AiCapData"
+      },
+      "AiCapLine": {
+        "type": "string",
+        "enum": [
+          "desk",
+          "autopilot",
+          "analyst",
+          "app"
+        ],
+        "description": "What a cap can be set on",
+        "x-enum-descriptions": [
+          "Dime's chat, its draft room and the user's replies in a check-in",
+          "the check-ins Dime starts itself",
+          "the live rankings' morning reads",
+          "the whole app's spend, on every line together (migration 0056): a cap only, no ledger row is on it"
+        ]
+      },
+      "AiCapReq": {
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/AiCapLine"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "monthly_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,7}0*$)\\d{0,4}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Usd"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line"
+        ],
+        "title": "AiCapReq",
+        "description": "Set a line's monthly cap (no `user_id`), the whole app's (`line` app), or one\nuser's on a line; `monthly_usd` null deletes the row, so the environment's number\napplies again."
+      },
+      "AiCapResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiCapData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "AiCapResp"
+      },
+      "AiFeature": {
+        "type": "string",
+        "enum": [
+          "chat",
+          "draft",
+          "checkin_reply",
+          "checkin",
+          "analyst",
+          "unlinked"
+        ],
+        "description": "What spent a row of the ledger",
+        "x-enum-descriptions": [
+          "a message to Dime on the AI desk",
+          "a note in Dime's draft room (the desk's budget)",
+          "the user's reply inside a check-in's conversation (the desk's budget)",
+          "a check-in Dime started itself (the autopilot budget); `detail` is its kind",
+          "one of the live rankings' analyst reads",
+          "desk spend whose turn is gone (a deleted chat) or was never written"
+        ]
+      },
+      "AiLine": {
+        "type": "string",
+        "enum": [
+          "desk",
+          "autopilot",
+          "analyst"
+        ],
+        "description": "A line of AI spend, each with a monthly cap",
+        "x-enum-descriptions": [
+          "Dime's chat, its draft room and the user's replies in a check-in",
+          "the check-ins Dime starts itself",
+          "the live rankings' morning reads"
+        ]
+      },
+      "AiSpendApp": {
+        "properties": {
+          "cap_micros": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap Micros",
+            "description": "In force; null: no cap of the user's own on this line"
+          },
+          "default_cap_micros": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Cap Micros",
+            "description": "What applies with no row; null: none"
+          },
+          "cap_set": {
+            "type": "boolean",
+            "title": "Cap Set",
+            "description": "A row from the dashboard sets it",
+            "default": false
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "spent_micros": {
+            "type": "integer",
+            "title": "Spent Micros",
+            "description": "This month on every line, settled"
+          },
+          "open_micros": {
+            "type": "integer",
+            "title": "Open Micros",
+            "description": "This month on every line, reservations not settled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cap_micros",
+          "default_cap_micros",
+          "cap_set",
+          "updated_at",
+          "updated_by",
+          "spent_micros",
+          "open_micros"
+        ],
+        "title": "AiSpendApp",
+        "description": "The whole app's month so far against its cap: every line together."
+      },
+      "AiSpendLine": {
+        "properties": {
+          "cap_micros": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap Micros",
+            "description": "In force; null: no cap of the user's own on this line"
+          },
+          "default_cap_micros": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Cap Micros",
+            "description": "What applies with no row; null: none"
+          },
+          "cap_set": {
+            "type": "boolean",
+            "title": "Cap Set",
+            "description": "A row from the dashboard sets it",
+            "default": false
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "line": {
+            "$ref": "#/components/schemas/AiLine"
+          },
+          "spent_micros": {
+            "type": "integer",
+            "title": "Spent Micros",
+            "description": "This month, settled turns and reads"
+          },
+          "open_micros": {
+            "type": "integer",
+            "title": "Open Micros",
+            "description": "This month, reservations not settled: running now, or died mid-call (counted at their ceiling)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cap_micros",
+          "default_cap_micros",
+          "cap_set",
+          "updated_at",
+          "updated_by",
+          "line",
+          "spent_micros",
+          "open_micros"
+        ],
+        "title": "AiSpendLine",
+        "description": "One line's month so far."
+      },
+      "AiSpendReport": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "month_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Month Start"
+          },
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since",
+            "description": "First UTC day of the window"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "turn_max_micros": {
+            "type": "integer",
+            "title": "Turn Max Micros",
+            "description": "What one desk turn or check-in reserves before it starts"
+          },
+          "read_max_micros": {
+            "type": "integer",
+            "title": "Read Max Micros",
+            "description": "What one analyst read reserves before it starts"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/AiSpendLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "app": {
+            "$ref": "#/components/schemas/AiSpendApp",
+            "description": "The cap on the whole app, over every line"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AiSpendRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/AiUsageRow"
+            },
+            "type": "array",
+            "title": "Usage"
+          },
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/AiSpendUser"
+            },
+            "type": "array",
+            "title": "Users"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/AiSpendTeam"
+            },
+            "type": "array",
+            "title": "Teams"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "month_start",
+          "since",
+          "days",
+          "turn_max_micros",
+          "read_max_micros",
+          "lines",
+          "app",
+          "rows",
+          "usage",
+          "users",
+          "teams"
+        ],
+        "title": "AiSpendReport"
+      },
+      "AiSpendResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiSpendReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "AiSpendResp"
+      },
+      "AiSpendRow": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "line": {
+            "$ref": "#/components/schemas/AiLine"
+          },
+          "feature": {
+            "$ref": "#/components/schemas/AiFeature"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "A check-in's kind: morning, weekly, pre_lock, night, event"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
+          "cost_micros": {
+            "type": "integer",
+            "title": "Cost Micros",
+            "description": "Settled and open together, as the caps count it"
+          },
+          "open_micros": {
+            "type": "integer",
+            "title": "Open Micros"
+          },
+          "entries": {
+            "type": "integer",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "line",
+          "feature",
+          "detail",
+          "user_id",
+          "team_id",
+          "cost_micros",
+          "open_micros",
+          "entries"
+        ],
+        "title": "AiSpendRow",
+        "description": "The ledger over the window, summed per UTC day, line, feature, user and team."
+      },
+      "AiSpendTeam": {
+        "properties": {
+          "team_id": {
+            "type": "integer",
+            "title": "Team Id"
+          },
+          "user_id": {
+            "type": "integer",
+            "title": "User Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "user_id",
+          "name"
+        ],
+        "title": "AiSpendTeam"
+      },
+      "AiSpendUser": {
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "title": "User Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed",
+            "description": "On AI_AGENT_USER_IDS"
+          },
+          "desk": {
+            "$ref": "#/components/schemas/AiUserLine"
+          },
+          "autopilot": {
+            "$ref": "#/components/schemas/AiUserLine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "email",
+          "allowed",
+          "desk",
+          "autopilot"
+        ],
+        "title": "AiSpendUser",
+        "description": "A user on the AI desk's allowlist, or with spend or a cap: their month on each line."
+      },
+      "AiUsageRow": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "feature": {
+            "$ref": "#/components/schemas/AiFeature"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records",
+            "description": "Turns, or analyst reads"
+          },
+          "model_calls": {
+            "type": "integer",
+            "title": "Model Calls"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "cache_read_input_tokens": {
+            "type": "integer",
+            "title": "Cache Read Input Tokens"
+          },
+          "cache_creation_input_tokens": {
+            "type": "integer",
+            "title": "Cache Creation Input Tokens"
+          },
+          "cost_micros": {
+            "type": "integer",
+            "title": "Cost Micros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "feature",
+          "model",
+          "records",
+          "model_calls",
+          "input_tokens",
+          "output_tokens",
+          "cache_read_input_tokens",
+          "cache_creation_input_tokens",
+          "cost_micros"
+        ],
+        "title": "AiUsageRow",
+        "description": "What each call's own record says it used, per UTC day, feature and model: the AI\ndesk's turns and the analyst's reads. Spend whose record is gone (a deleted chat) or\nnever written (an open reservation) is in the ledger only."
+      },
+      "AiUserLine": {
+        "properties": {
+          "cap_micros": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap Micros",
+            "description": "In force; null: no cap of the user's own on this line"
+          },
+          "default_cap_micros": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Cap Micros",
+            "description": "What applies with no row; null: none"
+          },
+          "cap_set": {
+            "type": "boolean",
+            "title": "Cap Set",
+            "description": "A row from the dashboard sets it",
+            "default": false
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "spent_micros": {
+            "type": "integer",
+            "title": "Spent Micros",
+            "description": "This month, settled and open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cap_micros",
+          "default_cap_micros",
+          "cap_set",
+          "updated_at",
+          "updated_by",
+          "spent_micros"
+        ],
+        "title": "AiUserLine"
+      },
+      "AnalystConfidence": {
+        "type": "string",
+        "enum": [
+          "confirmed",
+          "likely",
+          "possible"
+        ],
+        "description": "How sure the news is",
+        "x-enum-descriptions": [
+          "the team or the league has said it",
+          "a credible report has, and nothing contradicts it",
+          "anything less"
+        ]
+      },
+      "AnalystDecision": {
+        "type": "string",
+        "enum": [
+          "write",
+          "keep",
+          "retire",
+          "none"
+        ],
+        "description": "What a read says to do with the player's note",
+        "x-enum-descriptions": [
+          "a note should stand from today, given whole: it replaces the analyst's own",
+          "the analyst's own note still says it: only its review date and what it cites are new",
+          "the analyst's own note no longer holds, and nothing replaces it",
+          "no note is warranted, and there is none to retire"
+        ]
+      },
+      "AnalystItem": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 3,
+            "title": "Ref",
+            "description": "news:<id> or report:<id>: what a note cites"
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 16,
+            "title": "Kind",
+            "description": "injury, availability, lineup, transaction, performance, rumor, other"
+          },
+          "citable": {
+            "type": "boolean",
+            "title": "Citable",
+            "description": "Whether a note may rest on it: never a rumor or a performance item"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Source"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "When the source published it, Eastern"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2400,
+            "minLength": 1,
+            "title": "Text",
+            "description": "The headline and the blurb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "kind",
+          "citable",
+          "source",
+          "text"
+        ],
+        "title": "AnalystItem",
+        "description": "A stored item about the player: a news item or an availability report."
+      },
+      "AnalystNoteKind": {
+        "type": "string",
+        "enum": [
+          "injury_current",
+          "injury_return",
+          "role",
+          "trade",
+          "other"
+        ],
+        "description": "What a note is about",
+        "x-enum-descriptions": [
+          "a player who is out",
+          "limits on his way back",
+          "a change in his minutes or his share of the offense",
+          "a trade",
+          "none of these"
+        ]
+      },
+      "AnalystOutcome": {
+        "type": "string",
+        "enum": [
+          "read",
+          "declined",
+          "malformed",
+          "budget",
+          "off"
+        ],
+        "description": "How one read went",
+        "x-enum-descriptions": [
+          "a proposal came back",
+          "the model declined the request",
+          "the answer could not be read as a proposal",
+          "this month's budget for reads is used up: nothing was asked",
+          "the analyst is switched off: nothing was asked"
+        ]
+      },
+      "AnalystProposal": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/AnalystDecision"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "One or two plain sentences: what the items say and what follows"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AnalystNoteKind",
+            "default": "other"
+          },
+          "return_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Date"
+          },
+          "return_earliest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Earliest"
+          },
+          "return_latest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Latest"
+          },
+          "out_for_season": {
+            "type": "boolean",
+            "title": "Out For Season",
+            "default": false
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage"
+          },
+          "until_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until Date"
+          },
+          "until_player_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until Player Id"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/AnalystConfidence",
+            "default": "possible"
+          },
+          "review_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Date"
+          },
+          "cites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cites"
+          },
+          "against_owner_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Against Owner Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "reason",
+          "kind",
+          "return_date",
+          "return_earliest",
+          "return_latest",
+          "out_for_season",
+          "minutes",
+          "usage",
+          "until_date",
+          "until_player_id",
+          "confidence",
+          "review_date",
+          "cites",
+          "against_owner_note"
+        ],
+        "title": "AnalystProposal",
+        "description": "What the analyst answered. Inputs only: a date, minutes, a share of the offense."
+      },
+      "AnalystReadData": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/AnalystOutcome"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalystProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalystUsage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "month_spent_micros": {
+            "type": "integer",
+            "title": "Month Spent Micros",
+            "default": 0
+          },
+          "month_cap_micros": {
+            "type": "integer",
+            "title": "Month Cap Micros",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "proposal",
+          "detail",
+          "usage",
+          "prompt_version",
+          "month_spent_micros",
+          "month_cap_micros"
+        ],
+        "title": "AnalystReadData",
+        "description": "How one read went, with the proposal when one came back."
+      },
+      "AnalystReadReq": {
+        "properties": {
+          "season": {
+            "type": "string",
+            "maxLength": 7,
+            "minLength": 7,
+            "title": "Season"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of",
+            "description": "The morning the read is for"
+          },
+          "player_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Player Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Reasons",
+            "description": "Why the screen picked him, in words"
+          },
+          "projection": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Projection",
+            "description": "What the live projection assumes about him this morning (see the prompt)"
+          },
+          "recent_games": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Recent Games"
+          },
+          "availability": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Availability",
+            "description": "The availability feed's latest verdict"
+          },
+          "teammates": {
+            "items": {
+              "$ref": "#/components/schemas/AnalystTeammate"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Teammates"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnalystItem"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Items"
+          },
+          "own_note": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Note",
+            "description": "The analyst's own live note, if it has one"
+          },
+          "owner_note": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Note",
+            "description": "The note written by hand, if there is one"
+          },
+          "bounds": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Bounds",
+            "description": "The limits a note is held to"
+          }
+        },
+        "type": "object",
+        "required": [
+          "season",
+          "as_of",
+          "player_id",
+          "name"
+        ],
+        "title": "AnalystReadReq"
+      },
+      "AnalystReadResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalystReadData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "AnalystReadResp"
+      },
+      "AnalystSpendData": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "month_spent_micros": {
+            "type": "integer",
+            "title": "Month Spent Micros"
+          },
+          "month_cap_micros": {
+            "type": "integer",
+            "title": "Month Cap Micros"
+          },
+          "read_max_micros": {
+            "type": "integer",
+            "title": "Read Max Micros"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "month_spent_micros",
+          "month_cap_micros",
+          "read_max_micros",
+          "model",
+          "prompt_version"
+        ],
+        "title": "AnalystSpendData",
+        "description": "This month's spend on reads and the line's cap, in millionths of a dollar."
+      },
+      "AnalystSpendResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalystSpendData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "AnalystSpendResp"
+      },
+      "AnalystTeammate": {
+        "properties": {
+          "player_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Player Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Name"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes",
+            "description": "His usual minutes a game"
+          },
+          "out": {
+            "type": "boolean",
+            "title": "Out",
+            "description": "Whether the projection has him out now",
+            "default": false
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "expected_return": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Return"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "name"
+        ],
+        "title": "AnalystTeammate",
+        "description": "A rotation teammate: who the player's role may depend on."
+      },
+      "AnalystUsage": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens",
+            "default": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens",
+            "default": 0
+          },
+          "cache_read_input_tokens": {
+            "type": "integer",
+            "title": "Cache Read Input Tokens",
+            "default": 0
+          },
+          "cache_creation_input_tokens": {
+            "type": "integer",
+            "title": "Cache Creation Input Tokens",
+            "default": 0
+          },
+          "cost_micros": {
+            "type": "integer",
+            "title": "Cost Micros",
+            "default": 0
+          },
+          "fallback": {
+            "type": "boolean",
+            "title": "Fallback",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "input_tokens",
+          "output_tokens",
+          "cache_read_input_tokens",
+          "cache_creation_input_tokens",
+          "cost_micros",
+          "fallback"
+        ],
+        "title": "AnalystUsage"
+      },
+      "ApiStatus": {
+        "type": "string",
+        "enum": [
+          "success",
+          "error",
+          "skipped",
+          "bad_request",
+          "validation_error",
+          "authentication_error",
+          "authorization_error",
+          "not_found",
+          "conflict",
+          "rate_limited",
+          "server_error"
+        ],
+        "title": "ApiStatus",
+        "description": "Standard API response statuses"
+      },
+      "DailyActionPlayer": {
+        "properties": {
+          "player_id": {
+            "type": "integer",
+            "title": "Player Id"
+          },
+          "nba_player_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nba Player Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "team": {
+            "type": "string",
+            "title": "Team"
+          },
+          "injury_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Injury Status"
+          },
+          "lineup_slot_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lineup Slot Id"
+          },
+          "lineup_slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lineup Slot"
+          },
+          "avg_points": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "nba_player_id",
+          "name",
+          "team",
+          "injury_status",
+          "lineup_slot_id",
+          "lineup_slot",
+          "avg_points"
+        ],
+        "title": "DailyActionPlayer"
+      },
+      "DailyActionsAdd": {
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/DailyActionPlayer"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified",
+            "default": false
+          },
+          "audit_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player",
+          "detail",
+          "verified",
+          "audit_id"
+        ],
+        "title": "DailyActionsAdd",
+        "description": "A free agent the pass picked up for an open roster spot."
+      },
+      "DailyActionsOutcome": {
+        "type": "string",
+        "enum": [
+          "applied",
+          "noop",
+          "skipped",
+          "rejected",
+          "failed"
+        ],
+        "description": "How one team's pass went",
+        "x-enum-descriptions": [
+          "at least one write went",
+          "the list had no IR move or open-spot pickup",
+          "the pass can't run on this team today (why in `reason`)",
+          "ESPN refused the first write, so nothing went",
+          "the first write couldn't reach the writer, so nothing went"
+        ]
+      },
+      "DailyActionsRunData": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/DailyActionsOutcome"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "ir_moves": {
+            "items": {
+              "$ref": "#/components/schemas/LineupMoveResult"
+            },
+            "type": "array",
+            "title": "Ir Moves",
+            "default": []
+          },
+          "adds": {
+            "items": {
+              "$ref": "#/components/schemas/DailyActionsAdd"
+            },
+            "type": "array",
+            "title": "Adds",
+            "default": []
+          },
+          "held": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held"
+          },
+          "open_spots": {
+            "type": "integer",
+            "title": "Open Spots",
+            "default": 0
+          },
+          "nba_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nba Date"
+          },
+          "first_game_time_et": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Game Time Et"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "reason",
+          "ir_moves",
+          "adds",
+          "held",
+          "open_spots",
+          "nba_date",
+          "first_game_time_et",
+          "team_name"
+        ],
+        "title": "DailyActionsRunData"
+      },
+      "DailyActionsRunReq": {
+        "properties": {
+          "team_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Team Id"
+          },
+          "user_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "User Id"
+          },
+          "nba_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Nba Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "user_id",
+          "nba_date"
+        ],
+        "title": "DailyActionsRunReq",
+        "description": "One team's pass, from data-platform's daily_actions pipeline (once a day before the first tip)."
+      },
+      "DailyActionsRunResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DailyActionsRunData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "DailyActionsRunResp"
+      },
+      "EvaluationOutcome": {
+        "type": "string",
+        "enum": [
+          "planned",
+          "applied",
+          "noop",
+          "rejected",
+          "failed",
+          "skipped"
+        ],
+        "description": "How a look at one team's lineup went",
+        "x-enum-descriptions": [
+          "there are moves, and none was made: that wasn't asked for, or writes are switched off",
+          "the moves were made",
+          "there is no move to make",
+          "ESPN refused the moves, or the user's sign-in to it",
+          "ESPN or the writer couldn't be reached",
+          "the team can't be looked at, or its moves can't be made (why in `reason`)"
+        ]
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LineupEvaluateReq": {
+        "properties": {
+          "team_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Team Id"
+          },
+          "user_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "User Id"
+          },
+          "nba_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Nba Date"
+          },
+          "apply": {
+            "type": "boolean",
+            "title": "Apply",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "user_id",
+          "nba_date"
+        ],
+        "title": "LineupEvaluateReq"
+      },
+      "LineupEvaluationData": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/EvaluationOutcome"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/LineupMoveResult"
+            },
+            "type": "array",
+            "title": "Moves",
+            "default": []
+          },
+          "unfilled": {
+            "items": {
+              "$ref": "#/components/schemas/LineupUnfilled"
+            },
+            "type": "array",
+            "title": "Unfilled",
+            "default": []
+          },
+          "verified": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified"
+          },
+          "scoring_period_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scoring Period Id"
+          },
+          "nba_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nba Date"
+          },
+          "first_game_time_et": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Game Time Et"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name",
+            "default": ""
+          },
+          "audit_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "reason",
+          "moves",
+          "unfilled",
+          "verified",
+          "scoring_period_id",
+          "nba_date",
+          "first_game_time_et",
+          "team_name",
+          "audit_id"
+        ],
+        "title": "LineupEvaluationData"
+      },
+      "LineupEvaluationResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineupEvaluationData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "LineupEvaluationResp"
+      },
+      "LineupMoveResult": {
+        "properties": {
+          "player_id": {
+            "type": "integer",
+            "title": "Player Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "from_slot_id": {
+            "type": "integer",
+            "title": "From Slot Id"
+          },
+          "from_slot": {
+            "type": "string",
+            "title": "From Slot"
+          },
+          "to_slot_id": {
+            "type": "integer",
+            "title": "To Slot Id"
+          },
+          "to_slot": {
+            "type": "string",
+            "title": "To Slot"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MoveRole",
+            "default": "shift"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "name",
+          "from_slot_id",
+          "from_slot",
+          "to_slot_id",
+          "to_slot",
+          "role",
+          "note"
+        ],
+        "title": "LineupMoveResult"
+      },
+      "LineupUnfilled": {
+        "properties": {
+          "player_id": {
+            "type": "integer",
+            "title": "Player Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slot": {
+            "type": "string",
+            "title": "Slot"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "name",
+          "slot",
+          "reason"
+        ],
+        "title": "LineupUnfilled",
+        "description": "A bench player with a game today the planner could not start."
+      },
+      "MoveRole": {
+        "type": "string",
+        "enum": [
+          "start",
+          "bench",
+          "shift"
+        ],
+        "description": "What a lineup move does",
+        "x-enum-descriptions": [
+          "a bench player enters an active slot",
+          "an active player leaves for the bench",
+          "an active player moves between active slots to make a chain work"
+        ]
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

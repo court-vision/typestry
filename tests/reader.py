@@ -17,6 +17,12 @@ def call[Takes, Answers](route: Route[Takes, Answers], body: Takes) -> Answers:
     return route.read(b"")
 
 
+def asked[Takes, Answers, Query](route: Route[Takes, Answers, Query], body: Takes, query: Query) -> Answers:
+    """The same, for a service that has routes with something after the ? of their address."""
+    print(route.method, route.path, body, query)
+    return route.read(b"")
+
+
 def players(board: shapes.BoardAnswer) -> list[shapes.Player]:
     return board["players"]
 
@@ -35,6 +41,15 @@ call(shapes.BOARD, None)  # pyright: ignore[reportArgumentType]  # no message
 call(shapes.BOARD, {"today": "2026-12-23"})  # pyright: ignore[reportArgumentType]  # most of it is missing
 call(shapes.BOARD, {**ask, "teams": "SAS"})  # pyright: ignore[reportArgumentType]  # text for a list
 call(shapes.LAST, ask)  # pyright: ignore[reportArgumentType]  # it takes none
+
+# What follows the ? is held to the route too, and a caller that would leave it out can't be handed one that takes some.
+assert_type(asked(shapes.PAST, None, {"night": "2026-12-23", "days": 7}), shapes.BoardAnswer)
+assert_type(asked(shapes.BOARD, ask, None), shapes.BoardAnswer)
+asked(shapes.PAST, None, {"days": 7})  # pyright: ignore[reportArgumentType]  # one is always there
+asked(shapes.PAST, None, {"night": "2026-12-23", "dys": 7})  # pyright: ignore[reportArgumentType]  # no such
+asked(shapes.PAST, None, {"night": "2026-12-23", "status": "over"})  # pyright: ignore[reportArgumentType]  # no such word
+asked(shapes.LAST, None, {"days": 7})  # pyright: ignore[reportArgumentType]  # it has none
+call(shapes.PAST, None)  # pyright: ignore[reportArgumentType]
 
 # A field that isn't there, a word that isn't one, and what may be null and wasn't looked at.
 answer["plyers"]  # pyright: ignore[reportGeneralTypeIssues]

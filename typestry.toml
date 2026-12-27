@@ -11,6 +11,12 @@ readers = { gofer = "go" }
 kept = true
 why = "Steps and commands of the durable flows: Restate journals each one, and may replay it to a later build."
 
+[documents.backend-jobs]
+readers = { data-platform = "python" }
+kept = false
+service = "backend"
+why = "A lineup, an analyst's read or the AI spend: the data platform asks, and uses the answer there and then."
+
 [documents.data-platform]
 readers = { gofer = "go", frontend = "typescript" }
 kept = true
@@ -27,3 +33,15 @@ kept = false
 pinned = false
 service = "backend"
 why = "The whole API, which only a page calls. The frontend writes its own file from it (python -m gen types)."
+
+[documents.notifier]
+readers = { moxie = "go" }
+kept = false
+service = "gofer"
+why = "A notification is asked for and sent there and then; a caller that gets no answer asks again itself."
+
+[documents.metrics]
+readers = { moxie = "python" }
+kept = false
+service = "moxie"
+why = "A service says what it measured and is told how to send the next ones. One that gets no answer sends the same again."

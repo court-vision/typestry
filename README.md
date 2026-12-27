@@ -19,7 +19,7 @@ code with another `typestry.toml`.
 | `schemas/<document>.json` | A service's contract, as its own code writes it: an OpenAPI 3.1 document. Its paths are the routes other services call, its webhooks the commands it sends through a durable workflow engine (`Object/handler`, as Restate has them) |
 | `go/<document>` | The Go types: a struct per message, a type per kind of id, constants for the words and commands, a function per route's path |
 | `ts/<document>.d.ts` | The TypeScript types: an interface per message, a type per kind of id, a union per set of words. Types only: nothing of it reaches a browser |
-| `python/<package>/<document>.py` | The Python types: a `TypedDict` per message, a `Literal` per set of words, and a `Route` per route, which knows its path, what it takes and what it answers |
+| `python/<package>/<document>.py` | The Python types: a `TypedDict` per message, a `Literal` per set of words, and a `Route` per route, which knows its path, what it takes there and in its body, and what it answers |
 | `catalog/` | The same contracts for [a page that shows them](#seeing-every-message), and the table of documents |
 | `gen/` | The generator, the change check, the publish step and the search for what a reader uses. Standard library only, but for the readers' own type checkers in `gen/fields/` |
 | `action.yml` | What a service's CI runs to publish |
@@ -174,6 +174,10 @@ least, its length) are the service's to keep: they aren't checked again. A funct
 def call[Takes, Answers](route: Route[Takes, Answers], body: Takes) -> Answers:
     return route.read(client.request(route.method, route.path, json=body).content)
 ```
+
+A route with something after the ? of its address is a `Route[Takes, Answers, Query]`, and `route.query` is the
+`TypedDict` of that. So the function above can't be handed one and leave it out: one that sends them too takes a
+`query: Query`, which is `None` for a route that has none.
 
 An id is a plain `int` here, whatever its kind: an `InvoiceId` says which number it is and stops nobody passing
 another. The package's version is made from its contents, since pip keeps the copy it has when another
@@ -354,7 +358,8 @@ Until then the action refuses it. A service may have several documents: each is 
 What the generator needs from the document: a named schema per message, id and set of words; an
 `operationId` per route; and nothing it would have to guess at (it names the place when there is).
 A document that only TypeScript reads may be FastAPI's own, whole: query parameters, words and unions without a name, a
-stream of events. Go and Python name the first of those they meet, and stop.
+stream of events. Python takes query parameters and a value of several kinds (`float | str`, as pydantic's `Decimal` is). Go
+and Python name the first of the rest that they meet, and stop.
 `x-enum-descriptions`, or a `description` beside each `const`, says what each word means. A value may also be a
 map, a tuple, or a choice between messages, told apart by a field that holds a different word in each
 (`"do": "add"`). What a message holds beside its choice is written into every case. In Go a choice stays

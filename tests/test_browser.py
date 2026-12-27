@@ -163,11 +163,8 @@ def test_what_a_path_takes_for_all_its_routes(api):
 
 
 @pytest.mark.parametrize("edit, says", [
-    (lambda d: only(d, "/week/{team_id}"), "GET /week/{team_id} takes day, limit outside its path and body; put it in the body"),
     (lambda d: only(d, "/week/{team_id}", "put"), "PUT /week/{team_id} takes what may be null or left out; say it is required, or put it in a message"),
     (lambda d: only(d, "/turns", "post"), "POST /turns answers with a stream of events"),
-    (lambda d: week(d, note={"anyOf": [NUMBER, TEXT]}), "Week.note is one of 2 shapes"),
-    (lambda d: week(d, note={"type": "array", "items": tagged("Table", "Chart")}), "Week.note is one of 2 shapes"),
     (lambda d: week(d, note={"enum": ["a", "b"]}), "Week.note is one of 2 values; a set of words gets a name of its own"),
     (lambda d: week(d, note={"const": 5}), "Week.note is one of 1 values"),
     (lambda d: week(d, note=maybe(TEXT, default="none")), "Week.note defaults to 'none', which a reader takes for null"),
@@ -180,6 +177,33 @@ def test_what_go_and_python_cant_say_is_named(api, writer, edit, says):
     with pytest.raises(ContractError) as caught:
         writer.write(contract)
     assert says in str(caught.value) and str(caught.value).startswith(("Go: ", "Python: "))
+
+
+@pytest.mark.parametrize("edit, says, line", [
+    (lambda d: only(d, "/week/{team_id}", Week=message()), "GET /week/{team_id} takes day, limit outside its path and body; put it in the body",
+     "    limit: NotRequired[int]"),
+    (lambda d: week(d, note={"anyOf": [NUMBER, TEXT]}), "Week.note is one of 2 shapes", "    note: NotRequired[float | str]"),
+    (lambda d: week(d, note={"type": "array", "items": tagged("Table", "Chart")}), "Week.note is one of 2 shapes",
+     "    note: NotRequired[list[Table | Chart]]"),
+])
+def test_what_only_go_cant_say(api, edit, says, line):
+    contract = read("site-api", edit(api))
+    assert line in python.write(contract).splitlines()
+    with pytest.raises(ContractError) as caught:
+        golang.write(contract)
+    assert says in str(caught.value)
+
+
+@pytest.mark.parametrize("name, schema, says", [
+    ("Day", TEXT, "GET /week/{team_id} ?Day is not a lower_case or camelCase name"),
+    ("side", {"enum": ["you", "them"]}, "GET /week/{team_id} ?side is one of 2 values; a set of words gets a name of its own"),
+])
+def test_a_query_python_cant_say_is_named(api, name, schema, says):
+    api = only(api, "/week/{team_id}", Week=message())
+    api["paths"]["/week/{team_id}"]["get"]["parameters"].append({"in": "query", "name": name, "schema": schema})
+    with pytest.raises(ContractError) as caught:
+        python.write(read("site-api", api))
+    assert says in str(caught.value)
 
 
 def week(d, **fields):

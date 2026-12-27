@@ -9,7 +9,7 @@ import subprocess
 import pytest
 from conftest import body, ref
 
-from gen import typescript, uses
+from gen import python, typescript, uses
 from gen.contract import ContractError, read
 from gen.documents import Document
 from test_publish import branches, ci, merge, publishes, registry, run     # noqa: F401  the registry in a folder, and its CI
@@ -53,6 +53,13 @@ def test_go_tells_its_programs_apart(pinned, repo):
     found = uses.uses("a", root, inside=False)
     assert named(found) == {("clock", "desk"): ["TeamId"], ("flows", "desk"): ["Outcome", "Pickup/cancel"]}
     assert {r["pinned"] for p in found["programs"] for r in p["reads"]} == {pinned}
+
+
+def test_what_a_name_stands_for_in_python(document):
+    document["paths"]["/pickups"] = {"get": {"operationId": "pickups", "responses": {"200": body(ref("Answer"))},
+                                             "parameters": [{"in": "query", "name": "days", "schema": {"type": "integer"}}]}}
+    names = python.names(read("desk", document))
+    assert (names["PICKUPS"], names["PickupsQuery"], names["Answer"]) == (["pickups"], ["pickups"], ["Answer"])
 
 
 def test_python(pinned, repo):
