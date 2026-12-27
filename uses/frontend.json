@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-27T06:46:09Z",
+ "at": "2026-12-27T08:05:26Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -151,13 +151,16 @@
       "DailyMatchupFuturePlayer",
       "DailyMatchupPlayerStats",
       "DimeDraftChatReq",
+      "DimeDraftFacts",
       "DimeDraftNote",
       "DimeDraftNoteReq",
       "DimeDraftNoteResp",
+      "DimeDraftPick",
       "DimeDraftRoom",
       "DimeDraftRoomResp",
       "DimeDraftSeat",
       "DimeDraftSeatReq",
+      "DimeDraftTook",
       "DraftBoardMeta",
       "DraftBoardResp",
       "DraftBoardRow",
@@ -318,6 +321,7 @@
       "LaneProjectionDay",
       "LeagueBenchmarks",
       "LeagueDetail",
+      "LeagueDraftSettings",
       "LeagueGetResp",
       "LeagueInfoPublic",
       "LeagueInfoWrite",
@@ -361,17 +365,20 @@
       "MarketMeasurements",
       "MatchupBenchmark",
       "MatchupData",
+      "MatchupPeriods",
       "MatchupPlayerResp",
       "MatchupStreamingLine",
       "MockAdvanceRequest",
       "MockAdvanceResp",
       "MockAdvanceResponse",
+      "MoveForecast",
       "MoveOutcome",
       "MoveOutcomeListData",
       "MoveOutcomeListResp",
       "MoveOutcomePlayer",
       "MovePlayer",
       "MoveSourceSummary",
+      "MoveWindows",
       "NBATeamLiveGameData",
       "NBATeamLiveGameResp",
       "NBATeamRosterData",
@@ -2113,6 +2120,14 @@
         "fresh"
        ]
       },
+      "DimeDraftFacts": {
+       "read": [
+        "by_dime",
+        "grade",
+        "place",
+        "seats"
+       ]
+      },
       "DimeDraftNote": {
        "read": [
         "conversation_id",
@@ -2145,6 +2160,14 @@
       "DimeDraftNoteResp": {
        "read": [
         "data"
+       ]
+      },
+      "DimeDraftPick": {
+       "read": [
+        "name",
+        "player_id",
+        "position",
+        "reason"
        ]
       },
       "DimeDraftRoom": {
@@ -2181,6 +2204,16 @@
       "DimeDraftSeatReq": {
        "sent": [
         "on"
+       ]
+      },
+      "DimeDraftTook": {
+       "read": [
+        "name",
+        "overall_pick",
+        "player_id",
+        "position",
+        "reason",
+        "round"
        ]
       },
       "DraftBoardMeta": {
@@ -3161,6 +3194,14 @@
         "warnings"
        ]
       },
+      "LeagueDraftSettings": {
+       "read": [
+        "pick_order"
+       ],
+       "sent": [
+        "type"
+       ]
+      },
       "LeagueGetResp": {
        "read": [
         "data"
@@ -3873,6 +3914,26 @@
         "you"
        ]
       },
+      "MatchupPeriods": {
+       "read": [
+        "end_week",
+        "period_count",
+        "period_length",
+        "playoff_period_length",
+        "playoff_start_week",
+        "playoff_team_count",
+        "start_week"
+       ],
+       "sent": [
+        "end_week",
+        "period_count",
+        "period_length",
+        "playoff_period_length",
+        "playoff_start_week",
+        "playoff_team_count",
+        "start_week"
+       ]
+      },
       "MatchupStreamingLine": {
        "read": [
         "adds",
@@ -3933,6 +3994,11 @@
       "MockAdvanceResponse": {
        "read": [
         "data"
+       ]
+      },
+      "MoveForecast": {
+       "read": [
+        "change"
        ]
       },
       "MoveOutcome": {
@@ -4015,6 +4081,11 @@
         "net_points",
         "settled",
         "source"
+       ]
+      },
+      "MoveWindows": {
+       "read": [
+        "held_through"
        ]
       },
       "NBATeamLiveGameData": {
@@ -6432,6 +6503,10 @@
       "LaneFailure",
       "LanePlayer",
       "LeadChange",
+      "LedgerEdge",
+      "LedgerSide",
+      "LedgerWindow",
+      "LedgerWindows",
       "LineupMode",
       "LineupMoveRole",
       "MacroAnswer",
@@ -6795,6 +6870,37 @@
         "projected",
         "to",
         "x"
+       ]
+      },
+      "LedgerEdge": {
+       "read": [
+        "lost",
+        "won"
+       ]
+      },
+      "LedgerSide": {
+       "read": [
+        "counted_games",
+        "games",
+        "points"
+       ]
+      },
+      "LedgerWindow": {
+       "read": [
+        "add",
+        "complete",
+        "drop",
+        "edge",
+        "end",
+        "net",
+        "start"
+       ]
+      },
+      "LedgerWindows": {
+       "read": [
+        "day",
+        "matchup",
+        "two_weeks"
        ]
       },
       "MacroAnswer": {
