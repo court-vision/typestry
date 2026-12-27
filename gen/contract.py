@@ -192,7 +192,7 @@ class Contract:
         found: dict[str, set[str]] = {}
         todo = [t.over for t in self.all(Message) if t.over]
         todo += [end for call in (*self.routes, *self.commands) for end in (call.takes, call.answers) if end]
-        todo += [f.shape for of in (*(t.fields for t in self.all(Message)), *(r.query for r in self.routes)) for f in of.values()]
+        todo += [f.shape for of in (*(t.fields for t in self.all(Message)), *(of for r in self.routes for of in (r.params, r.query))) for f in of.values()]
         while todo:
             shape = todo.pop()
             todo += shape.inside()

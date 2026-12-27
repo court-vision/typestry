@@ -72,6 +72,12 @@ def test_a_page_has_the_type_of_the_contract_it_is_from(site):
         typescript.write(read("site-api", site))
 
 
+def test_a_message_that_only_a_path_names(site):
+    site["paths"] = {"/answer/{by}": {"get": {"operationId": "answer", "responses": {}, "parameters": [
+        {"name": "by", "in": "path", "required": True, "schema": handed(**{"x-without": ["due_at"]})}]}}}
+    assert read("site-api", site).theirs() == {"desk/Answer": {"due_at"}}
+
+
 def test_what_a_module_is_called(site):
     site["paths"]["/answer"]["get"]["responses"]["200"] = body(handed("old-desk-2/Answer"))
     text = typescript.write(read("site-api", site))
