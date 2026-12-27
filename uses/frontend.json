@@ -1,9 +1,10 @@
 {
  "reader": "frontend",
- "at": "2026-12-27T05:05:09Z",
+ "at": "2026-12-27T05:08:29Z",
  "searched": [
   "backend-api",
-  "data-platform"
+  "data-platform",
+  "features"
  ],
  "programs": [
   {
@@ -310,6 +311,8 @@
       "GuestStartResp",
       "GuestStarted",
       "InjuredPlayer",
+      "KeptLockPlan",
+      "KeptWritePlan",
       "LanePlayer",
       "LaneProjection",
       "LaneProjectionDay",
@@ -352,6 +355,8 @@
       "LiveRankingsData",
       "LiveRankingsPlayer",
       "LiveRankingsResp",
+      "LockPlan",
+      "LockedPlayer",
       "MarketChanges",
       "MarketMeasurements",
       "MatchupBenchmark",
@@ -526,11 +531,14 @@
       "SampleBase",
       "SampleDeskData",
       "SampleDeskReq",
+      "SampleDeskResp",
       "SampleLaneReq",
       "SampleMarketReq",
       "SampleReadReq",
       "SampleTerminalMacroReq",
+      "SampleTerminalPlanData",
       "SampleTerminalPlanReq",
+      "SampleTerminalPlanResp",
       "SampleTerminalWeekReq",
       "SampleWeekData",
       "SampleWeekResp",
@@ -590,6 +598,7 @@
       "TerminalLogResp",
       "TerminalMacroResp",
       "TerminalNewsResp",
+      "TerminalPlanData",
       "TerminalPlanReq",
       "TerminalPlanResp",
       "TerminalReadResp",
@@ -611,7 +620,9 @@
       "WeekDeskData",
       "WeekDeskMarketData",
       "WeekDeskMarketReq",
+      "WeekDeskMarketResp",
       "WeekDeskReq",
+      "WeekDeskResp",
       "WeekFinal",
       "WeekFreeAgent",
       "WeekLook",
@@ -3058,6 +3069,20 @@
         "status"
        ]
       },
+      "KeptLockPlan": {
+       "read": [
+        "add",
+        "cancels",
+        "id",
+        "kind",
+        "team"
+       ]
+      },
+      "KeptWritePlan": {
+       "read": [
+        "id"
+       ]
+      },
       "LanePlayer": {
        "read": [
         "name",
@@ -3764,6 +3789,30 @@
       "LiveRankingsResp": {
        "read": [
         "data"
+       ]
+      },
+      "LockPlan": {
+       "read": [
+        "add",
+        "cancels",
+        "kind",
+        "team"
+       ],
+       "sent": [
+        "add",
+        "cancels",
+        "kind",
+        "team"
+       ]
+      },
+      "LockedPlayer": {
+       "read": [
+        "team",
+        "who"
+       ],
+       "sent": [
+        "team",
+        "who"
        ]
       },
       "MarketChanges": {
@@ -5123,7 +5172,9 @@
       },
       "SampleDeskData": {
        "read": [
+        "boards",
         "boards_id",
+        "desk",
         "lanes",
         "live_age_ms",
         "period",
@@ -5150,6 +5201,11 @@
         "read",
         "rows",
         "sent"
+       ]
+      },
+      "SampleDeskResp": {
+       "read": [
+        "data"
        ]
       },
       "SampleLaneReq": {
@@ -5183,6 +5239,12 @@
         "tz"
        ]
       },
+      "SampleTerminalPlanData": {
+       "read": [
+        "plan",
+        "sent"
+       ]
+      },
       "SampleTerminalPlanReq": {
        "read": [
         "day",
@@ -5194,6 +5256,11 @@
         "op",
         "sent",
         "tz"
+       ]
+      },
+      "SampleTerminalPlanResp": {
+       "read": [
+        "data"
        ]
       },
       "SampleTerminalWeekReq": {
@@ -5849,12 +5916,18 @@
       },
       "TerminalMacroResp": {
        "read": [
+        "data",
         "message"
        ]
       },
       "TerminalNewsResp": {
        "read": [
         "data"
+       ]
+      },
+      "TerminalPlanData": {
+       "read": [
+        "plan"
        ]
       },
       "TerminalPlanReq": {
@@ -5869,6 +5942,7 @@
       },
       "TerminalPlanResp": {
        "read": [
+        "data",
         "message"
        ]
       },
@@ -5881,6 +5955,10 @@
        "read": [
         "message",
         "ms",
+        "ok"
+       ],
+       "sent": [
+        "message",
         "ok"
        ]
       },
@@ -5896,6 +5974,7 @@
       },
       "TerminalWeekResp": {
        "read": [
+        "data",
         "message"
        ]
       },
@@ -6024,7 +6103,9 @@
       },
       "WeekDeskData": {
        "read": [
+        "boards",
         "boards_id",
+        "desk",
         "live_age_ms",
         "periods",
         "plan_error",
@@ -6033,7 +6114,9 @@
         "today_day"
        ],
        "sent": [
+        "boards",
         "boards_id",
+        "desk",
         "live_age_ms",
         "period",
         "periods",
@@ -6045,12 +6128,15 @@
       },
       "WeekDeskMarketData": {
        "read": [
+        "market",
+        "pool",
         "pool_id"
        ]
       },
       "WeekDeskMarketReq": {
        "read": [
         "ask",
+        "choices",
         "day",
         "free_agents",
         "from",
@@ -6067,10 +6153,16 @@
         "pool"
        ]
       },
+      "WeekDeskMarketResp": {
+       "read": [
+        "data"
+       ]
+      },
       "WeekDeskReq": {
        "read": [
         "act",
         "boards",
+        "choices",
         "free_agents",
         "look",
         "period",
@@ -6086,6 +6178,11 @@
         "period",
         "read",
         "rows"
+       ]
+      },
+      "WeekDeskResp": {
+       "read": [
+        "data"
        ]
       },
       "WeekFinal": {
@@ -6208,7 +6305,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "b26e996f7d0a8d1cc06ed2fdfadae4a958d8bde5",
+     "pinned": "fb13e5ab1a0d4fa5305dc994286e5acba28adca3",
      "names": [
       "GamePlay",
       "LiveSheet",
@@ -6297,6 +6394,765 @@
         "gone",
         "plays",
         "rev"
+       ]
+      }
+     }
+    },
+    {
+     "document": "features",
+     "pinned": "fb13e5ab1a0d4fa5305dc994286e5acba28adca3",
+     "names": [
+      "AddPick",
+      "AddTiming",
+      "BoxScore",
+      "CategoryCell",
+      "CategoryColumn",
+      "Choices",
+      "CountPerSide",
+      "DailyLineups",
+      "DayGame",
+      "DayTotal",
+      "DeskMatchup",
+      "DeskView",
+      "DuelDay",
+      "DuelPlayer",
+      "DuelRow",
+      "DuelSideDay",
+      "FlagPerSide",
+      "FreeAgentDay",
+      "FreeAgentWorth",
+      "Gain",
+      "Gains",
+      "GonePlayers",
+      "GridCell",
+      "GridRow",
+      "GridSeat",
+      "LaneCell",
+      "LaneDays",
+      "LaneFailure",
+      "LanePlayer",
+      "LeadChange",
+      "LineupMode",
+      "LineupMoveRole",
+      "MacroAnswer",
+      "MatchupAdds",
+      "MatchupCategory",
+      "MoveTarget",
+      "NamedPlayer",
+      "PointsPerSide",
+      "PoolAnswer",
+      "PoolRow",
+      "Race",
+      "RaceDay",
+      "RacePoint",
+      "RosterMove",
+      "Ruling",
+      "SlotRowDef",
+      "SourceOpponent",
+      "SourcePlayer",
+      "SourceSide",
+      "StagedRows",
+      "StatBar",
+      "TeamWeek",
+      "TerminalDay",
+      "TerminalPlayer",
+      "TrayAdd",
+      "TrayDay",
+      "TrayMove",
+      "WeekDay",
+      "WeekGrid",
+      "WeekScorer",
+      "WeekSide",
+      "WeekSource",
+      "WeekSummary",
+      "WidestLeads",
+      "WritePlan",
+      "WritePlanPlayer"
+     ],
+     "fields": {
+      "AddPick": {
+       "read": [
+        "drop",
+        "from",
+        "player",
+        "took"
+       ],
+       "sent": [
+        "drop",
+        "from",
+        "player",
+        "took"
+       ]
+      },
+      "AddTiming": {
+       "read": [
+        "day",
+        "gain"
+       ]
+      },
+      "BoxScore": {
+       "read": [
+        "ast",
+        "blk",
+        "fg3m",
+        "fga",
+        "fgm",
+        "fta",
+        "ftm",
+        "min",
+        "pts",
+        "reb",
+        "stl",
+        "tov"
+       ]
+      },
+      "CategoryCell": {
+       "read": [
+        "leader",
+        "opp",
+        "you"
+       ]
+      },
+      "CategoryColumn": {
+       "read": [
+        "cells",
+        "day",
+        "kind",
+        "lost",
+        "tied",
+        "won",
+        "x"
+       ]
+      },
+      "Choices": {
+       "read": [
+        "add",
+        "drops",
+        "held",
+        "mode",
+        "staged",
+        "view_day"
+       ],
+       "sent": [
+        "add",
+        "drops",
+        "held",
+        "mode",
+        "staged",
+        "view_day"
+       ]
+      },
+      "CountPerSide": {
+       "read": [
+        "opp",
+        "you"
+       ]
+      },
+      "DailyLineups": {
+       "read": [
+        "asItStood",
+        "boardDay",
+        "editable",
+        "seats",
+        "slots"
+       ],
+       "sent": [
+        "asItStood",
+        "boardDay",
+        "editable",
+        "slots"
+       ]
+      },
+      "DayGame": {
+       "read": [
+        "clock",
+        "fpts",
+        "line",
+        "opp",
+        "out",
+        "status",
+        "time"
+       ]
+      },
+      "DayTotal": {
+       "read": [
+        "actual",
+        "projected",
+        "starts"
+       ]
+      },
+      "DeskMatchup": {
+       "read": [
+        "bars",
+        "days",
+        "now",
+        "projected",
+        "week"
+       ]
+      },
+      "DeskView": {
+       "read": [
+        "adds",
+        "addsFrom",
+        "blocked",
+        "changed",
+        "choices",
+        "firstTip",
+        "gains",
+        "grid",
+        "lanes",
+        "matchup",
+        "moves",
+        "previewed",
+        "race",
+        "roster",
+        "rows",
+        "source",
+        "stats",
+        "tray"
+       ]
+      },
+      "DuelDay": {
+       "read": [
+        "bars",
+        "day",
+        "kind",
+        "opp",
+        "rows",
+        "spotsAsToday",
+        "you"
+       ]
+      },
+      "DuelPlayer": {
+       "read": [
+        "counts",
+        "fpts",
+        "game",
+        "id",
+        "incoming",
+        "injury",
+        "name",
+        "nbaId",
+        "outgoing",
+        "projected",
+        "shifted",
+        "staged",
+        "team"
+       ]
+      },
+      "DuelRow": {
+       "read": [
+        "edge",
+        "group",
+        "key",
+        "opp",
+        "slot",
+        "you"
+       ]
+      },
+      "DuelSideDay": {
+       "read": [
+        "actual",
+        "done",
+        "hasLine",
+        "line",
+        "live",
+        "projected",
+        "toPlay"
+       ]
+      },
+      "FlagPerSide": {
+       "read": [
+        "opp",
+        "you"
+       ]
+      },
+      "FreeAgentWorth": {
+       "read": [
+        "live",
+        "value"
+       ]
+      },
+      "Gain": {
+       "read": [
+        "byDay",
+        "drop",
+        "week"
+       ]
+      },
+      "Gains": {
+       "read": [
+        "best",
+        "preview",
+        "staged"
+       ]
+      },
+      "GonePlayers": {
+       "read": [
+        "mine",
+        "opp"
+       ]
+      },
+      "GridCell": {
+       "read": [
+        "counts",
+        "date",
+        "line",
+        "note",
+        "opp",
+        "ruling",
+        "state",
+        "tag",
+        "value"
+       ],
+       "sent": [
+        "counts",
+        "note",
+        "opp",
+        "state",
+        "tag",
+        "value"
+       ]
+      },
+      "GridRow": {
+       "read": [
+        "cells",
+        "dropped",
+        "key",
+        "kind",
+        "later",
+        "outgoing",
+        "playerId",
+        "slot",
+        "slotId",
+        "staged",
+        "total"
+       ],
+       "sent": [
+        "cells",
+        "dropped",
+        "key",
+        "kind",
+        "later",
+        "outgoing",
+        "slot",
+        "slotId",
+        "staged",
+        "total"
+       ]
+      },
+      "GridSeat": {
+       "read": [
+        "cell",
+        "dropped",
+        "incoming",
+        "outgoing",
+        "playerId",
+        "shifted",
+        "staged"
+       ],
+       "sent": [
+        "cell",
+        "dropped",
+        "incoming",
+        "outgoing",
+        "shifted",
+        "staged"
+       ]
+      },
+      "LaneCell": {
+       "read": [
+        "detail",
+        "failed",
+        "player",
+        "state",
+        "switch",
+        "value"
+       ]
+      },
+      "LaneDays": {
+       "read": [
+        "cells",
+        "id"
+       ]
+      },
+      "LaneFailure": {
+       "read": [
+        "add",
+        "reason",
+        "status"
+       ]
+      },
+      "LanePlayer": {
+       "read": [
+        "name",
+        "nba_player_id",
+        "player_id"
+       ]
+      },
+      "LeadChange": {
+       "read": [
+        "projected",
+        "to",
+        "x"
+       ]
+      },
+      "MacroAnswer": {
+       "read": [
+        "error"
+       ]
+      },
+      "MatchupAdds": {
+       "read": [
+        "end",
+        "gameDays",
+        "kind",
+        "left",
+        "perGameDay",
+        "room",
+        "scheduled",
+        "seasonLeft",
+        "seasonLimit",
+        "seasonUsed",
+        "staged",
+        "start",
+        "total",
+        "used"
+       ]
+      },
+      "MatchupCategory": {
+       "read": [
+        "isRate",
+        "key",
+        "label"
+       ]
+      },
+      "MoveTarget": {
+       "read": [
+        "gain",
+        "moves",
+        "slot",
+        "with"
+       ]
+      },
+      "NamedPlayer": {
+       "read": [
+        "id",
+        "name"
+       ]
+      },
+      "PointsPerSide": {
+       "read": [
+        "opp",
+        "you"
+       ]
+      },
+      "PoolAnswer": {
+       "read": [
+        "drops",
+        "open",
+        "priced",
+        "room",
+        "rows"
+       ]
+      },
+      "PoolRow": {
+       "read": [
+        "best",
+        "player",
+        "strip",
+        "worth"
+       ]
+      },
+      "Race": {
+       "read": [
+        "best",
+        "changes",
+        "columns",
+        "days",
+        "end",
+        "fromEspn",
+        "points"
+       ]
+      },
+      "RaceDay": {
+       "read": [
+        "date",
+        "dow",
+        "kind",
+        "margin",
+        "opp",
+        "projected",
+        "you"
+       ]
+      },
+      "RacePoint": {
+       "read": [
+        "kind",
+        "margin",
+        "opp",
+        "x",
+        "you"
+       ]
+      },
+      "RosterMove": {
+       "read": [
+        "dropGain",
+        "dropRefusal",
+        "id",
+        "streamRefusal"
+       ]
+      },
+      "Ruling": {
+       "read": [
+        "changedAt",
+        "decidedBy",
+        "expectedReturn",
+        "reason",
+        "verdict"
+       ]
+      },
+      "SlotRowDef": {
+       "read": [
+        "group",
+        "key",
+        "slot",
+        "slotId"
+       ],
+       "sent": [
+        "group",
+        "key",
+        "slot",
+        "slotId"
+       ]
+      },
+      "SourceOpponent": {
+       "read": [
+        "avg",
+        "games",
+        "id",
+        "injury",
+        "name",
+        "nbaId",
+        "team"
+       ]
+      },
+      "SourcePlayer": {
+       "read": [
+        "avg",
+        "eligible",
+        "games",
+        "id",
+        "injury",
+        "name",
+        "nbaId",
+        "season",
+        "team"
+       ],
+       "sent": [
+        "avg",
+        "eligible",
+        "games",
+        "id",
+        "injury",
+        "name",
+        "nbaId",
+        "season",
+        "team"
+       ]
+      },
+      "SourceSide": {
+       "read": [
+        "name"
+       ]
+      },
+      "StagedRows": {
+       "read": [
+        "staged",
+        "together"
+       ]
+      },
+      "StatBar": {
+       "read": [
+        "headline",
+        "isRate",
+        "key",
+        "label",
+        "leader",
+        "lowerIsBetter",
+        "opp",
+        "projected",
+        "you"
+       ]
+      },
+      "TeamWeek": {
+       "read": [
+        "days",
+        "failed",
+        "label",
+        "marketReady",
+        "teamId"
+       ],
+       "sent": [
+        "failed",
+        "teamId"
+       ]
+      },
+      "TerminalDay": {
+       "read": [
+        "index",
+        "key"
+       ]
+      },
+      "TerminalPlayer": {
+       "read": [
+        "espnId"
+       ]
+      },
+      "TrayAdd": {
+       "read": [
+        "drop",
+        "from",
+        "games",
+        "lands",
+        "player",
+        "refusal",
+        "rides",
+        "timing",
+        "timings"
+       ]
+      },
+      "TrayDay": {
+       "read": [
+        "add",
+        "day",
+        "drops",
+        "gain",
+        "moves",
+        "problems"
+       ]
+      },
+      "TrayMove": {
+       "read": [
+        "from",
+        "player",
+        "role",
+        "to"
+       ]
+      },
+      "WeekDay": {
+       "read": [
+        "date",
+        "dow",
+        "index",
+        "kind"
+       ],
+       "sent": [
+        "date",
+        "dow",
+        "index",
+        "kind"
+       ]
+      },
+      "WeekGrid": {
+       "read": [
+        "days",
+        "lineups",
+        "now",
+        "opp",
+        "projected",
+        "rows",
+        "startsLeft",
+        "viewDay",
+        "you"
+       ],
+       "sent": [
+        "days",
+        "now",
+        "opp",
+        "projected",
+        "startsLeft",
+        "viewDay",
+        "you"
+       ]
+      },
+      "WeekScorer": {
+       "read": [
+        "benchGames",
+        "benched",
+        "counted",
+        "games",
+        "gone",
+        "id",
+        "live",
+        "name",
+        "nbaId",
+        "team"
+       ]
+      },
+      "WeekSide": {
+       "read": [
+        "benched",
+        "counted",
+        "players"
+       ]
+      },
+      "WeekSource": {
+       "read": [
+        "arriving",
+        "categories",
+        "days",
+        "format",
+        "gone",
+        "mine",
+        "opp",
+        "opponents",
+        "period",
+        "todayIndex",
+        "you"
+       ],
+       "sent": [
+        "days",
+        "opp",
+        "period"
+       ]
+      },
+      "WeekSummary": {
+       "read": [
+        "approximate",
+        "opp",
+        "started",
+        "you"
+       ]
+      },
+      "WidestLeads": {
+       "read": [
+        "opp",
+        "you"
+       ]
+      },
+      "WritePlan": {
+       "read": [
+        "add",
+        "drop",
+        "kind",
+        "scheduled",
+        "team"
+       ],
+       "sent": [
+        "add",
+        "kind",
+        "team"
+       ]
+      },
+      "WritePlanPlayer": {
+       "read": [
+        "team",
+        "who"
+       ],
+       "sent": [
+        "team",
+        "who"
        ]
       }
      }
