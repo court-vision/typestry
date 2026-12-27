@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-25T17:58:30Z",
+ "at": "2026-12-27T01:24:19Z",
  "searched": [
   "backend-api",
   "data-platform"
@@ -6139,7 +6139,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "46146f2332b764778bcfb7c5eed40f1c86550267",
+     "pinned": "b26e996f7d0a8d1cc06ed2fdfadae4a958d8bde5",
      "names": [
       "GamePlay",
       "LiveSheet",
