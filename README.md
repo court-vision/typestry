@@ -142,7 +142,26 @@ declare function call<K extends keyof routes>(
 const invoice = await call("GET /v1/invoices/{invoice_id}", { path: { invoice_id: 24 }, query: { lines: true } });
 ```
 
-`uses` finds which routes a page calls by those keys, and by an address that it hands to a function.
+The page may have a function for each route too, named by its `operationId`, in a second file:
+
+```bash
+python -m gen types openapi.json --service shop-api --to src/types/generated/api.ts \
+  --calls src/lib/generated/calls.ts --caller @/lib/api
+```
+
+```ts
+import { caller } from "@/lib/api";
+
+/** One invoice, with its lines if asked for. */
+export const readInvoice = /* @__PURE__ */ caller("GET /v1/invoices/{invoice_id}");
+```
+
+`caller` is the page's own, exported by the module that `--caller` names: it is handed a route's key and gives back the
+function that calls it. So where the API is, how a person signs in, how long to wait and what an error is are written once,
+in the page's own way, and the rest of its code has a name to import: `await readInvoice({ path: { invoice_id: 24 } })`. A
+bundler leaves out the functions that nothing calls.
+
+`uses` finds which routes a page calls by those functions, by their keys, and by an address that it hands to a function.
 
 In the table such a document has `pinned = false`. The page runs `gen` from where it is installed, with `PYTHONPATH` set to
 that folder. If the registry is a package of its own, `TYPESTRY_HOME` says where that is.

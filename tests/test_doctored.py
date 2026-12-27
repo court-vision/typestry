@@ -16,7 +16,7 @@ from conftest import DOCUMENT, body, ref
 from gen.contract import ContractError, read
 from gen.generate import WRITERS
 from gen.python import _docstring
-from gen.typescript import drop_in
+from gen.typescript import calls, drop_in
 from gen.uses import QUIET
 
 # Ends whatever a language may have it in, and then would do something
@@ -85,6 +85,7 @@ def written(document):
         except ContractError:
             pass
     yield "drop_in", "typescript", drop_in(contract, shared=True)
+    yield "calls", "typescript", calls(contract, "@/api", shared=True)
 
 
 def test_this_would_see_it():
@@ -102,7 +103,7 @@ def test_nothing_a_document_says_comes_out_as_code(text):
                 came_out[writer] += 1
         except ContractError:
             continue
-    assert came_out.keys() == {*WRITERS, "drop_in"} and min(came_out.values()) > 20, came_out
+    assert came_out.keys() == {*WRITERS, "drop_in", "calls"} and min(came_out.values()) > 20, came_out
 
 
 @pytest.mark.parametrize("text", ['""{}\\u', '{}"""', '"""{}"', "{}\\", '\\"{} \\N{{x}} "" "'])
