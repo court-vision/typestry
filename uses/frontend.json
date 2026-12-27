@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-27T01:24:19Z",
+ "at": "2026-12-27T01:58:38Z",
  "searched": [
   "backend-api",
   "data-platform"
@@ -113,6 +113,8 @@
       "BreakoutInjuredPlayer",
       "BreakoutResp",
       "BreakoutSignals",
+      "BrowserTiming",
+      "BrowserTimings",
       "CategoryComparison",
       "CategoryDefResp",
       "CategoryNeedResp",
@@ -1870,6 +1872,23 @@
         "opp_fpts_avg",
         "opp_game_count",
         "projected_min_boost"
+       ]
+      },
+      "BrowserTiming": {
+       "read": [
+        "key"
+       ],
+       "sent": [
+        "key",
+        "protocol",
+        "queued_ms",
+        "setup_ms",
+        "transit_ms"
+       ]
+      },
+      "BrowserTimings": {
+       "sent": [
+        "timings"
        ]
       },
       "CategoryComparison": {
