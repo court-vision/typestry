@@ -7,6 +7,7 @@ import ast
 import json
 import shutil
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -313,13 +314,14 @@ interface Caller<K extends keyof routes> {
   (what?: { body?: routes[K]["takes"] }): Promise<Part<K>>;
   <Empty>(what: { body?: routes[K]["takes"] }, empty: Empty): Promise<Part<K> | Empty>;
   whole(what?: { body?: routes[K]["takes"] }): Promise<Answer<K>>;
+  one<Name extends keyof Answer<K>>(name: Name): Promise<Answer<K>[Name]>;
   url(): string;
 }
 export declare function caller<K extends keyof routes>(route: K): Caller<K>;
 ''',
         "src/app.ts": '''
 import * as api from "./calls";
-import { getNotes, getSeats as seats, getTeams, now, saveWeek } from "./calls";
+import { getDays, getNotes, getSeats as seats, getTeams, now, saveWeek, week as aWeek } from "./calls";
 
 export const ends = async () => (await now.whole()).ends;
 export const week = () => api.week.whole();
@@ -327,14 +329,19 @@ export const save = () => saveWeek.whole({ body: { team: 1, days: [] } });
 export const at = () => seats.url();
 export const either = (late: boolean) => (late ? getNotes : api.postNotes).url();
 export const handed = [getTeams];
-'''})
+export const field = () => aWeek.one("score");
+export const put = { getDays };
+export const looked = (what: "postDays" | "postSeats") => api[what]["url"]();
+const { postTeams } = api;
+''', "src/other.ts": typescript.drop_in(replace(weeks, service="other"))})
     (root / "node_modules").symlink_to(REPO / "node_modules")
-    found = in_typescript(root, [root / "src" / "api.ts", root / "src" / "calls.ts"])
-    assert found[root / "src" / "calls.ts"] == {"calls": [], "fields": {}}
+    found = in_typescript(root, [root / "src" / file for file in ("api.ts", "calls.ts", "other.ts")])
+    assert found[root / "src" / "calls.ts"] == found[root / "src" / "other.ts"] == {"calls": [], "fields": {}}      # the other has the same routes
     found = found[root / "src" / "api.ts"]
-    assert found["calls"] == ["GET /notes", "GET /seats", "GET /teams", "GET /weeks/now", "GET /weeks/{week_id}", "POST /notes", "PUT /weeks/{week_id}"]
+    assert found["calls"] == ["GET /days", "GET /notes", "GET /seats", "GET /teams", "GET /weeks/now", "GET /weeks/{week_id}",
+                              "POST /days", "POST /notes", "POST /seats", "POST /teams", "PUT /weeks/{week_id}"]
     # A function may take one field out, as this page's do unless it is asked for the whole answer or an address.
-    assert plain(found["fields"]) == {"Week": {"read": ["ends"]}, "Day": {"read": ["games"]}, "Ask": {"sent": ["days", "team"]}}
+    assert plain(found["fields"]) == {"Week": {"read": ["ends", "score"]}, "Day": {"read": ["games"]}, "Ask": {"sent": ["days", "team"]}}
 
 
 @pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")

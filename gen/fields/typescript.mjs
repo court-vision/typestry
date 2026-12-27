@@ -189,27 +189,32 @@ function taken(answer, is) {
   }
 }
 
-/** A route that the page calls, by its key, through a function with these signatures. */
-function called(key, signatures) {
-  for (const { routes, calls, answers } of generated.values()) {
-    if (!routes.includes(key)) continue;
+/** A route that the page calls, by its key, through a function with these signatures. A key alone may be of any contract
+ * that has it, and a function is of the one that it was generated from. */
+function called(key, signatures, contract) {
+  for (const { routes, calls, answers, of } of generated.values()) {
+    if (!routes.includes(key) || (contract && of !== contract)) continue;
     calls.add(key);
     for (const is of signatures) taken(checker.getTypeFromTypeNode(answers.get(key)), is);
   }
 }
 
-/** The route that a name stands for, when it is a function that was generated for one. It may be called, by itself or by
- * one of the ways the page gave it (`week.orNull`), or handed on to be. */
-function named(node) {
-  let symbol = checker.getSymbolAtLocation(node);
+/** The route that a name in `whole` stands for, when it is a function that was generated for one. It may be called, by itself
+ * or by one of the ways the page gave it (`week.orNull`), or handed on to be. */
+function named(symbol, whole) {
   if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
   const is = symbol?.valueDeclaration;
-  const key = is && generated.get(is.getSourceFile().fileName)?.made.get(is);
+  const from = is && generated.get(is.getSourceFile().fileName);
+  const key = from?.made.get(is);
   if (!key) return;
-  const outer = (one) => (ts.isPropertyAccessExpression(one.parent) ? one.parent : one);
-  const whole = outer(node).name === node ? outer(node) : node;      // api.week, for all of an `import * as api`
-  called(key, checker.getSignaturesOfType(checker.getTypeAtLocation(outer(whole)), ts.SignatureKind.Call));
+  const { parent } = whole;
+  const way = (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)) && parent.expression === whole ? parent : whole;
+  const call = ts.isCallExpression(way.parent) && way.parent.expression === way && checker.getResolvedSignature(way.parent);
+  called(key, call ? [call] : checker.getSignaturesOfType(checker.getTypeAtLocation(way), ts.SignatureKind.Call), from.of);
 }
+
+/** What a name in the code means: in `{ week }` that is the value, not the field it is put in. */
+const symbol = (node) => (ts.isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node));
 
 /** The routes among some expressions, by their keys or their addresses: a call's arguments, or what a function returns. An
  * address may be in two of them, its start and then the rest. Which method is among them too. Without one it is a GET, if
@@ -246,18 +251,24 @@ function visit(node) {
   if ((ts.isCallExpression(node) || ts.isNewExpression(node)) && node.arguments) addresses(node.arguments, node);
   if (ts.isReturnStatement(node) && node.expression) addresses([node.expression]);
   if (ts.isArrowFunction(node) && !ts.isBlock(node.body)) addresses([node.body]);
-  if (ts.isIdentifier(node) && !ts.isImportSpecifier(node.parent)) named(node);
+  if (ts.isIdentifier(node) && !ts.isImportSpecifier(node.parent)) named(symbol(node), node.parent.name === node && ts.isPropertyAccessExpression(node.parent) ? node.parent : node);
   if (ts.isPropertyAccessExpression(node)) {
     for (const how of done(node)) note(how, checker.getSymbolAtLocation(node.name));
   } else if (ts.isElementAccessExpression(node)) {
     for (const name of names(node.argumentExpression)) {
-      for (const p of property(checker.getTypeAtLocation(node.expression), name)) for (const how of done(node)) note(how, p);
+      for (const p of property(checker.getTypeAtLocation(node.expression), name)) {
+        named(p, node);
+        for (const how of done(node)) note(how, p);
+      }
     }
   } else if (ts.isIndexedAccessTypeNode(node) && ts.isLiteralTypeNode(node.indexType)) {
     for (const p of property(checker.getTypeAtLocation(node.objectType), node.indexType.literal.text)) note("read", p);
   } else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent) && !node.dotDotDotToken) {
     const name = node.propertyName ?? node.name;
-    if (!ts.isComputedPropertyName(name)) for (const p of property(checker.getTypeAtLocation(node.parent), name.text)) note("read", p);
+    for (const p of ts.isComputedPropertyName(name) ? [] : property(checker.getTypeAtLocation(node.parent), name.text)) {
+      named(p, node.name);
+      note("read", p);
+    }
   } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InKeyword) {
     for (const name of names(node.left)) for (const p of property(checker.getTypeAtLocation(node.right), name)) note("read", p);
   } else if (ts.isObjectLiteralExpression(node)) {
@@ -289,6 +300,7 @@ function look(path) {
   checker = program.getTypeChecker();
   for (const known of [fields, written, carrying, seen]) known.clear();       // by the types of one checker
   for (const [name, one] of generated) {
+    one.of = program.getSourceFile(name)?.text.split("\n", 1)[0];       // its contract, which its first line names
     const index = program.getSourceFile(name)?.statements.find((s) => ts.isInterfaceDeclaration(s) && s.name.text === "routes");
     one.routes = index?.members.map((member) => member.name.text) ?? [];
     const calls = (program.getSourceFile(name)?.statements ?? []).filter(ts.isVariableStatement).flatMap((s) => s.declarationList.declarations);
