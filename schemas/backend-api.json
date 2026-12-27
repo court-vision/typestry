@@ -8364,6 +8364,78 @@
         "title": "BreakoutSignals",
         "type": "object"
       },
+      "BrowserTiming": {
+        "description": "What only the browser saw of one call. The page rounds each time to a tenth of a millisecond.",
+        "properties": {
+          "key": {
+            "description": "the call's own, from the `cv` entry of its Server-Timing header",
+            "pattern": "^[0-9a-f]{16}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9./-]{1,16}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "as the browser names it (h2, h3); null when it doesn't say",
+            "title": "Protocol"
+          },
+          "queued_ms": {
+            "description": "the fetch starting to the request leaving, less setup: the browser's queue and any CORS preflight",
+            "maximum": 120000.0,
+            "minimum": 0.0,
+            "title": "Queued Ms",
+            "type": "number"
+          },
+          "setup_ms": {
+            "description": "DNS, TCP and TLS for a new connection; 0 on a reused one",
+            "maximum": 120000.0,
+            "minimum": 0.0,
+            "title": "Setup Ms",
+            "type": "number"
+          },
+          "transit_ms": {
+            "description": "the request leaving to the reply's last byte, less the api's own time: the trip both ways",
+            "maximum": 120000.0,
+            "minimum": 0.0,
+            "title": "Transit Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "setup_ms",
+          "transit_ms",
+          "queued_ms",
+          "protocol"
+        ],
+        "title": "BrowserTiming",
+        "type": "object"
+      },
+      "BrowserTimings": {
+        "description": "One beacon: the calls that finished since the last.",
+        "properties": {
+          "timings": {
+            "description": "at most 100: any more are dropped",
+            "items": {
+              "$ref": "#/components/schemas/BrowserTiming"
+            },
+            "title": "Timings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "timings"
+        ],
+        "title": "BrowserTimings",
+        "type": "object"
+      },
       "CategoryComparison": {
         "properties": {
           "items": {
@@ -49620,6 +49692,41 @@
         "summary": "Get Terminal Public News",
         "tags": [
           "terminal"
+        ]
+      }
+    },
+    "/v1/timings/browser": {
+      "post": {
+        "description": "Keep the browser's timing of earlier requests. An entry that isn't one is dropped.",
+        "operationId": "save_browser_timings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrowserTimings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Browser Timings",
+        "tags": [
+          "Timings"
         ]
       }
     },

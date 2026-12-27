@@ -7335,6 +7335,26 @@ export interface NBATeamStatsData {
   w_pct: number | null;
 }
 
+/** One beacon: the calls that finished since the last. */
+export interface BrowserTimings {
+  /** at most 100: any more are dropped */
+  timings: BrowserTiming[];
+}
+
+/** What only the browser saw of one call. The page rounds each time to a tenth of a millisecond. */
+export interface BrowserTiming {
+  /** the call's own, from the `cv` entry of its Server-Timing header */
+  key: string;
+  /** as the browser names it (h2, h3); null when it doesn't say */
+  protocol: string | null;
+  /** the fetch starting to the request leaving, less setup: the browser's queue and any CORS preflight */
+  queued_ms: number;
+  /** DNS, TCP and TLS for a new connection; 0 on a reused one */
+  setup_ms: number;
+  /** the request leaving to the reply's last byte, less the api's own time: the trip both ways */
+  transit_ms: number;
+}
+
 export interface SampleWeekResp {
   data: SampleWeekData | null;
   error_code: string | null;
