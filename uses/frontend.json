@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-27T01:58:38Z",
+ "at": "2026-12-27T05:05:09Z",
  "searched": [
   "backend-api",
   "data-platform"
@@ -134,6 +134,7 @@
       "DELETE /v1/internal/cv/terminals/{terminal_id}",
       "DELETE /v1/internal/drafts/{session_id}",
       "DELETE /v1/internal/drafts/{session_id}/picks/{overall_pick}",
+      "DELETE /v1/internal/guest",
       "DELETE /v1/internal/notifications/team-preferences/{team_id}",
       "DELETE /v1/internal/teams/remove",
       "DELETE /v1/internal/teams/{team_id}/holds/{hold_id}",
@@ -206,6 +207,7 @@
       "GET /v1/games/{game_date}",
       "GET /v1/games/{game_date}/{game_id}",
       "GET /v1/games/{game_date}/{game_id}/plays",
+      "GET /v1/guest/leagues/{league_id}",
       "GET /v1/internal/ai/asks",
       "GET /v1/internal/ai/checkins",
       "GET /v1/internal/ai/conversations",
@@ -300,6 +302,13 @@
       "GameScoreSnapshot",
       "GamesOnDateData",
       "GamesOnDateResp",
+      "GuestForgetResp",
+      "GuestLeague",
+      "GuestLeagueResp",
+      "GuestLeagueTeam",
+      "GuestStartReq",
+      "GuestStartResp",
+      "GuestStarted",
       "InjuredPlayer",
       "LanePlayer",
       "LaneProjection",
@@ -400,6 +409,7 @@
       "PATCH /v1/internal/ai/notes/{note_id}",
       "PATCH /v1/internal/drafts/{session_id}",
       "PATCH /v1/internal/teams/{team_id}/stream-lanes/{lane_id}",
+      "POST /v1/guest",
       "POST /v1/internal/ai/checkins",
       "POST /v1/internal/ai/conversations",
       "POST /v1/internal/ai/conversations/{conversation_id}/turns",
@@ -2997,6 +3007,46 @@
       "GamesOnDateResp": {
        "read": [
         "data"
+       ]
+      },
+      "GuestForgetResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "GuestLeague": {
+       "read": [
+        "league_id",
+        "name",
+        "teams"
+       ]
+      },
+      "GuestLeagueResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "GuestLeagueTeam": {
+       "read": [
+        "espn_team_id",
+        "name"
+       ]
+      },
+      "GuestStartReq": {
+       "sent": [
+        "espn_team_id",
+        "league_id"
+       ]
+      },
+      "GuestStartResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "GuestStarted": {
+       "read": [
+        "team_id",
+        "token"
        ]
       },
       "InjuredPlayer": {
