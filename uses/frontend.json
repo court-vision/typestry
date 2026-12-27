@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-27T08:05:26Z",
+ "at": "2026-12-27T08:39:06Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -96,6 +96,10 @@
       "AiTurnCommentData",
       "AiTurnCommentReq",
       "AiTurnCommentResp",
+      "AiTurnDone",
+      "AiTurnError",
+      "AiTurnStatus",
+      "AiTurnText",
       "AiTurnView",
       "AiUsageData",
       "AiUsageResp",
@@ -1722,6 +1726,29 @@
       "AiTurnCommentResp": {
        "read": [
         "data"
+       ]
+      },
+      "AiTurnDone": {
+       "read": [
+        "cost_usd",
+        "outcome",
+        "turn_id"
+       ]
+      },
+      "AiTurnError": {
+       "read": [
+        "code",
+        "message"
+       ]
+      },
+      "AiTurnStatus": {
+       "read": [
+        "text"
+       ]
+      },
+      "AiTurnText": {
+       "read": [
+        "delta"
        ]
       },
       "AiTurnView": {
@@ -6376,7 +6403,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "fb13e5ab1a0d4fa5305dc994286e5acba28adca3",
+     "pinned": "146fa4f596b11a43c442f777b38c7694c118e612",
      "names": [
       "GamePlay",
       "LiveSheet",
@@ -6471,7 +6498,7 @@
     },
     {
      "document": "features",
-     "pinned": "fb13e5ab1a0d4fa5305dc994286e5acba28adca3",
+     "pinned": "146fa4f596b11a43c442f777b38c7694c118e612",
      "names": [
       "AddPick",
       "AddTiming",
