@@ -11,6 +11,12 @@ readers = { gofer = "go" }
 kept = true
 why = "Steps and commands of the durable flows: Restate journals each one, and may replay it to a later build."
 
+[documents.backend-jobs]
+readers = { data-platform = "python" }
+kept = false
+service = "backend"
+why = "A lineup, an analyst's read or the AI spend: the data platform asks, and uses the answer there and then."
+
 [documents.data-platform]
 readers = { gofer = "go", frontend = "typescript" }
 kept = true

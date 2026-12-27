@@ -35,6 +35,9 @@ RICH["components"]["schemas"] |= {
     "Drop": {"type": "object", "required": ["do"], "properties": {
         "do": {"type": "string", "const": "drop"}, "note": {"type": "string", "default": "none", "deprecated": True},
         "days": {"type": "object", "additionalProperties": {"type": "integer"}}, "class": {"type": "string"}}}}
+ASKED = copy.deepcopy(RICH)         # Go writes nothing of a route with a query
+ASKED["paths"]["/places"]["get"]["parameters"] = [
+    {"in": "query", "name": "slot", "description": "Which.", "schema": {"type": "string", "default": "BE"}}]
 
 
 def places(part, at=()):
@@ -91,9 +94,10 @@ def test_this_would_see_it():
 @pytest.mark.parametrize("text", DOCTORED, ids=range(len(DOCTORED)))
 def test_nothing_a_document_says_comes_out_as_code(text):
     came_out = Counter()
-    for at in places(RICH):
+    asked = [at for at in places(ASKED) if "parameters" in at and at[-2:] not in (("in", None), ("name", None))]    # it needs those two
+    for document, at in [(RICH, at) for at in places(RICH)] + [(ASKED, at) for at in asked]:
         try:
-            for writer, language, code in written(doctored(RICH, at, text)):
+            for writer, language, code in written(doctored(document, at, text)):
                 assert not runs(language, code), (writer, at)
                 came_out[writer] += 1
         except ContractError:

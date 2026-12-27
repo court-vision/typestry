@@ -27,7 +27,7 @@ build-backend = "setuptools.build_meta"
 name = "{package}"
 description = "{about}. Pinned by commit, never published."
 requires-python = ">=3.12"
-dependencies = ["pydantic>=2.11"]
+dependencies = ["pydantic>=2.11", "typing-extensions>=4.12"]
 dynamic = ["version"]      # setup.py
 
 [tool.setuptools]
