@@ -1,6 +1,6 @@
 {
  "reader": "data-platform",
- "at": "2026-12-27T01:20:50Z",
+ "at": "2026-12-27T02:01:41Z",
  "searched": [
   "backend-jobs",
   "features"
@@ -11,7 +11,7 @@
    "reads": [
     {
      "document": "backend-jobs",
-     "pinned": "aa3a44166cfbdcc58dad1d866e7089665d84b206",
+     "pinned": "5220e92e91cfcd92c971e0ac43c68740bbb15492",
      "names": [
       "AiBill",
       "AiCapData",
@@ -199,7 +199,7 @@
     },
     {
      "document": "features",
-     "pinned": "aa3a44166cfbdcc58dad1d866e7089665d84b206",
+     "pinned": "5220e92e91cfcd92c971e0ac43c68740bbb15492",
      "names": [
       "Adjustment",
       "AgainstAverage",
@@ -276,6 +276,8 @@
       "StepsOf",
       "StoredLine",
       "TeamRegular",
+      "Trial",
+      "TrialRequest",
       "TriedNote",
       "TryAnswer",
       "TryRequest",
@@ -288,7 +290,8 @@
       "morning_score",
       "morning_try",
       "preseason",
-      "refit"
+      "refit",
+      "refit_trial"
      ],
      "fields": {
       "Adjustment": {
@@ -944,6 +947,23 @@
         "not_yet_played",
         "player_id",
         "usual_minutes"
+       ]
+      },
+      "Trial": {
+       "read": [
+        "board",
+        "lines",
+        "nights",
+        "outcome",
+        "takes"
+       ]
+      },
+      "TrialRequest": {
+       "sent": [
+        "nights",
+        "season",
+        "version",
+        "weights"
        ]
       },
       "TriedNote": {
