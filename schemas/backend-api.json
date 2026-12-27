@@ -10648,6 +10648,82 @@
         "title": "DimeDraftChatReq",
         "type": "object"
       },
+      "DimeDraftFacts": {
+        "additionalProperties": true,
+        "description": "The numbers the server read for a note. These are a recap's, of the user's seat (all null when it wasn't in\nthe recap). A pick's are what the board said: pick, picks_until, on_clock, gone_before (the pick `gone` is\nabout), top (three recommendations), gone (who won't last), punts, roster and needs. A plan has none.",
+        "properties": {
+          "by_dime": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Picks of the user's that Dime made",
+            "title": "By Dime"
+          },
+          "complete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complete"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "seats": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seats in the draft",
+            "title": "Seats"
+          },
+          "value_over_slot": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Over Slot"
+          }
+        },
+        "title": "DimeDraftFacts",
+        "type": "object"
+      },
       "DimeDraftNote": {
         "description": "One note Dime wrote in the room: its words (`text`, null while it runs), the board's numbers\nthe server read for it (`facts`), and what it set or made.",
         "properties": {
@@ -10674,10 +10750,7 @@
             "type": "string"
           },
           "facts": {
-            "additionalProperties": true,
-            "description": "pick: pick, picks_until, on_clock, gone_before (the pick `gone` is about), top (three recommendations: name, position, score, availability, reason...), gone (who won't last), punts, roster, needs. recap: grade, place, seats, value_over_slot, by_dime. plan: none",
-            "title": "Facts",
-            "type": "object"
+            "$ref": "#/components/schemas/DimeDraftFacts"
           },
           "finished_at": {
             "anyOf": [
@@ -10719,15 +10792,13 @@
           "pick": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/DimeDraftPick"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Dime's pick (a pick note that is not the seat's): the player it would take at for_pick, which the board highlights (player_id, name, position, team, reason: one line on why for this roster)",
-            "title": "Pick"
+            "description": "Dime's pick (a pick note that is not the seat's): the player it would take at for_pick, whom the board highlights"
           },
           "plan": {
             "anyOf": [
@@ -10812,15 +10883,13 @@
           "took": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/DimeDraftTook"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "A seat note: the pick it recorded (overall_pick, round, player_id, name, position, team, reason)",
-            "title": "Took"
+            "description": "A seat note: the pick it recorded"
           }
         },
         "required": [
@@ -10913,6 +10982,56 @@
           "timestamp"
         ],
         "title": "DimeDraftNoteResp",
+        "type": "object"
+      },
+      "DimeDraftPick": {
+        "description": "The player Dime chose for the user.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "description": "NBA id",
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "reason": {
+            "description": "One line on why, for this roster",
+            "title": "Reason",
+            "type": "string"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "position",
+          "team",
+          "reason"
+        ],
+        "title": "DimeDraftPick",
         "type": "object"
       },
       "DimeDraftRoom": {
@@ -11135,6 +11254,73 @@
           "on"
         ],
         "title": "DimeDraftSeatReq",
+        "type": "object"
+      },
+      "DimeDraftTook": {
+        "description": "The pick Dime recorded, holding the seat.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "overall_pick": {
+            "title": "Overall Pick",
+            "type": "integer"
+          },
+          "player_id": {
+            "description": "NBA id",
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "reason": {
+            "description": "One line on why, for this roster",
+            "title": "Reason",
+            "type": "string"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "position",
+          "team",
+          "reason",
+          "overall_pick",
+          "round"
+        ],
+        "title": "DimeDraftTook",
         "type": "object"
       },
       "DimeEventsData": {
@@ -17180,20 +17366,14 @@
             "title": "Category Win Mode"
           },
           "draft_settings": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Draft Settings",
-            "type": "object"
+            "$ref": "#/components/schemas/LeagueDraftSettings"
           },
           "id": {
             "title": "Id",
             "type": "integer"
           },
           "matchup_periods": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Matchup Periods",
-            "type": "object"
+            "$ref": "#/components/schemas/MatchupPeriods"
           },
           "name": {
             "anyOf": [
@@ -17319,6 +17499,78 @@
           "warnings"
         ],
         "title": "LeagueDetail",
+        "type": "object"
+      },
+      "LeagueDraftSettings": {
+        "description": "ESPN's draft settings as last synced; empty until then, and for a Yahoo league.",
+        "properties": {
+          "auction_budget": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction Budget"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it starts, in milliseconds since 1970",
+            "title": "Date"
+          },
+          "keeper_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keeper Count"
+          },
+          "pick_order": {
+            "description": "ESPN team ids, by their place in the first round",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Pick Order",
+            "type": "array"
+          },
+          "time_per_selection": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seconds",
+            "title": "Time Per Selection"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          }
+        },
+        "title": "LeagueDraftSettings",
         "type": "object"
       },
       "LeagueGetResp": {
@@ -21744,6 +21996,107 @@
         "title": "MatchupData",
         "type": "object"
       },
+      "MatchupPeriods": {
+        "description": "The league's weeks as last synced, which say what the provider does; empty until then.",
+        "properties": {
+          "end_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Yahoo",
+            "title": "End Week"
+          },
+          "period_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ESPN: matchups before the playoffs. Yahoo: weeks in the season, the playoffs' too",
+            "title": "Period Count"
+          },
+          "period_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ESPN: weeks in a matchup",
+            "title": "Period Length"
+          },
+          "periods": {
+            "additionalProperties": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "description": "ESPN: a matchup's scoring weeks, by its number",
+            "title": "Periods",
+            "type": "object"
+          },
+          "playoff_period_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ESPN: weeks in a playoff round",
+            "title": "Playoff Period Length"
+          },
+          "playoff_start_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Yahoo",
+            "title": "Playoff Start Week"
+          },
+          "playoff_team_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Playoff Team Count"
+          },
+          "start_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Yahoo",
+            "title": "Start Week"
+          }
+        },
+        "title": "MatchupPeriods",
+        "type": "object"
+      },
       "MatchupPlayerResp": {
         "description": "Player data within a matchup context",
         "properties": {
@@ -22358,6 +22711,37 @@
         "title": "MockAdvanceResponse",
         "type": "object"
       },
+      "MoveForecast": {
+        "additionalProperties": true,
+        "description": "What the proposal the move was sent from projected. Its other fields are the proposal's kind's own.",
+        "properties": {
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Points, or categories in a category league",
+            "title": "Change"
+          },
+          "scoring": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scoring"
+          }
+        },
+        "title": "MoveForecast",
+        "type": "object"
+      },
       "MoveMatchup": {
         "properties": {
           "after": {
@@ -22482,14 +22866,12 @@
           "forecast": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/MoveForecast"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Forecast"
+            ]
           },
           "mine": {
             "title": "Mine",
@@ -22530,9 +22912,7 @@
             "type": "string"
           },
           "windows": {
-            "additionalProperties": true,
-            "title": "Windows",
-            "type": "object"
+            "$ref": "#/components/schemas/MoveWindows"
           }
         },
         "required": [
@@ -22994,6 +23374,42 @@
         ],
         "title": "MoveSummary",
         "type": "object"
+      },
+      "MoveWindows": {
+        "additionalProperties": true,
+        "description": "What a move earned, as the rebuild stored it: the day it counted, the rest of that matchup and two weeks.",
+        "properties": {
+          "held_through": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last day the added player was still on the team (YYYY-MM-DD)",
+            "title": "Held Through"
+          },
+          "through": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team's last stored day that the rebuild read: he is still held when `held_through` reached it (YYYY-MM-DD). Not on a move of a league that was last rebuilt before December 15, 2026",
+            "title": "Through"
+          }
+        },
+        "required": [
+          "held_through"
+        ],
+        "title": "MoveWindows",
+        "type": "object",
+        "x-message": "features/LedgerWindows"
       },
       "NBATeamLiveGameData": {
         "description": "Current, most recent, or upcoming game for an NBA team.",
