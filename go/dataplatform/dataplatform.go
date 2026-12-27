@@ -105,6 +105,17 @@ const (
 	VerdictUnknown Verdict = "unknown"
 )
 
+// JobResult: How a job's run ended.
+type JobResult string
+
+const (
+	// the call was answered and the endpoint did its work
+	JobResultSuccess JobResult = "success"
+
+	// it was refused, never answered, or answered that it failed: enough of these in a row alert
+	JobResultFailure JobResult = "failure"
+)
+
 // NightState: Where a game night stands, as live stats has it. It is a state and not a change: gofer's
 // clock sends it on until it is taken, and again when it reads differently, and a repeat changes
 // nothing.
@@ -552,6 +563,41 @@ type NightPricesKept struct {
 	RestUntil *time.Time `json:"rest_until"`
 }
 
+// JobReport: One run of a job of gofer's: which, when, and how it ended. The dashboard's timeline
+// shows it, and a job's failures in a row send an alert.
+type JobReport struct {
+	// the job's name in gofer (live-stats, post-game), which the timeline and the alert thresholds go by
+	JobName string `json:"job_name"`
+
+	// when the call was made
+	TriggeredAt time.Time `json:"triggered_at"`
+
+	// when it was over, tries again included
+	CompletedAt time.Time `json:"completed_at"`
+
+	DurationMs int `json:"duration_ms"`
+
+	Result JobResult `json:"result"`
+
+	// of the last answer. Left out when nothing answered
+	HTTPStatus *int `json:"http_status,omitzero"`
+
+	// how many times it was tried
+	Attempts int `json:"attempts"`
+
+	// what went wrong. Left out when nothing did
+	ErrorMessage *string `json:"error_message,omitzero"`
+
+	// the start of the answer. Left out when it was empty
+	ResponseSnippet *string `json:"response_snippet,omitzero"`
+}
+
+// JobReportKept: The report was stored.
+type JobReportKept struct {
+	// Always "ok".
+	Status string `json:"status"`
+}
+
 // NightObject is the Restate object that these commands go to.
 const NightObject = "Night"
 
@@ -670,4 +716,11 @@ func ReadTimersPath() string {
 // a price already kept is not kept twice. Answers a NightPricesResponse.
 func KeepNightPricesPath() string {
 	return "/v1/internal/night-prices"
+}
+
+// IngestCronRunPath is where IngestCronRun is served (POST). Ingest a cron job execution report from
+// gofer. Called fire-and-forget by gofer after each trigger attempt. Takes a JobReport, answers a
+// JobReportKept.
+func IngestCronRunPath() string {
+	return "/v1/internal/cron/job-runs"
 }

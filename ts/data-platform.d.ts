@@ -74,6 +74,13 @@ export type Verdict =
   /** the sources don't settle it */
   | "unknown";
 
+/** How a job's run ended. */
+export type JobResult =
+  /** the call was answered and the endpoint did its work */
+  | "success"
+  /** it was refused, never answered, or answered that it failed: enough of these in a row alert */
+  | "failure";
+
 /**
  * Where a game night stands, as live stats has it. It is a state and not a change: gofer's clock sends
  * it on until it is taken, and again when it reads differently, and a repeat changes nothing.
@@ -441,4 +448,32 @@ export interface NightPricesKept {
   kept: number;
   /** Set once every game of the day has begun: gofer does not call again before then (RFC 3339) */
   rest_until: string | null;
+}
+
+/**
+ * One run of a job of gofer's: which, when, and how it ended. The dashboard's timeline shows it, and a
+ * job's failures in a row send an alert.
+ */
+export interface JobReport {
+  /** the job's name in gofer (live-stats, post-game), which the timeline and the alert thresholds go by */
+  job_name: string;
+  /** when the call was made (RFC 3339) */
+  triggered_at: string;
+  /** when it was over, tries again included (RFC 3339) */
+  completed_at: string;
+  duration_ms: number;
+  result: JobResult;
+  /** of the last answer. Left out when nothing answered */
+  http_status?: number | null;
+  /** how many times it was tried */
+  attempts: number;
+  /** what went wrong. Left out when nothing did */
+  error_message?: string | null;
+  /** the start of the answer. Left out when it was empty */
+  response_snippet?: string | null;
+}
+
+/** The report was stored. */
+export interface JobReportKept {
+  status: "ok";
 }

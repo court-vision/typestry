@@ -493,6 +493,50 @@
           }
         ]
       }
+    },
+    "/v1/internal/cron/job-runs": {
+      "post": {
+        "summary": "Ingest Cron Run",
+        "description": "Ingest a cron job execution report from gofer.\nCalled fire-and-forget by gofer after each trigger attempt.",
+        "operationId": "ingest_cron_run",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobReportKept"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "webhooks": {
@@ -832,6 +876,113 @@
         ],
         "title": "Heard",
         "description": "What has come in about the players on a team Dime listens for."
+      },
+      "JobReport": {
+        "properties": {
+          "job_name": {
+            "type": "string",
+            "title": "Job Name",
+            "description": "the job's name in gofer (live-stats, post-game), which the timeline and the alert thresholds go by"
+          },
+          "triggered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Triggered At",
+            "description": "when the call was made"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Completed At",
+            "description": "when it was over, tries again included"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "result": {
+            "$ref": "#/components/schemas/JobResult"
+          },
+          "http_status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Http Status",
+            "description": "of the last answer. Left out when nothing answered"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "description": "how many times it was tried"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message",
+            "description": "what went wrong. Left out when nothing did"
+          },
+          "response_snippet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Snippet",
+            "description": "the start of the answer. Left out when it was empty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_name",
+          "triggered_at",
+          "completed_at",
+          "duration_ms",
+          "result",
+          "attempts"
+        ],
+        "title": "JobReport",
+        "description": "One run of a job of gofer's: which, when, and how it ended. The dashboard's timeline shows it, and a job's\nfailures in a row send an alert."
+      },
+      "JobReportKept": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "JobReportKept",
+        "description": "The report was stored."
+      },
+      "JobResult": {
+        "type": "string",
+        "enum": [
+          "success",
+          "failure"
+        ],
+        "description": "How a job's run ended.",
+        "x-enum-descriptions": [
+          "the call was answered and the endpoint did its work",
+          "it was refused, never answered, or answered that it failed: enough of these in a row alert"
+        ]
       },
       "LateScratch": {
         "properties": {
