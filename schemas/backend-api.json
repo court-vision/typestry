@@ -1762,15 +1762,7 @@
             "title": "Refreshed At"
           },
           "state": {
-            "enum": [
-              "ok",
-              "no_key",
-              "refused",
-              "unavailable",
-              "unreachable"
-            ],
-            "title": "State",
-            "type": "string"
+            "$ref": "#/components/schemas/AiBillState"
           }
         },
         "required": [
@@ -1986,6 +1978,24 @@
         "title": "AiBillResp",
         "type": "object"
       },
+      "AiBillState": {
+        "description": "Whether Anthropic's bill could be read",
+        "enum": [
+          "ok",
+          "no_key",
+          "refused",
+          "unavailable",
+          "unreachable"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "Anthropic answered",
+          "ANTHROPIC_ADMIN_KEY isn't set on the backend",
+          "Anthropic refused the key (401 or 403): not an Admin key, or revoked",
+          "the organization has no Usage and Cost Analytics API (404)",
+          "Anthropic didn't answer, or answered with an error of its own"
+        ]
+      },
       "AiBlockPart": {
         "properties": {
           "block": {
@@ -2117,14 +2127,7 @@
             "title": "Default Cap Micros"
           },
           "line": {
-            "enum": [
-              "desk",
-              "autopilot",
-              "analyst",
-              "app"
-            ],
-            "title": "Line",
-            "type": "string"
+            "$ref": "#/components/schemas/AiCapLine"
           },
           "updated_at": {
             "anyOf": [
@@ -2173,6 +2176,22 @@
         "title": "AiCapData",
         "type": "object"
       },
+      "AiCapLine": {
+        "description": "What a cap can be set on",
+        "enum": [
+          "desk",
+          "autopilot",
+          "analyst",
+          "app"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "Dime's chat, its draft room and the user's replies in a check-in",
+          "the check-ins Dime starts itself",
+          "the live rankings' morning reads",
+          "the whole app's spend, on every line together (migration 0056): a cap only, no ledger row is on it"
+        ]
+      },
       "AiCapReq": {
         "description": "Set a line's monthly cap (no `user_id`), the whole app's (`line` app), or one\nuser's on a line; `monthly_usd` null deletes the row, so the environment's number\napplies again.",
         "properties": {
@@ -2189,14 +2208,7 @@
             "title": "Author"
           },
           "line": {
-            "enum": [
-              "desk",
-              "autopilot",
-              "analyst",
-              "app"
-            ],
-            "title": "Line",
-            "type": "string"
+            "$ref": "#/components/schemas/AiCapLine"
           },
           "monthly_usd": {
             "anyOf": [
@@ -3451,6 +3463,26 @@
         "title": "AiDecisionVerdictResp",
         "type": "object"
       },
+      "AiFeature": {
+        "description": "What spent a row of the ledger",
+        "enum": [
+          "chat",
+          "draft",
+          "checkin_reply",
+          "checkin",
+          "analyst",
+          "unlinked"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "a message to Dime on the AI desk",
+          "a note in Dime's draft room (the desk's budget)",
+          "the user's reply inside a check-in's conversation (the desk's budget)",
+          "a check-in Dime started itself (the autopilot budget); `detail` is its kind",
+          "one of the live rankings' analyst reads",
+          "desk spend whose turn is gone (a deleted chat) or was never written"
+        ]
+      },
       "AiFeatures": {
         "description": "The user's AI features, for the whole account (services/ai/ai_settings.py).",
         "properties": {
@@ -3826,6 +3858,20 @@
         ],
         "title": "AiLevelOption",
         "type": "object"
+      },
+      "AiLine": {
+        "description": "A line of AI spend, each with a monthly cap",
+        "enum": [
+          "desk",
+          "autopilot",
+          "analyst"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "Dime's chat, its draft room and the user's replies in a check-in",
+          "the check-ins Dime starts itself",
+          "the live rankings' morning reads"
+        ]
       },
       "AiNote": {
         "properties": {
@@ -4797,15 +4843,9 @@
             "title": "Note"
           },
           "role": {
+            "$ref": "#/components/schemas/MoveRole",
             "default": "shift",
-            "description": "start (bench to active), bench (to the bench), shift (the rest)",
-            "enum": [
-              "start",
-              "bench",
-              "shift"
-            ],
-            "title": "Role",
-            "type": "string"
+            "description": "start (bench to active), bench (to the bench), shift (the rest)"
           },
           "team": {
             "anyOf": [
@@ -5136,13 +5176,7 @@
             "title": "Default Cap Micros"
           },
           "line": {
-            "enum": [
-              "desk",
-              "autopilot",
-              "analyst"
-            ],
-            "title": "Line",
-            "type": "string"
+            "$ref": "#/components/schemas/AiLine"
           },
           "open_micros": {
             "description": "This month, reservations not settled: running now, or died mid-call (counted at their ceiling)",
@@ -5362,25 +5396,10 @@
             "type": "integer"
           },
           "feature": {
-            "enum": [
-              "chat",
-              "draft",
-              "checkin_reply",
-              "checkin",
-              "analyst",
-              "unlinked"
-            ],
-            "title": "Feature",
-            "type": "string"
+            "$ref": "#/components/schemas/AiFeature"
           },
           "line": {
-            "enum": [
-              "desk",
-              "autopilot",
-              "analyst"
-            ],
-            "title": "Line",
-            "type": "string"
+            "$ref": "#/components/schemas/AiLine"
           },
           "open_micros": {
             "title": "Open Micros",
@@ -6480,16 +6499,7 @@
             "type": "string"
           },
           "feature": {
-            "enum": [
-              "chat",
-              "draft",
-              "checkin_reply",
-              "checkin",
-              "analyst",
-              "unlinked"
-            ],
-            "title": "Feature",
-            "type": "string"
+            "$ref": "#/components/schemas/AiFeature"
           },
           "input_tokens": {
             "title": "Input Tokens",
@@ -6600,6 +6610,36 @@
         "title": "AiUserLine",
         "type": "object"
       },
+      "AnalystConfidence": {
+        "description": "How sure the news is",
+        "enum": [
+          "confirmed",
+          "likely",
+          "possible"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "the team or the league has said it",
+          "a credible report has, and nothing contradicts it",
+          "anything less"
+        ]
+      },
+      "AnalystDecision": {
+        "description": "What a read says to do with the player's note",
+        "enum": [
+          "write",
+          "keep",
+          "retire",
+          "none"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "a note should stand from today, given whole: it replaces the analyst's own",
+          "the analyst's own note still says it: only its review date and what it cites are new",
+          "the analyst's own note no longer holds, and nothing replaces it",
+          "no note is warranted, and there is none to retire"
+        ]
+      },
       "AnalystItem": {
         "description": "A stored item about the player: a news item or an availability report.",
         "properties": {
@@ -6657,6 +6697,42 @@
         "title": "AnalystItem",
         "type": "object"
       },
+      "AnalystNoteKind": {
+        "description": "What a note is about",
+        "enum": [
+          "injury_current",
+          "injury_return",
+          "role",
+          "trade",
+          "other"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "a player who is out",
+          "limits on his way back",
+          "a change in his minutes or his share of the offense",
+          "a trade",
+          "none of these"
+        ]
+      },
+      "AnalystOutcome": {
+        "description": "How one read went",
+        "enum": [
+          "read",
+          "declined",
+          "malformed",
+          "budget",
+          "off"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "a proposal came back",
+          "the model declined the request",
+          "the answer could not be read as a proposal",
+          "this month's budget for reads is used up: nothing was asked",
+          "the analyst is switched off: nothing was asked"
+        ]
+      },
       "AnalystProposal": {
         "description": "What the analyst answered. Inputs only: a date, minutes, a share of the offense.",
         "properties": {
@@ -6679,36 +6755,15 @@
             "type": "array"
           },
           "confidence": {
-            "default": "possible",
-            "enum": [
-              "confirmed",
-              "likely",
-              "possible"
-            ],
-            "title": "Confidence",
-            "type": "string"
+            "$ref": "#/components/schemas/AnalystConfidence",
+            "default": "possible"
           },
           "decision": {
-            "enum": [
-              "write",
-              "keep",
-              "retire",
-              "none"
-            ],
-            "title": "Decision",
-            "type": "string"
+            "$ref": "#/components/schemas/AnalystDecision"
           },
           "kind": {
-            "default": "other",
-            "enum": [
-              "injury_current",
-              "injury_return",
-              "role",
-              "trade",
-              "other"
-            ],
-            "title": "Kind",
-            "type": "string"
+            "$ref": "#/components/schemas/AnalystNoteKind",
+            "default": "other"
           },
           "minutes": {
             "anyOf": [
@@ -6835,7 +6890,7 @@
         "type": "object"
       },
       "AnalystReadData": {
-        "description": "How one read went.\n\n`outcome`: `read` (a proposal came back), `declined` (the model declined\nthe request), `malformed` (the answer could not be read as a proposal),\n`budget` (this month's budget for reads is used up: nothing was asked) or\n`off` (the analyst is switched off: nothing was asked).",
+        "description": "How one read went, with the proposal when one came back.",
         "properties": {
           "detail": {
             "anyOf": [
@@ -6859,15 +6914,7 @@
             "type": "integer"
           },
           "outcome": {
-            "enum": [
-              "read",
-              "declined",
-              "malformed",
-              "budget",
-              "off"
-            ],
-            "title": "Outcome",
-            "type": "string"
+            "$ref": "#/components/schemas/AnalystOutcome"
           },
           "prompt_version": {
             "title": "Prompt Version",
@@ -9693,6 +9740,24 @@
         "title": "DailyActionsData",
         "type": "object"
       },
+      "DailyActionsOutcome": {
+        "description": "How one team's pass went",
+        "enum": [
+          "applied",
+          "noop",
+          "skipped",
+          "rejected",
+          "failed"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "at least one write went",
+          "the list had no IR move or open-spot pickup",
+          "the pass can't run on this team today (why in `reason`)",
+          "ESPN refused the first write, so nothing went",
+          "the first write couldn't reach the writer, so nothing went"
+        ]
+      },
       "DailyActionsResp": {
         "properties": {
           "data": {
@@ -9802,15 +9867,7 @@
             "type": "integer"
           },
           "outcome": {
-            "enum": [
-              "applied",
-              "noop",
-              "skipped",
-              "rejected",
-              "failed"
-            ],
-            "title": "Outcome",
-            "type": "string"
+            "$ref": "#/components/schemas/DailyActionsOutcome"
           },
           "reason": {
             "anyOf": [
@@ -15130,6 +15187,26 @@
         "title": "EspnRankAge",
         "type": "object"
       },
+      "EvaluationOutcome": {
+        "description": "How a look at one team's lineup went",
+        "enum": [
+          "planned",
+          "applied",
+          "noop",
+          "rejected",
+          "failed",
+          "skipped"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "there are moves, and none was made: that wasn't asked for, or writes are switched off",
+          "the moves were made",
+          "there is no move to make",
+          "ESPN refused the moves, or the user's sign-in to it",
+          "ESPN or the writer couldn't be reached",
+          "the team can't be looked at, or its moves can't be made (why in `reason`)"
+        ]
+      },
       "EventIn": {
         "properties": {
           "at": {
@@ -18399,16 +18476,7 @@
             "title": "Nba Date"
           },
           "outcome": {
-            "enum": [
-              "planned",
-              "applied",
-              "noop",
-              "rejected",
-              "failed",
-              "skipped"
-            ],
-            "title": "Outcome",
-            "type": "string"
+            "$ref": "#/components/schemas/EvaluationOutcome"
           },
           "reason": {
             "anyOf": [
@@ -18582,14 +18650,8 @@
             "type": "integer"
           },
           "role": {
-            "default": "shift",
-            "enum": [
-              "start",
-              "bench",
-              "shift"
-            ],
-            "title": "Role",
-            "type": "string"
+            "$ref": "#/components/schemas/MoveRole",
+            "default": "shift"
           },
           "to_slot": {
             "title": "To Slot",
@@ -22286,6 +22348,20 @@
         ],
         "title": "MovePlayer",
         "type": "object"
+      },
+      "MoveRole": {
+        "description": "What a lineup move does",
+        "enum": [
+          "start",
+          "bench",
+          "shift"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "a bench player enters an active slot",
+          "an active player leaves for the bench",
+          "an active player moves between active slots to make a chain work"
+        ]
       },
       "MoveSourceSummary": {
         "properties": {
