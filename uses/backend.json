@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2026-12-27T05:02:47Z",
+ "at": "2026-12-27T05:07:48Z",
  "searched": [
   "features"
  ],
@@ -149,6 +149,7 @@
       "SidePlayer",
       "SideTotals",
       "SourcePlayer",
+      "SourcePlayerIn",
       "SourceSide",
       "StackOut",
       "Standing",
@@ -171,7 +172,9 @@
       "SwapDropIn",
       "TeamGame",
       "TeamProjection",
+      "TeamWeek",
       "TerminalAsk",
+      "TerminalPlayer",
       "TerminalRead",
       "TerminalReadRequest",
       "TradesRequest",
@@ -1673,6 +1676,13 @@
         "team_id",
         "team_name",
         "tz"
+       ]
+      },
+      "TerminalPlayer": {
+       "sent": [
+        "espnId",
+        "name",
+        "nbaId"
        ]
       },
       "TerminalReadRequest": {
