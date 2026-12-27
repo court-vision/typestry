@@ -44,6 +44,7 @@ from gen.contract import Contract, ContractError, Message, read
 from gen.documents import DOCUMENTS, NAME, REGISTRY, about
 from gen.generate import WRITERS
 from gen.publish import git, say
+from gen.typescript import CALLER
 
 ELSEWHERE = {".git", ".venv", "venv", "node_modules", "vendor", "testdata", "tests", "__tests__", "dist", ".next", "typings"}
 REPO, PACKAGE = f"github.com/{REGISTRY.repo}", REGISTRY.package
@@ -236,7 +237,7 @@ def typescript_fields(root: Path, programs: list[Program], pinned: Pinned) -> No
 
 
 def _own(paths: Iterable[Path]) -> dict[Path, str]:
-    """The files that the reader writes for itself (`python -m gen types`), and the document of each."""
+    """The files that the reader writes for itself (`python -m gen types`): types or calls, and the document of each."""
     found = {}
     for path in paths:
         with path.open(encoding="utf-8") as text:
@@ -254,10 +255,11 @@ def _is(file: Path, source: str, importer: Path, root: Path) -> bool:
 
 
 def _index(code: str) -> dict[str, list[str]]:
-    """What a file written by `python -m gen types` calls things: each type, and what its two indexes have."""
+    """What a file written by `python -m gen types` calls things: each type and what its two indexes have, or each call."""
     types, _, indexes = code.partition("export interface components {")
     schemas, _, routes = indexes.partition("export interface routes {")
     found = {name: [name] for name in re.findall(r"^export (?:interface|type) (\w+)", types, re.M)}
+    found |= {name: [at] for name, at in re.findall(rf'^export const (\w+) = .*?\b{CALLER}\("([A-Z]+ /[^"]*)"\);', types, re.M)}
     found |= {f"schemas[{source}]": [name] for source, name in re.findall(r'^    "([^"]+)": (\w+);', schemas, re.M)}
     return found | {f"routes[{at}]": [at] for at in re.findall(r'^  "([A-Z]+ /[^"]*)": \{', routes, re.M)}
 

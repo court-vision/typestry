@@ -9,7 +9,8 @@
  * has a place for counts as read there (`handed`). What goes to `unknown` or `any` is lost sight of.
  *
  * A route has no type to follow, so it is found wherever one is handed to a function (`addresses`): by its key ("GET /week"),
- * which is any that the checker says it may be, or by its address.
+ * which is any that the checker says it may be, or by its address. A page may have a function for it too, in a file that is
+ * generated (typescript.py's calls): then it is found wherever the page has that function's name (`named`).
  */
 
 import { createRequire } from "node:module";
@@ -17,7 +18,7 @@ import { relative, resolve } from "node:path";
 
 const root = resolve(process.argv[2]);
 const ts = createRequire(resolve(root, "package.json"))("typescript");
-const generated = new Map(process.argv.slice(3).map((file) => [ts.sys.realpath(resolve(file)), { file, uses: {}, routes: [], answers: new Map(), calls: new Set() }]));
+const generated = new Map(process.argv.slice(3).map((file) => [ts.sys.realpath(resolve(file)), { file, uses: {}, routes: [], answers: new Map(), made: new Map(), calls: new Set() }]));
 
 const fail = (diagnostic) => {
   throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
@@ -178,16 +179,42 @@ const says = (type) => parts(type).some((part) => part.flags & ts.TypeFlags.Obje
  * by who calls it. Which field isn't seen, only what the call comes to, so each one that holds that type counts: rather one
  * too many than one that is used and not told of. A function that always comes to the same type is about no route's answer
  * (an address, a cache's key), or took the field in code of its own, where that is seen. */
-function taken(answer, call) {
-  const is = checker.getResolvedSignature(call);
-  const of = is?.declaration && checker.getSignatureFromDeclaration(is.declaration);
+function taken(answer, is) {
+  const of = is.declaration && checker.getSignatureFromDeclaration(is.declaration);
   if (of && checker.getReturnTypeOfSignature(of) === checker.getReturnTypeOfSignature(is)) return;
   const nothing = ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void | ts.TypeFlags.Any;
-  const came = parts(checker.getAwaitedType(checker.getTypeAtLocation(call)) ?? answer).filter((type) => !(type.flags & nothing));
+  const came = parts(checker.getAwaitedType(checker.getReturnTypeOfSignature(is)) ?? answer).filter((type) => !(type.flags & nothing));
   for (const field of parts(answer).flatMap((type) => checker.getPropertiesOfType(type))) {
     if (parts(checker.getTypeOfSymbol(field)).some((type) => came.includes(type))) note("read", field);
   }
 }
+
+/** A route that the page calls, by its key, through a function with these signatures. A key alone may be of any contract
+ * that has it, and a function is of the one that it was generated from. */
+function called(key, signatures, contract) {
+  for (const { routes, calls, answers, of } of generated.values()) {
+    if (!routes.includes(key) || (contract && of !== contract)) continue;
+    calls.add(key);
+    for (const is of signatures) taken(checker.getTypeFromTypeNode(answers.get(key)), is);
+  }
+}
+
+/** The route that a name in `whole` stands for, when it is a function that was generated for one. It may be called, by itself
+ * or by one of the ways the page gave it (`week.orNull`), or handed on to be. */
+function named(symbol, whole) {
+  if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+  const is = symbol?.valueDeclaration;
+  const from = is && generated.get(is.getSourceFile().fileName);
+  const key = from?.made.get(is);
+  if (!key) return;
+  const { parent } = whole;
+  const way = (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)) && parent.expression === whole ? parent : whole;
+  const call = ts.isCallExpression(way.parent) && way.parent.expression === way && checker.getResolvedSignature(way.parent);
+  called(key, call ? [call] : checker.getSignaturesOfType(checker.getTypeAtLocation(way), ts.SignatureKind.Call), from.of);
+}
+
+/** What a name in the code means: in `{ week }` that is the value, not the field it is put in. */
+const symbol = (node) => (ts.isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node));
 
 /** The routes among some expressions, by their keys or their addresses: a call's arguments, or what a function returns. An
  * address may be in two of them, its start and then the rest. Which method is among them too. Without one it is a GET, if
@@ -196,12 +223,8 @@ const METHOD = /^(GET|POST|PUT|PATCH|DELETE)$/;
 function addresses(given, call) {
   const known = given.map((one) => (ts.isObjectLiteralExpression(one) || ts.isFunctionLike(one) ? [] : texts(one)));
   const keys = given.flatMap((one) => parts(checker.getTypeAtLocation(one))).filter((type) => type.isStringLiteral()).map((type) => type.value);
-  for (const { routes, calls, answers } of generated.values()) {
-    for (const key of keys.filter((one) => routes.includes(one))) {
-      calls.add(key);
-      if (call) taken(checker.getTypeFromTypeNode(answers.get(key)), call);
-    }
-  }
+  const is = call && checker.getResolvedSignature(call);
+  for (const key of keys) called(key, is ? [is] : []);
   const all = [...known.flat(), ...known.flatMap((starts, i) => starts.flatMap((start) => (known[i + 1] ?? []).filter((rest) => rest.startsWith("/")).map((rest) => start + rest)))];
   const paths = all.map((text) => text.replace(/^(https?:\/\/[^/]*|\0)(?=\/)/, "").split("?")[0]).filter((text) => /^\/[^\0]/.test(text));
   if (!paths.length) return;
@@ -228,17 +251,24 @@ function visit(node) {
   if ((ts.isCallExpression(node) || ts.isNewExpression(node)) && node.arguments) addresses(node.arguments, node);
   if (ts.isReturnStatement(node) && node.expression) addresses([node.expression]);
   if (ts.isArrowFunction(node) && !ts.isBlock(node.body)) addresses([node.body]);
+  if (ts.isIdentifier(node) && !ts.isImportSpecifier(node.parent)) named(symbol(node), node.parent.name === node && ts.isPropertyAccessExpression(node.parent) ? node.parent : node);
   if (ts.isPropertyAccessExpression(node)) {
     for (const how of done(node)) note(how, checker.getSymbolAtLocation(node.name));
   } else if (ts.isElementAccessExpression(node)) {
     for (const name of names(node.argumentExpression)) {
-      for (const p of property(checker.getTypeAtLocation(node.expression), name)) for (const how of done(node)) note(how, p);
+      for (const p of property(checker.getTypeAtLocation(node.expression), name)) {
+        named(p, node);
+        for (const how of done(node)) note(how, p);
+      }
     }
   } else if (ts.isIndexedAccessTypeNode(node) && ts.isLiteralTypeNode(node.indexType)) {
     for (const p of property(checker.getTypeAtLocation(node.objectType), node.indexType.literal.text)) note("read", p);
   } else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent) && !node.dotDotDotToken) {
     const name = node.propertyName ?? node.name;
-    if (!ts.isComputedPropertyName(name)) for (const p of property(checker.getTypeAtLocation(node.parent), name.text)) note("read", p);
+    for (const p of ts.isComputedPropertyName(name) ? [] : property(checker.getTypeAtLocation(node.parent), name.text)) {
+      named(p, node.name);
+      note("read", p);
+    }
   } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InKeyword) {
     for (const name of names(node.left)) for (const p of property(checker.getTypeAtLocation(node.right), name)) note("read", p);
   } else if (ts.isObjectLiteralExpression(node)) {
@@ -270,8 +300,11 @@ function look(path) {
   checker = program.getTypeChecker();
   for (const known of [fields, written, carrying, seen]) known.clear();       // by the types of one checker
   for (const [name, one] of generated) {
+    one.of = program.getSourceFile(name)?.text.split("\n", 1)[0];       // its contract, which its first line names
     const index = program.getSourceFile(name)?.statements.find((s) => ts.isInterfaceDeclaration(s) && s.name.text === "routes");
     one.routes = index?.members.map((member) => member.name.text) ?? [];
+    const calls = (program.getSourceFile(name)?.statements ?? []).filter(ts.isVariableStatement).flatMap((s) => s.declarationList.declarations);
+    one.made = new Map(calls.map((is) => [is, is.initializer.arguments[0].text]));
     one.answers = new Map(index?.members.map((member) => [member.name.text, member.type.members.find((m) => m.name.text === "answers").type]));
   }
   for (const file of program.getSourceFiles()) {

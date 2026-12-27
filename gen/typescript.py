@@ -13,20 +13,31 @@ every route by its method and path (`routes["GET /week/{team_id}"]["answers"]`),
 a call may leave out may be undefined there, and so is what a route doesn't have. Nothing after the ? is null, whatever
 the document says: it would be sent as a word. A stream of events is `unknown`: it isn't a message.
 
+Its calls may have a file too, `calls`: a function per route, by the route's name. How a call is made is the page's own
+affair, so each is only its route's key handed to a function that the page writes once.
+
 The modules here have no routes, and no commands: nothing in TypeScript calls one through the registry.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import textwrap
 from dataclasses import replace
 
-from gen.contract import Choice, Contract, Field, Message, Route, Scalar, Shape, Words
+from gen.contract import Choice, Contract, ContractError, Field, Message, Route, Scalar, Shape, Words
 
 KINDS = {"text": "string", "int": "number", "number": "number", "bool": "boolean", "date": "string", "time": "string",
          "row": "{ [key: string]: unknown }", "any": "unknown", "stream": "unknown"}
 FORMS = {"date": "YYYY-MM-DD", "time": "RFC 3339"}
+
+CALLER = "caller"       # what the page's own function is called, which every call is made from
+
+# What nothing in a module may be called.
+RESERVED = {*"""arguments await break case catch class const continue debugger default delete do else enum eval export extends
+            false finally for function if implements import in instanceof interface let new null package private protected
+            public return static super switch this throw true try typeof var void while with yield""".split()}
 
 
 def path(contract: Contract) -> str:
@@ -96,28 +107,55 @@ def names(contract: Contract) -> dict[str, list[str]]:
     return {name: [name] for name in contract.types}
 
 
+def _about(route: Route, indent: str = "") -> list[str]:
+    return _comment(f"{route.says}{' @deprecated It is going away.' if route.deprecated else ''}".strip(), indent)
+
+
+def _key(route: Route) -> str:
+    return json.dumps(f"{route.method} {route.path}")
+
+
 def _route(route: Route) -> list[str]:
-    going = " @deprecated It is going away." if route.deprecated else ""
     given = []
     for name, some in (("path", route.params), ("query", route.query)):
         lines = [line for f in some.values() for line in _field(replace(f, nullable=False), "      ")]
         given += [f"    {name}: {{", *lines, "    };"] if lines else [f"    {name}: undefined;"]
     shows = " | ".join(json.dumps(one, ensure_ascii=False) if one else "undefined" for one in route.security) or "undefined"
     takes, answers = route.takes, route.answers
-    return [*_comment(f"{route.says}{going}".strip(), "  "), f"  {json.dumps(f'{route.method} {route.path}')}: {{", *given,
+    return [*_about(route, "  "), f"  {_key(route)}: {{", *given,
             f"    security: {shows};",
             f"    takes{'?' if takes and takes.nullable else ''}: {_item(takes) if takes else 'undefined'};",
             f"    answers: {_item(answers) if answers else 'undefined'};", "  };"]
 
 
-def drop_in(contract: Contract, shared: bool = True) -> str:
-    """`shared`: the contract is one of the registry's, which its first line says (uses.py looks for it)."""
-    types = write(contract).split("\n", 1)[1]
+def _first(contract: Contract, shared: bool) -> str:
+    """`shared`: the contract is one of the registry's, which a file's first line says (uses.py looks for it)."""
     whose = f"{contract.service}'s contract" if shared else "this repo's own API"
+    return f"// Generated from {whose} by typestry (python -m gen types). Do not edit."
+
+
+def drop_in(contract: Contract, shared: bool = True) -> str:
+    types = write(contract).split("\n", 1)[1]
     index = [f"    {json.dumps(source)}: {name};" for source, name in contract.called.items()]
-    return "\n".join([f"// Generated from {whose} by typestry (python -m gen types). Do not edit.", types,
+    return "\n".join([_first(contract, shared), types,
                       "/** Every type by the name the API gives it. */", "export interface components {", "  schemas: {",
                       *index, "  };", "}", "",
                       *_comment("Every route by its method and path: what goes in the path and after the ?, what the caller has to show, the body it "
                                 "takes and what it answers."),
                       "export interface routes {", *(line for route in contract.routes for line in _route(route)), "}", ""])
+
+
+def calls(contract: Contract, module: str, shared: bool = True) -> str:
+    """`module`: where the page has its `caller`, by the name that its code imports it by. Nothing happens when one of
+    these is made, which is said to a bundler (PURE), so a page is sent those that it calls."""
+    lines: list[str] = []
+    made: dict[str, Route] = {}
+    for route in contract.routes:
+        name = re.sub(r"_+([a-z0-9])", lambda found: found[1].upper(), route.name)
+        taken = ("TypeScript has that word for itself" if name in RESERVED else "that is what makes them" if name == CALLER
+                 else f"{made[name].method} {made[name].path} is too" if name in made else "")
+        if taken:
+            raise ContractError(f"{route.method} {route.path}: would be called {name}, and {taken}")
+        made[name] = route
+        lines += ["", *_about(route), f"export const {name} = /* @__PURE__ */ {CALLER}({_key(route)});"]
+    return "\n".join([_first(contract, shared), "", f"import {{ {CALLER} }} from {json.dumps(module)};", *lines, ""])

@@ -79,7 +79,8 @@ def test_python(pinned, repo):
 def test_typescript(pinned, repo, document, table, own):
     table("page", Document({"b": "typescript"}, kept=False, pinned=False, service="desk"))
     page = json.loads(json.dumps(document).replace("Answer", "Answer-Output"))
-    page["paths"]["/week"] = {"get": {"operationId": "week", "responses": {"200": body(ref("Outcome"))}}}
+    for name in ("week", "days"):
+        page["paths"][f"/{name}"] = {"get": {"operationId": name, "responses": {"200": body(ref("Outcome"))}}}
     del page["webhooks"]
     root = repo(**{
         "package.json": json.dumps({"devDependencies": {"contracts": f"https://github.com/acme/contracts/archive/{pinned}.tar.gz"}}),
@@ -88,12 +89,15 @@ def test_typescript(pinned, repo, document, table, own):
                              'export type A = S["Answer-Output"];\nexport type W = routes["GET /week"]["answers"];\n// S["TeamId"]\n',
         "src/lib/a.tsx": 'import type { components, TeamId } from "@/types/generated/api";\ntype P = components["schemas"]["CancelPickup"];\n',
         "src/lib/b.ts": 'import { type Outcome, type EspnPlayerId as E } from "contracts/desk";\nexport * as D from "contracts/desk";\n',
+        "src/lib/calls.ts": typescript.calls(read("page", page), "./sender"),
+        "src/lib/c.ts": 'import { cancelPickup, type EspnPlayerId } from "./calls";\nexport const a = cancelPickup;\n',
+        "src/lib/d.ts": 'import * as calls from "@/lib/calls";\nexport const b = () => calls.days({});\n',
         "src/lib/other.ts": 'import { S } from "./elsewhere";\nconst t = S["Outcome"];\n',
         "src/lib/__tests__/a.test.ts": 'import type { Answer } from "contracts/desk";\n',
     })
     found = uses.uses("b", root, inside=False)
     assert named(found) == {("b", "desk"): ["EspnPlayerId", "Outcome"],
-                            ("b", "page"): ["AnswerOutput", "CancelPickup", "GET /week", "TeamId"]}
+                            ("b", "page"): ["AnswerOutput", "CancelPickup", "GET /days", "GET /week", "POST /pickups/{pickup_id}/cancel", "TeamId"]}
     assert {r["document"]: r["pinned"] for r in found["programs"][0]["reads"]} == {"desk": pinned, "page": None}
 
 
