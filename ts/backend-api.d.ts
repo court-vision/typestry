@@ -3,6 +3,7 @@
 /** The contract of the Court Vision API. Fantasy basketball analytics and insights */
 
 import type * as features from "./features";
+import type * as sqlmate from "./sqlmate";
 
 /** Standard API response statuses */
 export type ApiStatus =

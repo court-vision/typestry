@@ -44608,9 +44608,9 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
                 "title": "Payload",
-                "type": "object"
+                "type": "object",
+                "x-message": "sqlmate/DeleteTableRequest"
               }
             }
           },
@@ -44620,7 +44620,11 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "title": "Response Delete Table",
+                  "type": "object",
+                  "x-message": "sqlmate/DeleteTableResponse"
+                }
               }
             },
             "description": "Successful Response"
@@ -44665,7 +44669,11 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "title": "Response Get Table Data",
+                  "type": "object",
+                  "x-message": "sqlmate/GetTableDataResponse"
+                }
               }
             },
             "description": "Successful Response"
@@ -44699,7 +44707,11 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "title": "Response Get Tables",
+                  "type": "object",
+                  "x-message": "sqlmate/GetTablesResponse"
+                }
               }
             },
             "description": "Successful Response"
@@ -44723,9 +44735,9 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
                 "title": "Payload",
-                "type": "object"
+                "type": "object",
+                "x-message": "sqlmate/SaveTableRequest"
               }
             }
           },
@@ -44735,7 +44747,11 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "title": "Response Save Table",
+                  "type": "object",
+                  "x-message": "sqlmate/SaveTableResponse"
+                }
               }
             },
             "description": "Successful Response"
@@ -50486,9 +50502,9 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
                 "title": "Payload",
-                "type": "object"
+                "type": "object",
+                "x-message": "sqlmate/QueryRequest"
               }
             }
           },
@@ -50498,7 +50514,11 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "title": "Response Run Query",
+                  "type": "object",
+                  "x-message": "sqlmate/QueryResponse"
+                }
               }
             },
             "description": "Successful Response"
@@ -50527,7 +50547,14 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "type": "object",
+                    "x-message": "sqlmate/SchemaTable"
+                  },
+                  "title": "Response Get Schema",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
