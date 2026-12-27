@@ -47,8 +47,7 @@ def types(argv: list[str]) -> int:
     if got.only:
         contract = contract.only(got.only)
     others = contracts(ROOT / "schemas") if contract.theirs() else {}
-    if others:
-        theirs(contract, others, language)
+    theirs(contract, others, language)
     drop_in = rust.drop_in(contract, others, bool(got.service)) if language == "rust" else typescript.drop_in(contract, bool(got.service))
     written = {got.to: drop_in}
     if got.calls:

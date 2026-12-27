@@ -19,7 +19,7 @@ it may use whatever there is.
 The registry is public and its readers aren't: what is written down is a contract's own names, the commit pinned and
 when the code was committed, and never a file's name or a line of code. Tests don't count. A Go repo has a program per
 folder of its own, so what each may read is told apart, by the packages it is built from. A Rust one has a program per crate
-that wrote itself a file. Any other repo is one program, by the reader's name.
+that wrote itself a file. Either is called by its folder. Any other repo is one program, by the reader's name.
 
 --check-only, for a pull request, only says what it found, and looks for no fields. --to writes the report to a file, and
 --put puts that in the registry. The type checker is the reader's own, and so is what it installed, which could take the
@@ -53,6 +53,8 @@ OWN = re.compile(r"// Generated from ([a-z][a-z0-9-]*)'s contract by typestry")
 
 # A Go or TypeScript comment, and a string, which may hold what looks like one.
 QUIET = re.compile(r"""//[^\n]*|/\*.*?\*/|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)""", re.S)
+# What is no code in Rust: those, a string that is raw or goes on for lines, and a character, which a lifetime isn't.
+SAID = re.compile(r"""//[^\n]*|/\*.*?\*/|\bb?r(#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\.[^'\n]*|[^\\'])'""", re.S)
 
 
 @dataclass
@@ -278,11 +280,12 @@ def _looked_up(code: str) -> Iterator[tuple[str, str]]:
 def rust(root: Path, reader: str, pinned: Pinned) -> list[Program]:
     programs = []
     for crate, own in _crates(root).items():
-        programs.append(Program(crate.relative_to(root).as_posix() if crate != root else reader))
+        at = crate.relative_to(root).as_posix()
+        programs.append(Program(reader if crate == root else f"./{at}" if at == reader else at))
         names = {file.stem: fields.marked(file.read_text(encoding="utf-8"), service)[1] for file, service in own.items()}
         for path in files(crate, ".rs"):
-            if path not in own:
-                for document, name in _imported(bare(path.read_text(encoding="utf-8")), names):
+            if path not in own and _crate(path, root) == crate:
+                for document, name in _imported(SAID.sub(" ", path.read_text(encoding="utf-8")), names):
                     programs[-1].names[document].add(name)
     return programs
 
@@ -299,8 +302,13 @@ def _crates(root: Path) -> dict[Path, dict[Path, str]]:
     """The crates that have files of generated types, and those."""
     found: dict[Path, dict[Path, str]] = defaultdict(dict)
     for file, service in _own(files(root, ".rs")).items():
-        found[next(folder for folder in file.parents if (folder / "Cargo.toml").exists() or folder == root)][file] = service
+        found[_crate(file, root)][file] = service
     return found
+
+
+def _crate(file: Path, root: Path) -> Path:
+    """The folder of the crate that a file is in."""
+    return next(folder for folder in file.parents if (folder / "Cargo.toml").exists() or folder == root)
 
 
 def _imported(code: str, names: dict[str, dict[str, tuple[str, str]]]) -> Iterator[tuple[str, str]]:
@@ -355,8 +363,9 @@ def uses(reader: str, root: Path, *, inside: bool = True) -> dict:
     languages = {language for d in DOCUMENTS.values() if (language := d.readers.get(reader))}
     if not languages:
         raise ContractError(f"{reader} reads nothing here, by {NAME}. Add it to the readers of what it does")
-    sha, reads, searched = pin(root), {}, []
+    reads, searched = {}, []
     for language in sorted(languages):
+        sha = pin(root) if language in WRITERS else None        # with no package of its own, it pins none
         pinned = Pinned(sha, language)
         programs, looked = READ[language](root, reader, pinned), inside
         try:

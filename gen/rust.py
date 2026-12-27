@@ -24,14 +24,13 @@ message from a list, and a type for its fields' names, which made a Wasm module 
 
 from __future__ import annotations
 
-import json
 import re
 import textwrap
 from dataclasses import dataclass, field, replace
 from typing import Iterable, Iterator, Optional
 
 from gen.contract import Choice, Contract, ContractError, Field, Message, Names, Scalar, Shape, Words, camel
-from gen.fields.rust import NAMELESS, OWN
+from gen.fields.rust import NAMELESS, OWN, quoted
 from gen.typescript import FORMS, first_line
 
 VALUE = "serde_json::Value"
@@ -43,6 +42,7 @@ KEYWORDS = {*"""abstract as async await become box break const continue do dyn e
             let loop macro match mod move mut override priv pub ref return static struct trait true try type typeof unsafe
             unsized use virtual where while yield""".split()}
 NEVER = {"self", "super", "crate"}      # not even as r#self
+TAKEN = {"Box", "Option", "Result", "Self", "String", "Vec"}        # types of Rust's own, which a file is written with
 UNKNOWN = "Unknown", "Unrecognized"     # what an enum has beside the contract's words: the second where they have the first
 READ, SENT = "serde::Deserialize", "serde::Serialize"
 WIDE = 100
@@ -86,6 +86,8 @@ class Use:
 
     hows: set[str] = field(default_factory=set)      # READ, SENT
     without: Optional[set[str]] = None               # the fields that are taken out of it each time
+    out: set[str] = field(default_factory=set)       # and those that are at least once
+    met: set[tuple[str, str]] = field(default_factory=set)      # the fields whose own types are here, by how
     tag: str = ""                                    # the field that tells it apart, in the choice it is a case of
     alone: bool = False                              # it is met outside of one too
 
@@ -106,18 +108,16 @@ def _trim(lines: list[str]) -> list[str]:
 
 
 def _module(document: str) -> str:
+    if document in KEYWORDS | NEVER:
+        raise ContractError(f"Rust: no module may be called {document}, as the document is")
     return document.replace("-", "_")
 
 
 def _snake(name: str) -> str:
     snake = re.sub(r"\W|^(?=\d)", "_", re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower())
+    if not snake.strip("_"):
+        raise ContractError(f"Rust: {name!r} is no name for a field")
     return f"{snake}_" if snake in NEVER else f"r#{snake}" if snake in KEYWORDS else snake
-
-
-def _string(text: str) -> str:
-    """A string literal: as JSON has it, but for how a control character is said."""
-    said = {'"': '\\"', "\\": "\\\\"}
-    return '"{}"'.format("".join(said.get(c, c if c.isprintable() else f"\\u{{{ord(c):x}}}") for c in text))
 
 
 def _comment(text: str, indent: str = "") -> list[str]:
@@ -172,19 +172,23 @@ class _File:
 
     def _named(self, document: str, name: str, how: str, tag: str, without: Iterable[str]) -> None:
         use, t = self.uses.setdefault((document, name), Use()), self.contracts[document].types[name]
+        if name in TAKEN:
+            raise ContractError(f"Rust: the {document} contract's {name} would stand for Rust's own, which the file is written with")
         use.without = set(without) if use.without is None else use.without & set(without)
+        use.out |= set(without)
         use.alone = use.alone or not tag
         if tag and use.tag not in ("", tag):
             raise ContractError(f"Rust: {name} is told apart by its {use.tag} in one choice, and by its {tag} in another")
         use.tag = use.tag or tag
-        if how in use.hows:
-            return
-        use.hows.add(how)
-        if isinstance(t, Choice):
-            for case in t.cases.values():
+        if how not in use.hows:
+            use.hows.add(how)
+            for case in t.cases.values() if isinstance(t, Choice) else ():
                 self.meet(document, Shape("named", case), how, case, tag=t.tag)
         for of, _, f in self.fields(document, name):
-            self.meet(of, f.shape, how, f"{name}{camel(f.name)}")
+            for each in sorted(use.hows):       # one that was out until now is in it however the rest is
+                if f.name not in use.without and (each, f.name) not in use.met:
+                    use.met.add((each, f.name))
+                    self.meet(of, f.shape, each, f"{name}{camel(f.name)}")
 
     def fields(self, document: str, name: str) -> Iterator[tuple[str, str, Field]]:
         """A message's fields, and whose each is: those of another contract's first, if it has some beside its own."""
@@ -223,7 +227,7 @@ class _File:
         lines, taken = [], Names("Rust")
         for route in contract.routes:
             const = taken(route.name.upper(), f"{route.method} {route.path}")
-            method, path = _string(route.method), _string(route.path)
+            method, path = quoted(route.method), quoted(route.path)
             head, value = f"pub const {const}: (&str, &str) =", f"({method}, {path});"
             lines += _comment(f"{_stop(route.says)}{' Deprecated: it is going away.' if route.deprecated else ''}".strip())
             if len(value) > 63:     # as rustfmt has them
@@ -238,7 +242,7 @@ class _File:
     def _events(self, document: str, name: str, stream: Shape) -> list[str]:
         enum, body, taken = self.names[document](f"{name}Event", f"the events of {name}"), [], Names("Rust")
         for event, data in zip(stream.words, stream.parts):
-            body += [f"    #[serde(rename = {_string(event)})]", f"    {taken(camel(event), event)}({self.type(document, data, document)}),"]
+            body += [f"    #[serde(rename = {quoted(event)})]", f"    {_variant(taken, enum, event)}({self.type(document, data, document)}),"]
         # serde has no `other` for a tag with its content beside it
         return [*_comment(f"What the stream sends. {NAMELESS}"), f"#[derive(Debug, Clone, PartialEq, {READ})]", '#[serde(tag = "event", content = "data")]',
                 f"pub enum {enum} {{", *body, "    /// One that this build doesn't know, as it came.", "    #[serde(untagged)]", f"    {_unknown(taken)}({VALUE}),", "}", ""]
@@ -256,14 +260,14 @@ class _File:
                 lines += [*says, *self._enum(t.name, "", [(camel(word), word, means, "") for word, means in t.words.items()], use.hows)]
             elif isinstance(t, Choice):
                 variants = [(camel(word), word, "", case) for word, case in t.cases.items()]
-                lines += [*says, *self._enum(t.name, f"tag = {_string(t.tag)}", variants, use.hows)]
+                lines += [*says, *self._enum(t.name, f"tag = {quoted(t.tag)}", variants, use.hows)]
             else:
                 lines += [*says, *self._struct(document, t.name, use)]
         for (of, shape), name in self.enums.items():
             if of == document:
                 variants = [(camel(word), word, "", self.type(document, part, document)) for word, part in zip(shape.words, shape.parts)]
                 hows = {how for part in shape.parts for how in self.uses[of, part.name].hows}
-                lines += [*_comment(NAMELESS), *self._enum(name, f"tag = {_string(shape.name)}", variants, hows)]
+                lines += [*_comment(NAMELESS), *self._enum(name, f"tag = {quoted(shape.name)}", variants, hows)]
         return lines
 
     def _enum(self, name: str, tag: str, variants: list[tuple[str, str, str, str]], hows: set[str]) -> list[str]:
@@ -271,18 +275,18 @@ class _File:
         reads, taken, body = READ in hows, Names("Rust"), []
         derives = ["Debug", "Clone", *(["Default"] if reads else []), "PartialEq", *([] if tag else ["Copy", "Eq", "Hash"]), *sorted(hows)]
         for variant, word, means, holds in variants:
-            if not variant[:1].isalpha():
-                raise ContractError(f"Rust: {name}'s {word!r} is no name for a variant")
-            body += [*_comment(_stop(means), "    "), *([] if variant == word else [f"    #[serde(rename = {_string(word)})]"]),
-                     f"    {taken('Self_' if variant == 'Self' else variant, word)}{f'({holds})' if holds else ''},"]
+            body += [*_comment(_stop(means), "    "), *([] if variant == word else [f"    #[serde(rename = {quoted(word)})]"]),
+                     f"    {_variant(taken, name, word)}{f'({holds})' if holds else ''},"]
         if reads:
             body += ["    /// What this build doesn't know, or nothing.", "    #[default]", "    #[serde(other)]", f"    {_unknown(taken)},"]
         return [*_derive(derives), *([f"#[serde({tag})]"] if tag else []), f"pub enum {name} {{", *body, "}", ""]
 
     def _struct(self, document: str, name: str, use: Use) -> list[str]:
         reads, sends, taken, body, whose, words = READ in use.hows, SENT in use.hows, Names("Rust"), [], (document, name), []
+        if sends and use.out - use.without:
+            raise ContractError(f"Rust: {name} is sent without {', '.join(sorted(use.out - use.without))} by one call, and is had with it elsewhere")
         for of, message, f in self.fields(document, name):
-            if f.name == use.tag:
+            if use.tag and f.name == use.tag:
                 if use.alone and (sends or len(f.shape.words) > 1):
                     raise ContractError(f"Rust: {name} is a case of a choice by its {f.name}, and is met by itself too, where that would be lost")
                 continue
@@ -296,12 +300,12 @@ class _File:
                 holds = f"Box<{holds}>"
             if f.nullable or not f.required and (sends or not f.reads_empty):
                 holds = f"Option<{holds}>"
-            serde = [f"rename = {_string(f.name)}"] if sends and rust.removeprefix("r#") != f.name else []
+            serde = [f"rename = {quoted(f.name)}"] if sends and rust.removeprefix("r#") != f.name else []
             serde += ['skip_serializing_if = "Option::is_none"'] if sends and not f.required else []
             form = f" ({FORMS[f.shape.kind]})" if f.shape.kind in FORMS else ""
             says = " ".join(filter(None, (_stop(f"{f.says}{form}".strip()), f.left_out, "Deprecated: it is going away." if f.deprecated else "")))
             body += [*_comment(says, "    "), *([f"    #[serde({', '.join(serde)})]"] if serde else []), f"    pub {taken(rust, f'{name}.{f.name}')}: {holds},"]
-            words.append(rust if rust == f.name else f"{rust} = {_string(f.name)}")
+            words.append(rust if rust == f.name else f"{rust} = {quoted(f.name)}")
         derives = ["Debug", "Clone", *(["Default"] if reads else []), "PartialEq", *([SENT] if sends else [])]
         return [*_derive(derives), *([f"pub struct {name} {{", *body, "}"] if body else [f"pub struct {name} {{}}"]),
                 *(self._reads(name, words) if reads else []), ""]
@@ -342,6 +346,14 @@ class _File:
         if document == here:
             return name
         return f"{'' if here == self.top else 'super::'}{'' if document == self.top else f'{_module(document)}::'}{name}"
+
+
+def _variant(taken: Names, enum: str, word: str) -> str:
+    """What an enum calls its variant for a word."""
+    variant = camel(word)
+    if not variant[:1].isalpha():
+        raise ContractError(f"Rust: {enum}'s {word!r} is no name for a variant")
+    return taken("Self_" if variant == "Self" else variant, word)
 
 
 def _unknown(taken: Names) -> str:

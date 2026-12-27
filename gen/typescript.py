@@ -101,6 +101,8 @@ def _field(f: Field, indent: str) -> list[str]:
 
 def write(contract: Contract, modules: str = ".") -> str:
     """`modules`: where those of the other contracts are, from the file that this is for."""
+    if "Omit" in contract.types and any(contract.theirs().values()):
+        raise ContractError("TypeScript: a message called Omit would stand for TypeScript's own, which one here is written with")
     body: list[str] = []
     for document in dict.fromkeys(name.split("/")[0] for name in contract.theirs()):
         body.append(f'import type * as {_module(document)} from "{modules}/{document}";')

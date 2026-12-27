@@ -17,6 +17,7 @@ from gen import __main__ as cli
 from gen import fields, rust, uses
 from gen.contract import ContractError, read
 from gen.documents import Document
+from gen.fields.rust import quoted, unquoted
 
 CARGO = pytest.mark.skipif(not shutil.which("cargo"), reason="needs cargo")
 WHOLE = {"type": "integer"}
@@ -94,7 +95,7 @@ def test_what_is_in_it(till):
     assert "quiet" not in till and till.count("pub due_at") == 1        # an answer in an answer has its own
 
 
-def test_it_is_asked_for_with_a_file_that_ends_in_rs(tmp_path, table, capsys):
+def test_it_is_asked_for_with_a_file_that_ends_in_rs(tmp_path, table, capsys, monkeypatch):
     table("site-api", Document({"tool": "rust", "site": "typescript"}, kept=False, why="Asked and answered at once."))
     alone = json.loads(json.dumps(TILL))
     del alone["components"]["schemas"]["Placed"]["x-message"], alone["components"]["schemas"]["Placed"]["x-without"], alone["components"]["schemas"]["Orders"]["properties"]["answer"]
@@ -106,6 +107,10 @@ def test_it_is_asked_for_with_a_file_that_ends_in_rs(tmp_path, table, capsys):
     assert cli.main([*ask, "--only", "orders", "nowhere", "Nobody"]) == 1 and "site-api has no route or type called Nobody, nowhere" in capsys.readouterr().err
     with pytest.raises(SystemExit):
         cli.main([*ask, "--calls", "calls.ts", "--caller", "x"])
+    (tmp_path / "till.json").write_text(json.dumps(TILL))
+    table("desk", Document({"tool": "rust"}, kept=True, why="Restate journals it."))
+    monkeypatch.setattr(cli, "ROOT", tmp_path)      # a registry with no contract in it yet
+    assert cli.main(ask) == 1 and "the desk contract here has no Answer" in capsys.readouterr().err
     table("site-api", Document({"site": "typescript"}, kept=False, why="Asked and answered at once."))
     assert cli.main(ask) == 1 and "site-api has no readers in Rust" in capsys.readouterr().err
 
@@ -116,6 +121,12 @@ def test_it_is_asked_for_with_a_file_that_ends_in_rs(tmp_path, table, capsys):
     (lambda s: s["State"].update({"enum": ["unknown", "unrecognized"]}), "what a build doesn't know and unrecognized would both be Unrecognized"),
     (lambda s: s["Order"]["properties"].update(nba_id=WHOLE), "would both be nba_id"),
     (lambda s: s["Ask"]["properties"].update(why=ref("Table")), "Table is a case of a choice by its type, and is met by itself too"),
+    (lambda s: s["Order"]["properties"].update({"$": WHOLE}), "'$' is no name for a field"),
+    (lambda s: s["Order"]["properties"].update({"": WHOLE}), "'' is no name for a field"),
+    (lambda s: s.update(Option=message(id=WHOLE)) or s["Order"]["properties"].update(pick=ref("Option")),
+     "the till contract's Option would stand for Rust's own"),
+    (lambda s: s["Ask"]["properties"].update(call={"type": "object", "x-message": "desk/CancelPickup"}, last={
+        "type": "object", "x-message": "desk/CancelPickup", "x-without": ["quiet"]}), "CancelPickup is sent without quiet by one call"),
 ])
 def test_what_it_cant_write_is_named(edit, says):
     document = json.loads(json.dumps(TILL))
@@ -123,6 +134,44 @@ def test_what_it_cant_write_is_named(edit, says):
     with pytest.raises(ContractError) as caught:
         rust.drop_in(read("till", document).only(HAS), {"desk": read("desk", DOCUMENT)})
     assert says in str(caught.value)
+
+
+def test_a_name_that_rust_has_for_itself(table):
+    document = json.loads(json.dumps(TILL))
+    events = document["paths"]["/watch"]["post"]["responses"]["200"]["content"]["text/event-stream"]["itemSchema"]["oneOf"]
+    events.append(event(TEXT, "self"))
+    assert '    #[serde(rename = "self")]\n    Self_(String),\n' in rust.drop_in(read("till", document).only(["watch"]), {})
+    events.append(event(TEXT, "2 a.m."))
+    with pytest.raises(ContractError, match="WatchEvent's '2 a.m.' is no name for a variant"):
+        rust.drop_in(read("till", document).only(["watch"]), {})
+    table("type", Document({"tool": "rust"}, kept=False, why="Asked and answered at once."))
+    document["components"]["schemas"]["Orders"]["properties"]["answer"]["anyOf"][0] = {"type": "object", "x-message": "type/Answer"}
+    with pytest.raises(ContractError, match="no module may be called type"):
+        rust.drop_in(read("till", document).only(["orders"]), {"type": read("type", DOCUMENT)})
+
+
+def test_what_is_only_in_a_field_that_is_left_out(till):
+    """Its type isn't there, until somewhere has the field after all."""
+    document, desk = json.loads(json.dumps(TILL)), json.loads(json.dumps(DOCUMENT))
+    desk["components"]["schemas"]["Answer"]["properties"].update(due_at=ref("Due"), why={"type": "string"})
+    desk["components"]["schemas"]["Due"] = {"type": "string", "enum": ["2 a.m."]}
+    one = rust.drop_in(read("till", document).only(["orders"]), {"desk": read("desk", desk)})
+    assert "pub outcome: Outcome," in one and "Due" not in one
+    desk["components"]["schemas"]["Due"]["enum"] = ["noon"]
+    document["components"]["schemas"]["Ask"]["properties"]["seen"] = {"type": "object", "x-message": "desk/Answer"}
+    with pytest.raises(ContractError, match="Answer is sent without due_at"):
+        rust.drop_in(read("till", document).only(HAS), {"desk": read("desk", desk)})
+    document["components"]["schemas"]["Orders"]["properties"]["whole"] = {"type": "object", "x-message": "desk/Answer"}
+    both = rust.drop_in(read("till", document).only(["orders"]), {"desk": read("desk", desk)})
+    assert "pub due_at: Option<Due>," in both and "pub enum Due {" in both
+
+
+def test_a_type_that_only_a_path_has():
+    document = json.loads(json.dumps(TILL))
+    document["components"]["schemas"]["OrderId"] = WHOLE
+    drop = document["paths"]["/orders/{order_id}/a/way/that/takes/more/than/a/line/has/room/for"]["delete"]
+    drop["parameters"] = [{"name": "order_id", "in": "path", "required": True, "schema": ref("OrderId")}]
+    assert list(read("till", document).only(["drop_order"]).types) == ["OrderId"]
 
 
 @pytest.fixture(scope="session")
@@ -279,6 +328,57 @@ def test_two_crates_whose_folders_have_one_name(report, till):
         "old/till": NAMED, "till": {"till": ["GET /orders"]}}
 
 
+def test_two_crates_that_would_have_the_readers_name(report, till):
+    main = {"Cargo.toml": USED["till/Cargo.toml"], "src/api.rs": till, "src/lib.rs": "pub mod api;\npub use api::ORDERS;\n",
+            "tool/Cargo.toml": USED["till/Cargo.toml"], "tool/src/api.rs": till, "tool/src/lib.rs": "pub mod api;\npub use api::Order;\n"}
+    # A crate with an api of its own, which is none of the one's around it.
+    other = {name: text for name, text in USED.items() if name.startswith("other/")}
+    found = report({**main, **other}, inside=False)
+    assert {p["name"]: [r["names"] for r in p["reads"]] for p in found["programs"] if p["name"] != "till"} == {
+        "./tool": [["Order"]], "tool": [["GET /orders"]]}
+
+
+def test_what_only_looks_like_code(report):
+    odd = '''
+use crate::api::Order;
+pub fn odd<'a>(order: &'a Order, by: &'a char) -> &'static str {
+    let _ = ("please use {order} instead;", '"', '\\'', r#"use "api::Placed";"#, "and
+        use {api::State};");
+    /* use crate::api::Ask; */ crate::api::ORDERS.1
+}
+'''
+    found = report({**USED, "till/src/mine.rs": odd, "till/src/more.rs": "", "till/src/shown.rs": ""}, inside=False)
+    assert [r["names"] for r in found["programs"][0]["reads"]] == [["GET /orders", "Order"]]
+
+
+def test_a_file_of_its_own_is_from_no_commit(report):
+    """Another language's package in the same repo pins one, which says nothing of this."""
+    found = report({**USED, "package.json": f'{{"dependencies": {{"contracts": "https://{uses.REPO}/archive/{"a" * 40}.tar.gz"}}}}'}, inside=False)
+    assert uses.pin(Path("repo")) == "a" * 40 and {r["pinned"] for r in found["programs"][0]["reads"]} == {None}
+
+
+@CARGO
+def test_it_is_built_with_the_flags_of_the_reader(report, till, tmp_path, monkeypatch):
+    """Those of its repo, and of whoever runs it. And a file that is a link stays as it is."""
+    elsewhere = tmp_path / "api.rs"
+    elsewhere.write_text(till)
+    files = {**USED, "till/src/lib.rs": USED["till/src/lib.rs"].replace("allow(", "allow(unexpected_cfgs, "),
+             ".cargo/config.toml": '[build]\nrustflags = ["--cfg", "till"]\n',
+             "till/src/mine.rs": USED["till/src/mine.rs"] + "#[cfg(till)]\npub fn at(order: &Order) -> bool { order.at.is_some() }\n"
+                                                            "#[cfg(ours)]\npub fn late(order: &Order) -> bool { order.late }\n"}
+    root = crate(tmp_path / "repo", **{"till/src/api.rs": ""})
+    (root / "till/src/api.rs").unlink()
+    (root / "till/src/api.rs").symlink_to(elsewhere)
+
+    def read_of_an_order():
+        found = report(files)
+        return next(r["fields"]["Order"]["read"] for r in found["programs"][0]["reads"] if r["document"] == "till")
+    assert read_of_an_order() == ["at", "nbaId", "part"]
+    monkeypatch.setenv("CARGO_ENCODED_RUSTFLAGS", "\x1f".join(("--cfg", "ours", "-Adeprecated")))
+    assert read_of_an_order() == ["late", "nbaId", "part"]
+    assert (root / "till/src/api.rs").is_symlink() and elsewhere.read_text() == till
+
+
 @CARGO
 def test_a_crate_that_does_not_build(report, capsys):
     found = report({**USED, "till/src/mine.rs": "pub use crate::api::{Order, State, Nothing};\n"})
@@ -291,3 +391,14 @@ def test_a_mark_says_what_it_is_on(till):
     assert names["desk::Answer"] == ("desk", "Answer") and "OrderPart" not in names and "WatchEvent" not in names
     assert 'sent till/Ask.note")]\n    pub note: ' in text and 'read till/Order.fg%")]\n    pub fg_: ' in text
     assert 'read desk/CancelPickup.team_id")]\n    pub team_id: ' in text and 'read till/Placed.id")]\n    pub id: ' in text
+
+
+def test_a_name_with_what_a_literal_has_to_say_otherwise():
+    for name in ("plain", 'a "word"', "back\\slash", "line\nbreak", "é", "u{41}", "\\u{41}"):
+        assert unquoted(quoted(name)) == name
+    document = json.loads(json.dumps(TILL))
+    document["components"]["schemas"]["Elsewhere"] = message(**{"line\nbreak": TEXT, 'a "word"': TEXT})
+    text = rust.drop_in(read("till", document).only(["elsewhere"]), {})
+    assert 'Elsewhere { line_break = "line\\u{a}break", a__word_ = "a \\"word\\"" }' in text
+    marked = fields.marked(text, "till")[0]
+    assert 'read till/Elsewhere.line\\u{a}break")]' in marked and 'read till/Elsewhere.a \\"word\\"")]' in marked

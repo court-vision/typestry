@@ -206,7 +206,7 @@ class Contract:
         routes = [r for r in self.routes if r.name in names]
         if odd := names.keys() - {r.name for r in routes} - self.types.keys():
             raise ContractError(f"{self.service} has no route or type called {', '.join(sorted(odd))}")
-        shapes = [end for r in routes for end in (r.takes, r.answers, *(f.shape for f in r.query.values()))]
+        shapes = [end for r in routes for end in (r.takes, r.answers, *(f.shape for f in (*r.params.values(), *r.query.values())))]
         met = self.met([*shapes, *(Shape("named", name) for name in names if name in self.types)])
         return replace(self, types={name: t for name, t in self.types.items() if name in met}, routes=routes, commands=[],
                        called={source: name for source, name in self.called.items() if name in met})

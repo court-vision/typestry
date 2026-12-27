@@ -66,6 +66,10 @@ def test_a_page_has_the_type_of_the_contract_it_is_from(site):
     contract = read("site-api", site)
     assert contract.theirs()["desk/CancelPickup"] == {"quiet"} and '"over": "desk/CancelPickup without quiet"' in catalog.write(contract)
     assert '\nexport interface Kept extends Omit<desk.CancelPickup, "quiet"> {\n' in typescript.write(contract)
+    site["components"]["schemas"]["Omit"] = site["components"]["schemas"].pop("Kept")
+    schema(site, "Plan")["properties"]["kept"] = ref("Omit")
+    with pytest.raises(ContractError, match="a message called Omit would stand for TypeScript's own"):
+        typescript.write(read("site-api", site))
 
 
 def test_what_a_module_is_called(site):
