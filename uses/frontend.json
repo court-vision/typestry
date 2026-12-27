@@ -1,10 +1,11 @@
 {
  "reader": "frontend",
- "at": "2026-12-27T08:39:06Z",
+ "at": "2026-12-27T20:25:58Z",
  "searched": [
   "backend-api",
   "data-platform",
-  "features"
+  "features",
+  "sqlmate"
  ],
  "programs": [
   {
@@ -6403,7 +6404,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "146fa4f596b11a43c442f777b38c7694c118e612",
+     "pinned": "d08bbbba4177839b054cf338bf426479a901e01c",
      "names": [
       "GamePlay",
       "LiveSheet",
@@ -6498,7 +6499,7 @@
     },
     {
      "document": "features",
-     "pinned": "146fa4f596b11a43c442f777b38c7694c118e612",
+     "pinned": "d08bbbba4177839b054cf338bf426479a901e01c",
      "names": [
       "AddPick",
       "AddTiming",
@@ -7286,6 +7287,203 @@
        "sent": [
         "team",
         "who"
+       ]
+      }
+     }
+    },
+    {
+     "document": "sqlmate",
+     "pinned": "d08bbbba4177839b054cf338bf426479a901e01c",
+     "names": [
+      "DeleteTableResponse",
+      "GetTableDataResponse",
+      "GetTablesResponse",
+      "QueryAggregation",
+      "QueryAttribute",
+      "QueryConstraint",
+      "QueryOptions",
+      "QueryOrder",
+      "QueryParams",
+      "QueryRequest",
+      "QueryResponse",
+      "SaveTableRequest",
+      "SaveTableResponse",
+      "SchemaColumn",
+      "SchemaTable",
+      "StatusResponse",
+      "Table",
+      "UserTable"
+     ],
+     "fields": {
+      "DeleteTableResponse": {
+       "read": [
+        "deleted_tables"
+       ]
+      },
+      "GetTablesResponse": {
+       "read": [
+        "details",
+        "tables"
+       ]
+      },
+      "QueryAggregation": {
+       "read": [
+        "attribute",
+        "type"
+       ],
+       "sent": [
+        "attribute",
+        "type"
+       ]
+      },
+      "QueryAttribute": {
+       "read": [
+        "alias",
+        "attribute"
+       ],
+       "sent": [
+        "alias",
+        "attribute"
+       ]
+      },
+      "QueryConstraint": {
+       "read": [
+        "attribute",
+        "operator",
+        "value"
+       ],
+       "sent": [
+        "attribute",
+        "operator",
+        "value"
+       ]
+      },
+      "QueryOptions": {
+       "read": [
+        "limit",
+        "order_by"
+       ],
+       "sent": [
+        "limit",
+        "order_by"
+       ]
+      },
+      "QueryOrder": {
+       "read": [
+        "attribute",
+        "sort",
+        "table_name"
+       ],
+       "sent": [
+        "attribute",
+        "sort",
+        "table_name"
+       ]
+      },
+      "QueryParams": {
+       "read": [
+        "aggregations",
+        "attributes",
+        "constraints",
+        "group_by",
+        "table"
+       ],
+       "sent": [
+        "aggregations",
+        "attributes",
+        "constraints",
+        "group_by",
+        "table"
+       ]
+      },
+      "QueryRequest": {
+       "read": [
+        "options",
+        "query_params"
+       ],
+       "sent": [
+        "options",
+        "query_params"
+       ]
+      },
+      "QueryResponse": {
+       "read": [
+        "status",
+        "table"
+       ],
+       "sent": [
+        "status",
+        "table"
+       ]
+      },
+      "SaveTableRequest": {
+       "sent": [
+        "options",
+        "query_params",
+        "table_name"
+       ]
+      },
+      "SaveTableResponse": {
+       "read": [
+        "details"
+       ]
+      },
+      "SchemaColumn": {
+       "read": [
+        "name",
+        "type"
+       ],
+       "sent": [
+        "name",
+        "type"
+       ]
+      },
+      "SchemaTable": {
+       "read": [
+        "columns",
+        "table"
+       ],
+       "sent": [
+        "columns",
+        "table"
+       ]
+      },
+      "StatusResponse": {
+       "read": [
+        "message",
+        "status"
+       ],
+       "sent": [
+        "code",
+        "message",
+        "status"
+       ]
+      },
+      "Table": {
+       "read": [
+        "columns",
+        "query",
+        "rows"
+       ],
+       "sent": [
+        "columns",
+        "created_at",
+        "query",
+        "rows"
+       ]
+      },
+      "UserTable": {
+       "read": [
+        "columns",
+        "created_at",
+        "table",
+        "table_name"
+       ],
+       "sent": [
+        "columns",
+        "created_at",
+        "table",
+        "table_name"
        ]
       }
      }
