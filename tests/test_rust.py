@@ -20,7 +20,7 @@ from gen.documents import Document
 
 CARGO = pytest.mark.skipif(not shutil.which("cargo"), reason="needs cargo")
 WHOLE = {"type": "integer"}
-WORDS = {"type": "string", "enum": ["on hold", "Unknown"], "x-enum-descriptions": ["Until noon", "Nobody said"]}
+WORDS = {"type": "string", "enum": ["on hold", "unknown"], "x-enum-descriptions": ["Until noon", "Nobody said"]}
 TILL = {
     "openapi": "3.1.0",
     "info": {"title": "Acme till", "version": "1"},
@@ -74,7 +74,9 @@ def test_what_is_in_it(till):
         "    pub fg_: f64,\n", "    /// Left out, it reads as 3.\n    pub rounds: Option<i64>,\n", "    pub late: bool,\n",
         "    pub part: OrderPart,\n", "    pub note: Option<serde_json::Value>,\n", "    pub answer: Option<desk::Answer>,\n",
         "    pub by: Option<std::collections::BTreeMap<String, i64>>,\n",
-        '    /// Until noon.\n    #[serde(rename = "on hold")]\n    OnHold,\n    /// What this build doesn\'t know, or nothing.\n    #[default]\n    #[serde(other)]\n    Unknown,\n',
+        '    /// Until noon.\n    #[serde(rename = "on hold")]\n    OnHold,\n    /// Nobody said.\n    #[serde(rename = "unknown")]\n    Unknown,\n'
+        # The contract has an unknown of its own.
+        "    /// What this build doesn't know, or nothing.\n    #[default]\n    #[serde(other)]\n    Unrecognized,\n",
         # Read by the fields' own names, where they aren't Rust's.
         "}\nreads! { Orders { orders, by, answer } }\n",
         '}\nreads! { Order {\n    id, state, r#where = "where", nba_id = "nbaId", part, before, note, rounds, at, late,\n    fg_ = "fg%"\n} }\n',
@@ -111,6 +113,7 @@ def test_it_is_asked_for_with_a_file_that_ends_in_rs(tmp_path, table, capsys):
 @pytest.mark.parametrize("edit, says", [
     (lambda s: s["State"]["enum"].__setitem__(0, "2 a.m."), "State's '2 a.m.' is no name for a variant"),
     (lambda s: s["State"].update({"enum": ["on hold", "on-hold"]}), "on hold would both be OnHold"),
+    (lambda s: s["State"].update({"enum": ["unknown", "unrecognized"]}), "what a build doesn't know and unrecognized would both be Unrecognized"),
     (lambda s: s["Order"]["properties"].update(nba_id=WHOLE), "would both be nba_id"),
     (lambda s: s["Ask"]["properties"].update(why=ref("Table")), "Table is a case of a choice by its type, and is met by itself too"),
 ])
@@ -152,7 +155,7 @@ fn main() {
     let OrderPart::Table(table) = &first.part else { panic!() };
     assert_eq!(table.rows, ["a"]);
     assert_eq!(told.orders[1], Order::default());
-    assert_eq!((told.orders[2].state, &told.orders[2].part), (State::Unknown, &OrderPart::Unknown));
+    assert_eq!((told.orders[2].state, &told.orders[2].part), (State::Unrecognized, &OrderPart::Unknown));
     assert_eq!(told.orders[2].before.as_deref(), Some(first));
     let answer = told.answer.unwrap();
     assert_eq!((answer.outcome, answer.why.unwrap().days.len()), (desk::Outcome::Cancelled, 1));
@@ -167,6 +170,7 @@ fn main() {
 
     let ask = Ask { state: State::OnHold, what: OrderPart::Chart(Chart { title: Some("t".into()) }), note: None, many: Some(2) };
     assert_eq!(to_string(&ask).unwrap(), r#"{"state":"on hold","what":{"type":"chart","title":"t"},"many":2}"#);
+    assert_eq!((to_string(&State::Unknown).unwrap(), from_str::<State>(r#""unknown""#).unwrap()), (r#""unknown""#.into(), State::Unknown));
     assert_eq!(api::PLACE_ORDER, ("POST", "/orders"));
 }
 '''})
@@ -264,6 +268,15 @@ def test_which_fields_a_crate_uses(report):
             "Ask": {"sent": ["many", "note", "state", "what"]}, "Order": {"read": ["nbaId", "part"]}, "Orders": {"read": ["answer", "orders"]},
             "Placed": {"read": ["id"]}, "Table": {"read": ["rows"], "sent": ["rows"]}}),
         "desk": (["Answer", "CancelPickup", "Outcome"], {"Answer": {"read": ["days"]}, "CancelPickup": {"read": ["team_id"]}})}
+
+
+def test_two_crates_whose_folders_have_one_name(report, till):
+    """One here and one a folder further in: each says what it uses itself."""
+    main = {"Cargo.toml": '[workspace]\nmembers = ["till", "old/till"]\n', "till/src/lib.rs": "pub mod api;\npub use api::ORDERS;\n"}
+    found = report({**main, **{f"old/{name}": text for name, text in USED.items() if name.startswith("till/")}, "old/till/src/api.rs": till,
+                    "till/Cargo.toml": USED["till/Cargo.toml"]}, inside=False)
+    assert {p["name"]: {r["document"]: r["names"] for r in p["reads"]} for p in found["programs"]} == {
+        "old/till": NAMED, "till": {"till": ["GET /orders"]}}
 
 
 @CARGO

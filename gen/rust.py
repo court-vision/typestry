@@ -43,7 +43,7 @@ KEYWORDS = {*"""abstract as async await become box break const continue do dyn e
             let loop macro match mod move mut override priv pub ref return static struct trait true try type typeof unsafe
             unsized use virtual where while yield""".split()}
 NEVER = {"self", "super", "crate"}      # not even as r#self
-UNKNOWN = "Unknown"                     # what an enum has beside the contract's words
+UNKNOWN = "Unknown", "Unrecognized"     # what an enum has beside the contract's words: the second where they have the first
 READ, SENT = "serde::Deserialize", "serde::Serialize"
 WIDE = 100
 READS = """\
@@ -236,12 +236,12 @@ class _File:
         return lines
 
     def _events(self, document: str, name: str, stream: Shape) -> list[str]:
-        enum, body = self.names[document](f"{name}Event", f"the events of {name}"), []
+        enum, body, taken = self.names[document](f"{name}Event", f"the events of {name}"), [], Names("Rust")
         for event, data in zip(stream.words, stream.parts):
-            body += [f"    #[serde(rename = {_string(event)})]", f"    {camel(event)}({self.type(document, data, document)}),"]
+            body += [f"    #[serde(rename = {_string(event)})]", f"    {taken(camel(event), event)}({self.type(document, data, document)}),"]
         # serde has no `other` for a tag with its content beside it
         return [*_comment(f"What the stream sends. {NAMELESS}"), f"#[derive(Debug, Clone, PartialEq, {READ})]", '#[serde(tag = "event", content = "data")]',
-                f"pub enum {enum} {{", *body, "    /// One that this build doesn't know, as it came.", "    #[serde(untagged)]", f"    {UNKNOWN}({VALUE}),", "}", ""]
+                f"pub enum {enum} {{", *body, "    /// One that this build doesn't know, as it came.", "    #[serde(untagged)]", f"    {_unknown(taken)}({VALUE}),", "}", ""]
 
     def module(self, document: str) -> list[str]:
         met = {name: use for (of, name), use in self.uses.items() if of == document}
@@ -273,12 +273,10 @@ class _File:
         for variant, word, means, holds in variants:
             if not variant[:1].isalpha():
                 raise ContractError(f"Rust: {name}'s {word!r} is no name for a variant")
-            if reads and variant == UNKNOWN:
-                continue
             body += [*_comment(_stop(means), "    "), *([] if variant == word else [f"    #[serde(rename = {_string(word)})]"]),
                      f"    {taken('Self_' if variant == 'Self' else variant, word)}{f'({holds})' if holds else ''},"]
         if reads:
-            body += ["    /// What this build doesn't know, or nothing.", "    #[default]", "    #[serde(other)]", f"    {UNKNOWN},"]
+            body += ["    /// What this build doesn't know, or nothing.", "    #[default]", "    #[serde(other)]", f"    {_unknown(taken)},"]
         return [*_derive(derives), *([f"#[serde({tag})]"] if tag else []), f"pub enum {name} {{", *body, "}", ""]
 
     def _struct(self, document: str, name: str, use: Use) -> list[str]:
@@ -344,6 +342,11 @@ class _File:
         if document == here:
             return name
         return f"{'' if here == self.top else 'super::'}{'' if document == self.top else f'{_module(document)}::'}{name}"
+
+
+def _unknown(taken: Names) -> str:
+    """What to call the variant for what a build doesn't know, beside those that an enum has."""
+    return taken(next((name for name in UNKNOWN if name not in taken.taken), UNKNOWN[-1]), "what a build doesn't know")
 
 
 def _bare(shape: Shape) -> Shape:

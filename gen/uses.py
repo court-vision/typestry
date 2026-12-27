@@ -278,7 +278,7 @@ def _looked_up(code: str) -> Iterator[tuple[str, str]]:
 def rust(root: Path, reader: str, pinned: Pinned) -> list[Program]:
     programs = []
     for crate, own in _crates(root).items():
-        programs.append(Program(crate.name if crate != root else reader))
+        programs.append(Program(crate.relative_to(root).as_posix() if crate != root else reader))
         names = {file.stem: fields.marked(file.read_text(encoding="utf-8"), service)[1] for file, service in own.items()}
         for path in files(crate, ".rs"):
             if path not in own:

@@ -247,9 +247,10 @@ if invoice.state == State::Paid { println!("Paid on {}", invoice.paid_on.unwrap_
 
 It needs `serde`, with its derive, and `serde_json`. Such a program may be older than the service, or newer, so it reads
 whatever comes: a field that isn't there is empty, one that it doesn't know is stepped over, and a word or a case that it
-doesn't know is `Unknown`. What it sends has no defaults, so a field that is forgotten doesn't compile. A choice between
-messages is an enum, by the field that tells them apart, and so are a stream's events. What another contract's message is
-(`x-message`) is in a module by that contract's name, in the same file, so the crate's repo has to be among its `readers`.
+doesn't know is `Unknown` (`Unrecognized`, where the contract has an unknown of its own). What it sends has no defaults,
+so a field that is forgotten doesn't compile. A choice between messages is an enum, by the field that tells them apart,
+and so are a stream's events. What another contract's message is (`x-message`) is in a module by that contract's name, in
+the same file, so the crate's repo has to be among its `readers`.
 
 ## Seeing every message
 
