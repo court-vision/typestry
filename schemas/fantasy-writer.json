@@ -1,0 +1,438 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "fantasy-writer",
+    "description": "Writes a team's lineup moves, adds and drops to ESPN",
+    "version": "dev"
+  },
+  "paths": {
+    "/v1/espn/lineup": {
+      "post": {
+        "summary": "Rearrange a daily lineup",
+        "description": "One day's slot moves, sent to ESPN once. Never retried; a 504 means the outcome is unknown.",
+        "operationId": "espn_lineup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineupWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "ESPN accepted the transaction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bad or missing bearer token"
+          },
+          "403": {
+            "description": "ESPN rejected the cookies (ESPN_AUTH_REJECTED)"
+          },
+          "409": {
+            "description": "ESPN rejected the transaction (ESPN_REJECTED)"
+          },
+          "422": {
+            "description": "Request failed validation (INVALID_MOVES)"
+          },
+          "502": {
+            "description": "ESPN 5xx or unparseable reply (ESPN_UPSTREAM_ERROR)"
+          },
+          "504": {
+            "description": "Timeout or connection failure; outcome unknown (ESPN_TIMEOUT)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/espn/transaction": {
+      "post": {
+        "summary": "Add and/or drop a free agent",
+        "description": "Sent to ESPN once. The idempotency cache is shared with the lineup route. Never retried; a 504 means the outcome is unknown.",
+        "operationId": "espn_transaction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "ESPN accepted the transaction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bad or missing bearer token"
+          },
+          "403": {
+            "description": "ESPN rejected the cookies (ESPN_AUTH_REJECTED)"
+          },
+          "409": {
+            "description": "ESPN rejected the transaction (ESPN_REJECTED)"
+          },
+          "422": {
+            "description": "Request failed validation (INVALID_MOVES)"
+          },
+          "502": {
+            "description": "ESPN 5xx or unparseable reply (ESPN_UPSTREAM_ERROR)"
+          },
+          "504": {
+            "description": "Timeout or connection failure; outcome unknown (ESPN_TIMEOUT)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "INVALID_MOVES",
+          "ESPN_AUTH_REJECTED",
+          "ESPN_REJECTED",
+          "ESPN_UPSTREAM_ERROR",
+          "ESPN_TIMEOUT"
+        ]
+      },
+      "EspnCredentials": {
+        "properties": {
+          "espn_s2": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "format": "password",
+            "title": "Espn S2",
+            "writeOnly": true
+          },
+          "swid": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "format": "password",
+            "title": "Swid",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "espn_s2",
+          "swid"
+        ],
+        "title": "EspnCredentials",
+        "description": "The two cookies ESPN needs."
+      },
+      "LineupMoveIn": {
+        "properties": {
+          "player_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Player Id",
+            "description": "ESPN player ID (not an NBA ID)"
+          },
+          "from_slot_id": {
+            "type": "integer",
+            "maximum": 15.0,
+            "minimum": 0.0,
+            "title": "From Slot Id"
+          },
+          "to_slot_id": {
+            "type": "integer",
+            "maximum": 15.0,
+            "minimum": 0.0,
+            "title": "To Slot Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "from_slot_id",
+          "to_slot_id"
+        ],
+        "title": "LineupMoveIn"
+      },
+      "LineupWriteRequest": {
+        "properties": {
+          "season": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Season"
+          },
+          "league_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "League Id"
+          },
+          "espn_team_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Espn Team Id"
+          },
+          "member_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "format": "password",
+            "title": "Member Id",
+            "writeOnly": true
+          },
+          "credentials": {
+            "$ref": "#/components/schemas/EspnCredentials"
+          },
+          "scoring_period_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Scoring Period Id"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 1,
+            "pattern": "^[\\x21-\\x7e]+$",
+            "title": "Idempotency Key",
+            "description": "Printable ASCII, no whitespace; one key per intended change"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/LineupMoveIn"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Moves"
+          },
+          "current_scoring_period_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Scoring Period Id",
+            "description": "ESPN's current day, for a lineup of a later one. A scoring_period_id before it is refused; left out, scoring_period_id is today"
+          }
+        },
+        "type": "object",
+        "required": [
+          "season",
+          "league_id",
+          "espn_team_id",
+          "member_id",
+          "credentials",
+          "scoring_period_id",
+          "idempotency_key",
+          "moves"
+        ],
+        "title": "LineupWriteRequest",
+        "description": "Slot moves on one day's lineup."
+      },
+      "TransactionWriteRequest": {
+        "properties": {
+          "season": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Season"
+          },
+          "league_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "League Id"
+          },
+          "espn_team_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Espn Team Id"
+          },
+          "member_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "format": "password",
+            "title": "Member Id",
+            "writeOnly": true
+          },
+          "credentials": {
+            "$ref": "#/components/schemas/EspnCredentials"
+          },
+          "scoring_period_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Scoring Period Id"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 1,
+            "pattern": "^[\\x21-\\x7e]+$",
+            "title": "Idempotency Key",
+            "description": "Printable ASCII, no whitespace; one key per intended change"
+          },
+          "add_player_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Add Player Id",
+            "description": "ESPN player ID to add (not an NBA ID)"
+          },
+          "drop_player_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drop Player Id",
+            "description": "ESPN player ID to drop (not an NBA ID)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "season",
+          "league_id",
+          "espn_team_id",
+          "member_id",
+          "credentials",
+          "scoring_period_id",
+          "idempotency_key"
+        ],
+        "title": "TransactionWriteRequest",
+        "description": "An add, a drop, or both at once."
+      },
+      "WriteResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "Why the request itself was refused (422)"
+          },
+          "http_status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Http Status",
+            "description": "ESPN's HTTP status, when ESPN answered"
+          },
+          "espn_body_excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Espn Body Excerpt",
+            "description": "First 1000 chars of ESPN's response body"
+          },
+          "espn_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Espn Message",
+            "description": "ESPN's own sentence for a refused transaction"
+          },
+          "espn_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Espn Error Code",
+            "description": "ESPN's error type for a refused transaction"
+          },
+          "idempotent_replay": {
+            "type": "boolean",
+            "title": "Idempotent Replay",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "WriteResponse",
+        "description": "What came of a write. An error's body is this too, whatever its status."
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
