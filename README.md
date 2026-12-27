@@ -319,7 +319,7 @@ summary says so.
 
 - Write the line as you open the pull request. A run goes by the description it began with, and so does a run of it again: a line
   that is added later counts from the next push.
-- The branch has to be one of this repo's own, not a fork's, since what is on it runs.
+- The branch has to be one of this repo's own, since what is on it runs. A fork's is left out, and the summary says so.
 - Once it is merged the line does nothing. A service's run on its own `main` never goes by it.
 
 ### Taking something away

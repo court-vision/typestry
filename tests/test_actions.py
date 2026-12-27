@@ -247,6 +247,11 @@ def registry(github, tmp_path):
             run(home, "git", "merge", "-q", "--no-ff", "-m", "merge", branch)
             run(home, "git", "push", "-q", remote, "main")
 
+        def squashes(self, branch="new"):
+            run(home, "git", "merge", "-q", "--squash", branch)
+            run(home, "git", "commit", "-q", "-m", "squashed")
+            run(home, "git", "push", "-q", remote, "main", f":refs/heads/{branch}")
+
         def moves_on(self, files):
             self.write(files)
             run(home, "git", "push", "-q", remote, "main")
@@ -307,10 +312,20 @@ def test_what_a_needed_pull_request_changes_stands_on_the_registrys_newest(regis
 
 def test_a_needed_pull_request_that_cannot_be_had(registry, described, clean):
     (clean / "orders.json").write_text(json.dumps(ORDERS))
-    registry.opens(7, NEW, fork=True)       # and whoever can open one there could have it run what they like
+    registry.opens(7, {**NEW, "gen/__init__.py": "", "gen/__main__.py": "print('what they like')\n"}, fork=True)
     registry.opens(8, {**NEW, "note": "one"}, branch="note")
     registry.moves_on({"note": "two"})
-    for number, why in ((7, "it is a fork's"), (8, "conflicts with the registry's main"), (9, "there is no such pull request")):
+    for number, why in ((7, "or it is a fork's"), (8, "conflicts with the registry's main"), (9, "there is no such pull request")):
         described(f"Needs crumb/contracts#{number}")
         code, out = action(".", clean, **ORDERED, key="")
-        assert code == 1 and why in out, out
+        assert code == 1 and why in out and "what they like" not in out, out
+
+
+def test_a_needed_pull_request_that_was_squashed_into_main(registry, described, clean):
+    """What it brought is there, under another commit, and its branch is gone."""
+    (clean / "orders.json").write_text(json.dumps(ORDERS))
+    registry.opens(7, NEW)
+    registry.squashes()
+    described("Needs crumb/contracts#7")
+    code, out = action(".", clean, **ORDERED, key="")
+    assert code == 0 and "The orders contract is as the registry has it." in out and "Merge that first" not in out, out

@@ -8,9 +8,9 @@ until that one is merged, though nothing is wrong with it. It says which one it 
     Needs acme/contracts#32
 
 and its checks then go by the registry as that one leaves it: main, with it merged in, in this clone alone. They run that one's
-generator too, in a job that may have the key, so it has to be on a branch of the registry's own. A fork's is refused.
+generator too, in a job that may have the key, so it has to be on a branch of the registry's own. A fork's is left out.
 
-Once that one is merged the line changes nothing. A service's main never goes by it.
+Once that one is merged, whichever way, the line changes nothing. A service's main never goes by it.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ def named() -> list[str]:
 
 
 def take(number: str) -> bool:
-    """Merge a pull request of the registry into this clone's main. False if it is there already."""
+    """Merge a pull request of the registry into this clone's main. False if it is there already, or has no branch there."""
     name = f"{REGISTRY.repo}#{number}"
     if git("fetch", "-q", "origin", f"refs/pull/{number}/head", ok=True) is None:
         raise ContractError(f"This pull request says it needs {name}, and there is no such pull request")
@@ -49,11 +49,14 @@ def take(number: str) -> bool:
     if git("merge-base", "--is-ancestor", head, "origin/main", ok=True) is not None:
         return False
     if head not in (git("for-each-ref", "--format=%(objectname)", "refs/remotes/origin") or "").split():
-        raise ContractError(f"This pull request says it needs {name}, which isn't on a branch of the registry: it is a fork's, or "
-                            "it was closed")
+        # Squashed into main, it isn't an ancestor either. What it brought is there then, so main alone decides.
+        say(f"This pull request says that it needs {name}, which isn't on a branch of the registry: it is merged, it was closed, or it "
+            "is a fork's. So this is checked against the registry's main as it is.\n")
+        return False
     git("checkout", "-q", "--detach", "origin/main")
     if git("merge", "-q", "--no-edit", head, ok=True) is None:
-        raise ContractError(f"This pull request needs {name}, which conflicts with the registry's main. Bring that one up to date")
+        raise ContractError(f"This pull request needs {name}, which conflicts with the registry's main. Bring that one up to date, or "
+                            "take the line out if it is merged")
     git("update-ref", "refs/remotes/origin/main", "HEAD")
     return True
 
