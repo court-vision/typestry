@@ -47478,7 +47478,7 @@
     },
     "/v1/internal/yahoo/callback": {
       "get": {
-        "description": "Handle Yahoo OAuth callback.\n\nThis endpoint is called by Yahoo after the user authorizes the app.\nIt exchanges the authorization code for tokens and redirects to the frontend.",
+        "description": "Handle Yahoo OAuth callback.\n\nThis endpoint is called by Yahoo after the user authorizes the app.\nIt exchanges the authorization code for tokens and redirects to the frontend.\nAnybody can call it, so how it went is measured only with a state that we signed.",
         "operationId": "yahoo_callback",
         "parameters": [
           {
