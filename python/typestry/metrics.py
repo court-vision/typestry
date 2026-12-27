@@ -1,0 +1,129 @@
+# Generated from schemas/metrics.json by python -m gen. Do not edit.
+"""The contract of the metrics proxy. Takes what every service measures, keeps it, and says when something
+is wrong.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal, NotRequired, TypedDict
+
+from typestry import Route
+
+# What a rule looks for.
+type RuleKind = Literal[
+    # So many failures one after another, with nothing that went well in between.
+    "in_a_row",
+]
+
+# How loud an alert is.
+type Level = Literal[
+    # Something to look at. It waits for the morning.
+    "warning",
+    # Something to stop for. It is sent at once, and so is the word that it recovered.
+    "critical",
+]
+
+# How the thing that a point is about went.
+type Outcome = Literal[
+    # It went as it should.
+    "ok",
+    # A normal no. It is kept and counted, and no rule looks at it.
+    "refused",
+    # It went wrong. Only this can open an alert.
+    "failed",
+]
+
+
+class Metrics(TypedDict):
+    # These come on top of what the service said before. Left out, they are all of them, and one that is
+    # missing is no longer measured.
+    adds: NotRequired[bool]
+    metrics: list[Metric]
+    service: str
+
+
+class Metric(TypedDict):
+    # What one point of it is.
+    about: str
+    name: str
+    rules: NotRequired[list[Rule]]
+    # What its subjects are: job, route, check.
+    subject: NotRequired[str]
+    # What its value is in: ms, rows, usd.
+    unit: NotRequired[str]
+
+
+class Rule(TypedDict):
+    # A label. The failures then have to come from so many different ones of it, whatever their subject. Left
+    # out, each subject is looked at by itself.
+    across: NotRequired[str]
+    # How many in a row.
+    count: int
+    # What to do about it. An alert that can't say so is noise.
+    do: str
+    kind: RuleKind
+    level: Level
+    # What is wrong, in a few words.
+    title: str
+
+
+class MetricsKnown(TypedDict):
+    pace: Pace
+
+
+class Pace(TypedDict):
+    # How many make a batch that doesn't wait.
+    full: int
+    # How long to gather points before sending them.
+    gather_ms: int
+    # How many to hold at most, while nothing takes them.
+    hold: int
+    # By metric, what share of its successes to send, where that isn't all of them. Everything else is always
+    # sent.
+    shares: NotRequired[dict[str, float]]
+
+
+class Points(TypedDict):
+    points: list[Point]
+    # Who sends it.
+    service: str
+
+
+class Point(TypedDict):
+    # When it happened, not when it was sent. (RFC 3339)
+    at: str
+    # Anything that helps to look into it. It is kept as it came, and nothing here reads it.
+    detail: NotRequired[Any]
+    # The sender makes it up, so a batch that is sent twice is kept once.
+    id: str
+    # What else to tell points apart by. Ids and small sets, never a name or an address.
+    labels: NotRequired[dict[str, str]]
+    # What was measured, such as job.run.
+    metric: str
+    outcome: Outcome
+    # How many it counts for, when the sender was asked to send only a share. 1 when it is left out.
+    stands_for: NotRequired[int]
+    # Which one of them: the job, the route, the check. One of a small set.
+    subject: NotRequired[str]
+    # The one number, in the metric's unit.
+    value: NotRequired[float]
+    # Why it was refused or failed, in a line.
+    why: NotRequired[str]
+
+
+class PointsTaken(TypedDict):
+    # How many were here already, from a batch whose answer got lost.
+    known: int
+    # How many were too old to keep, or from the future.
+    left_out: int
+    pace: Pace
+    saved: int
+    # Metrics in it that the service hasn't said anything about, so no rule was checked. Say what they are.
+    unsaid: NotRequired[list[str]]
+
+
+KNOW_METRICS: Route[Metrics, MetricsKnown] = Route(
+    "know_metrics", "POST", "/v1/metrics", Metrics, MetricsKnown)
+
+TAKE_POINTS: Route[Points, PointsTaken] = Route(
+    "take_points", "POST", "/v1/points", Points, PointsTaken)
