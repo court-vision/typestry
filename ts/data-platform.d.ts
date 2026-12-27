@@ -50,7 +50,12 @@ export type TimedObject =
   /** what the stored news says about a player's next game, read by a model. The key is `nba` */
   | "NewsReader"
   /** a team Dime runs, by its id: its check-ins (the backend's steps) */
-  | "Team";
+  | "Team"
+  /**
+   * a fantasy league somebody here has a team in, by its id: whether ESPN's answer about it has
+   * changed
+   */
+  | "League";
 
 /** Whether a player plays, as every source together has it. */
 export type Verdict =
@@ -297,6 +302,8 @@ export interface Look {
   night?: NightMemory | null;
   /** the object's mark, as its last answer gave it; none: it has none yet */
   mark?: string | null;
+  /** a League's: somebody has it open until then; none: nobody has (RFC 3339) */
+  open_until?: string | null;
 }
 
 /**

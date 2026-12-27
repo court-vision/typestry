@@ -19,8 +19,9 @@ from dataclasses import replace
 from typing import Iterable, Union
 
 from gen.contract import Choice, Command, Contract, Message, Names, Route, Scalar, Shape, Words, sayable
+from gen.documents import REGISTRY
 
-INITIALISMS = {"id": "ID", "nba": "NBA", "espn": "ESPN", "api": "API", "url": "URL", "http": "HTTP", "json": "JSON"}
+INITIALISMS = {word.lower(): word for word in ("ID", "API", "URL", "HTTP", "JSON", *REGISTRY.initialisms)}
 KINDS = {"text": "string", "int": "int", "number": "float64", "bool": "bool", "date": "string", "time": "time.Time",
          "row": "json.RawMessage", "any": "json.RawMessage", "words": "string"}
 KEYWORDS = ("break case chan const continue default defer else fallthrough for func go goto if import interface map "
@@ -36,7 +37,7 @@ def _package(contract: Contract) -> str:
 
 
 def name(source: str) -> str:
-    """snake_case or CamelCase, as Go writes it: espn_player_id and EspnPlayerId are ESPNPlayerID."""
+    """snake_case or CamelCase, as Go writes it: invoice_id and InvoiceId are InvoiceID."""
     parts = re.findall(r"[A-Z]+(?![a-z])|[A-Z][a-z]*|[a-z]+|[0-9]+", source)
     return "".join(INITIALISMS.get(p.lower(), p[0].upper() + p[1:]) for p in parts)
 

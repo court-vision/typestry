@@ -6,7 +6,7 @@ fresh clone of the registry's main:
 
 With --branch (a pull request) the contract goes to the registry's branch <service>/<name>, with the types
 generated from it, and the summary says which commit a reader pins. A change that an older build can't take is
-refused. The registry's main takes changes by pull request only, as every repo's does, so that branch is merged
+refused, and so is one that takes away what a reader still uses (readers.py). The registry's main takes changes by pull request only, as every repo's does, so that branch is merged
 there by one, before the service's own. Without --branch (the service's main) this makes sure that it was.
 
 A document nobody pins (documents.py) needs no commit to point at: a pull request's is only checked, and the
@@ -25,13 +25,16 @@ import subprocess
 from pathlib import Path
 from typing import Any, Optional
 
+from gen import catalog, package
 from gen.changes import breaks
 from gen.contract import read
-from gen.documents import about
+from gen.documents import REGISTRY, about
 from gen.generate import WRITERS, generate, paths
+from gen.readers import still_used
 
-ARCHIVE = "https://github.com/court-vision/typestry/archive/{sha}.tar.gz"   # needs neither git nor GitHub's API
-MERGE = "https://github.com/court-vision/typestry/compare/main...{branch}?expand=1"
+REPO = f"https://github.com/{REGISTRY.repo}"
+ARCHIVE = REPO + "/archive/{sha}.tar.gz"      # needs neither git nor GitHub's API
+MERGE = REPO + "/compare/main...{branch}?expand=1"
 
 
 def git(*args: str, ok: bool = False) -> Optional[str]:
@@ -42,8 +45,9 @@ def git(*args: str, ok: bool = False) -> Optional[str]:
     return None if done.returncode else done.stdout.strip()
 
 
-def say(text: str) -> None:
-    print(text)
+def say(text: str, as_a: str = "") -> None:
+    """In the log and the run's summary. `as_a`: "warning", to be seen on the pull request too."""
+    print(f"::{as_a}::{text.strip()}" if as_a and "GITHUB_ACTIONS" in os.environ else text)
     if path := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(path, "a") as f:
             f.write(text + "\n")
@@ -80,13 +84,29 @@ class Publish:
                 + "\n".join(f"- {line}" for line in found))
         return bool(found)
 
+    def in_use(self) -> bool:
+        """Whether a reader still uses something that this takes away."""
+        now = self.on(self.home)
+        found = still_used(read(self.service, now), self.contract, self.about, git) if now is not None else None
+        if not found:
+            return False
+        if found.lines:
+            say(f"This takes away what is still used of the {self.service} contract:\n\n" + "\n".join(f"- {line}." for line in found.lines)
+                + "\n\nLet go of it there first. A reader says what it uses when its checks run on its main: run this again after that.\n")
+        else:
+            say(f"No reader uses what this takes away from the {self.service} contract, by their own reports: {found.taken}.")
+        for note in found.notes:
+            say(f"\n{note}.", as_a="warning")
+        return bool(found.lines)
+
     def write(self, message: str) -> None:
         """Commit the contract and every type generated from it, over whatever is checked out."""
         (self.root / self.schema).parent.mkdir(exist_ok=True)
         (self.root / self.schema).write_text(json.dumps(self.document, indent=2, ensure_ascii=False) + "\n")
         generate(self.root)
-        folders = ["catalog", *(writer.path(self.contract).split("/")[0] for writer in WRITERS.values())]
-        git("add", "-A", "schemas", *(f for f in folders if (self.root / f).exists() or git("ls-files", f)))
+        written = (catalog.INDEX, *package.files(), *(writer.path(self.contract) for writer in WRITERS.values()))
+        tops = dict.fromkeys(path.split("/")[0] for path in written)
+        git("add", "-A", "schemas", *(top for top in tops if (self.root / top).exists() or git("ls-files", top)))
         merging = git("rev-parse", "-q", "--verify", "MERGE_HEAD", ok=True)
         if merging or git("diff", "--cached", "--quiet", ok=True) is None:
             git("commit", "-q", "-m", message)
@@ -117,7 +137,7 @@ class Publish:
         if self.on(self.home) == self.document:
             say(f"The {self.service} contract is as the registry has it.")
             return 0
-        if self.refused():
+        if any((self.refused(), self.in_use())):
             return 1
         if not self.about.pinned:
             say(f"The {self.service} contract changed, in a way an older build can take. Nobody pins it, so it is published "
@@ -134,9 +154,9 @@ class Publish:
 
     def pinned(self, branch: str, sha: str) -> int:
         """Say which commit to pin: the very one read or pushed here, since a branch may move on."""
-        how = {"go": f"Go: `go get {(git('show', f'{sha}:go/go.mod') or '').split()[1]}@{sha} && go mod tidy`",
+        how = {"go": f"Go: `go get github.com/{REGISTRY.repo}/go@{sha} && go mod tidy`",
                "typescript": f"TypeScript: `bun add -d {ARCHIVE.format(sha=sha)}`",
-               "python": f"Python: `typestry @ {ARCHIVE.format(sha=sha)}` in its requirements"}
+               "python": f"Python: `{REGISTRY.package} @ {ARCHIVE.format(sha=sha)}` in its requirements"}
         say(f"The {self.service} contract changed. The registry has it on `{branch}`; a reader pins\n\n    {sha}\n\n"
             + "\n".join(f"- {how[language]}" for language in self.about.languages)
             + f"\n\nMerge it into the registry's main with a merge commit, before this one: {MERGE.format(branch=branch)}")

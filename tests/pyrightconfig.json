@@ -1,0 +1,6 @@
+{
+  "include": ["reader.py"],
+  "pythonVersion": "3.12",
+  "typeCheckingMode": "basic",
+  "reportUnnecessaryTypeIgnoreComment": "error"
+}

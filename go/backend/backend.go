@@ -566,6 +566,12 @@ type Timer struct {
 	DueAt time.Time `json:"due_at"`
 }
 
+// OpenLeague: Somebody has a league open.
+type OpenLeague struct {
+	// how long that holds; said again while they do
+	Until time.Time `json:"until"`
+}
+
 // PickupStepResp: The envelope around a pickup step's answer.
 type PickupStepResp struct {
 	Status APIStatus `json:"status"`
@@ -845,6 +851,19 @@ const (
 
 // CalendarCommands is every one of them, for the service that serves Calendar to check itself against.
 var CalendarCommands = []string{CalendarLookCommand}
+
+// LeagueObject is the Restate object that these commands go to.
+const LeagueObject = "League"
+
+// The commands the Court Vision backend sends to League, by the handler that takes each.
+const (
+	// Somebody has the league open: ask ESPN whether it has changed every few seconds until then. The key
+	// is the league's id. Takes an OpenLeague, answers a Told.
+	LeagueOpenCommand = "open"
+)
+
+// LeagueCommands is every one of them, for the service that serves League to check itself against.
+var LeagueCommands = []string{LeagueOpenCommand}
 
 // WritePickupPath is where WritePickup is served (POST). Store the checked row under its id. Run
 // again, it answers the row it stored. Takes a SchedulePickup, answers a PickupStepResp.

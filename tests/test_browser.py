@@ -29,7 +29,7 @@ def tagged(*names):
 
 API = {
     "openapi": "3.1.0",
-    "info": {"title": "Court Vision API", "version": "1"},
+    "info": {"title": "Acme API", "version": "1"},
     "paths": {
         "/week/{team_id}": {
             "get": {"operationId": "read_week", "responses": {"200": body(ref("Week"))}, "parameters": [
@@ -63,7 +63,7 @@ def api():
 
 
 def test_what_typescript_makes_of_it(api):
-    text = typescript.write(read("backend-api", api))
+    text = typescript.write(read("site-api", api))
     for line in ("part: Table | Chart;", "parts: (Table | Chart)[];", "note: number | string | null;", "keepers: KeeperOutput[];",
                  'side?: "you" | "them";', 'sides?: ("you" | "them")[];', "size?: 5 | 8 | null;", 'kind?: "week";', "Id: number;",
                  "bare?: unknown[];", '"fg%"?: number;', "round?: number | null;", "round: number | null;",
@@ -80,52 +80,69 @@ def test_a_file_of_the_pages_own(api, tmp_path, capsys):
     assert cli.main(ask) == 0
     alone = (tmp_path / "api.ts").read_text()
     ask.append("--service")
-    assert cli.main([*ask, "backend-api"]) == 0
+    assert cli.main([*ask, "site-api"]) == 0
     text = (tmp_path / "api.ts").read_text()
-    assert text.startswith("// Generated from backend-api's contract by typestry") and "export interface KeeperInput {" in text
+    assert text.startswith("// Generated from site-api's contract by typestry") and "export interface KeeperInput {" in text
     assert alone.startswith("// Generated from this repo's own API by typestry") and alone.split("\n", 1)[1] == text.split("\n", 1)[1]
     index = text[text.index("export interface components {\n  schemas: {\n"):text.index("export interface routes {\n")]
     assert '    "Keeper-Input": KeeperInput;\n' in index and index.count(";\n") == len(api["components"]["schemas"]) + 1
-    assert cli.main([*ask, "backend"]) == 1 and "backend has no readers in TypeScript" in capsys.readouterr().err
-    assert cli.main([*ask, "pages"]) == 1 and "Add it to gen/documents.py" in capsys.readouterr().err
+    assert cli.main([*ask, "flows"]) == 1 and "flows has no readers in TypeScript" in capsys.readouterr().err
+    assert cli.main([*ask, "pages"]) == 1 and "Add it to typestry.toml" in capsys.readouterr().err
 
 
 def test_every_route_by_its_method_and_path(api):
     api["paths"]["/turns"]["post"].update(deprecated=True, requestBody=body(ref("Table")))
     api["paths"]["/turns"]["delete"] = {"operationId": "forget", "responses": {"204": {"description": "Gone"}}}
-    text = typescript.drop_in(read("backend-api", api))
+    # A route that says nothing of who may call it goes by what the whole document says.
+    api["security"] = [{"Session": []}]
+    api["paths"]["/week/{team_id}"]["get"]["security"] = [{"Session": []}, {"Seal": [], "Key": []}]
+    api["paths"]["/turns"]["post"]["security"] = []
+    api["paths"]["/turns"]["delete"]["security"] = [{"Session": []}, {}]
+    text = typescript.drop_in(read("site-api", api))
     assert text[text.index("export interface routes {"):] == """\
 export interface routes {
   "GET /week/{team_id}": {
+    path: {
+      team_id: number;
+    };
     query: {
       /** (YYYY-MM-DD) */
       day?: string;
       /** Left out, it reads as 20. */
       limit?: number;
     };
+    security: "Session" | "Key and Seal";
     takes: undefined;
     answers: Week;
   };
   "PUT /week/{team_id}": {
+    path: {
+      team_id: string;
+    };
     query: undefined;
+    security: "Session";
     takes?: KeeperInput | null;
     answers: unknown;
   };
   /** @deprecated It is going away. */
   "POST /turns": {
+    path: undefined;
     query: undefined;
+    security: undefined;
     takes: Table;
     answers: unknown;
   };
   "DELETE /turns": {
+    path: undefined;
     query: undefined;
+    security: "Session" | undefined;
     takes: undefined;
     answers: undefined;
   };
 }
 """
     # Only here: the modules are for readers who don't call the service.
-    assert "routes" not in typescript.write(read("backend-api", api))
+    assert "routes" not in typescript.write(read("site-api", api))
 
 
 def only(api, path, method="get", **schemas):
@@ -135,12 +152,19 @@ def only(api, path, method="get", **schemas):
     return api
 
 
+def test_what_a_path_takes_for_all_its_routes(api):
+    week = api["paths"]["/week/{team_id}"]
+    week["parameters"] = [week["get"]["parameters"].pop(0), {"in": "query", "name": "day", "schema": {"type": "integer"}}]
+    read_week, write_week = read("site-api", api).routes[:2]
+    assert [r.params["team_id"].shape.kind for r in (read_week, write_week)] == ["int", "int"]
+    # A route's own goes before its path's.
+    assert (read_week.query["day"].shape.kind, write_week.query["day"].shape.kind) == ("date", "int")
+    assert list(read_week.query) == ["day", "limit"]
+
+
 @pytest.mark.parametrize("edit, says", [
-    (lambda d: only(d, "/week/{team_id}"), "GET /week/{team_id} takes day, limit outside its path and body; put it in the body"),
     (lambda d: only(d, "/week/{team_id}", "put"), "PUT /week/{team_id} takes what may be null or left out; say it is required, or put it in a message"),
     (lambda d: only(d, "/turns", "post"), "POST /turns answers with a stream of events"),
-    (lambda d: week(d, note={"anyOf": [NUMBER, TEXT]}), "Week.note is one of 2 shapes"),
-    (lambda d: week(d, note={"type": "array", "items": tagged("Table", "Chart")}), "Week.note is one of 2 shapes"),
     (lambda d: week(d, note={"enum": ["a", "b"]}), "Week.note is one of 2 values; a set of words gets a name of its own"),
     (lambda d: week(d, note={"const": 5}), "Week.note is one of 1 values"),
     (lambda d: week(d, note=maybe(TEXT, default="none")), "Week.note defaults to 'none', which a reader takes for null"),
@@ -148,11 +172,38 @@ def only(api, path, method="get", **schemas):
 ])
 @pytest.mark.parametrize("writer", [golang, python])
 def test_what_go_and_python_cant_say_is_named(api, writer, edit, says):
-    contract = read("backend-api", edit(api))
+    contract = read("site-api", edit(api))
     typescript.write(contract)
     with pytest.raises(ContractError) as caught:
         writer.write(contract)
     assert says in str(caught.value) and str(caught.value).startswith(("Go: ", "Python: "))
+
+
+@pytest.mark.parametrize("edit, says, line", [
+    (lambda d: only(d, "/week/{team_id}", Week=message()), "GET /week/{team_id} takes day, limit outside its path and body; put it in the body",
+     "    limit: NotRequired[int]"),
+    (lambda d: week(d, note={"anyOf": [NUMBER, TEXT]}), "Week.note is one of 2 shapes", "    note: NotRequired[float | str]"),
+    (lambda d: week(d, note={"type": "array", "items": tagged("Table", "Chart")}), "Week.note is one of 2 shapes",
+     "    note: NotRequired[list[Table | Chart]]"),
+])
+def test_what_only_go_cant_say(api, edit, says, line):
+    contract = read("site-api", edit(api))
+    assert line in python.write(contract).splitlines()
+    with pytest.raises(ContractError) as caught:
+        golang.write(contract)
+    assert says in str(caught.value)
+
+
+@pytest.mark.parametrize("name, schema, says", [
+    ("Day", TEXT, "GET /week/{team_id} ?Day is not a lower_case or camelCase name"),
+    ("side", {"enum": ["you", "them"]}, "GET /week/{team_id} ?side is one of 2 values; a set of words gets a name of its own"),
+])
+def test_a_query_python_cant_say_is_named(api, name, schema, says):
+    api = only(api, "/week/{team_id}", Week=message())
+    api["paths"]["/week/{team_id}"]["get"]["parameters"].append({"in": "query", "name": name, "schema": schema})
+    with pytest.raises(ContractError) as caught:
+        python.write(read("site-api", api))
+    assert says in str(caught.value)
 
 
 def week(d, **fields):
@@ -174,7 +225,7 @@ def week(d, **fields):
 def test_what_no_language_can_say(api, edit, says):
     edit(api)
     with pytest.raises(ContractError) as caught:
-        read("backend-api", api)
+        read("site-api", api)
     assert says in str(caught.value)
 
 
@@ -228,16 +279,16 @@ def query(d):
     (lambda d: d["paths"]["/turns"]["post"].update(requestBody=body(ref("Table"))), ["takes was nothing, now Table (a message)"]),
 ])
 def test_what_an_open_page_can_take(api, edit, says):
-    old = read("backend-api", copy.deepcopy(api))
+    old = read("site-api", copy.deepcopy(api))
     edit(api)
-    lines = breaks(old, read("backend-api", api), DOCUMENTS["backend-api"])
+    lines = breaks(old, read("site-api", api), DOCUMENTS["site-api"])
     assert len(lines) == len(says) and all(s in line for s, line in zip(says, lines)), lines
 
 
 def test_a_message_that_becomes_one_of_several(api):
     """A page reads it without asking which it is, so another one there isn't stepped over."""
     schemas(api)["Week"]["properties"]["part"] = ref("Table")
-    old = read("backend-api", copy.deepcopy(api))
+    old = read("site-api", copy.deepcopy(api))
     schemas(api)["Week"]["properties"]["part"] = tagged("Table", "Chart")
-    line, = breaks(old, read("backend-api", api), DOCUMENTS["backend-api"])
+    line, = breaks(old, read("site-api", api), DOCUMENTS["site-api"])
     assert line == "Week.part was Table (a message), now Table or Chart"

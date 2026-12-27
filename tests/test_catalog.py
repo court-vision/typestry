@@ -3,8 +3,6 @@ What the page that shows every message reads: a contract's calls and types in no
 """
 
 import json
-import re
-from pathlib import Path
 
 from conftest import maybe
 from test_browser import API
@@ -14,8 +12,6 @@ from gen.contract import read
 from gen.documents import DOCUMENTS
 from gen.generate import generate
 
-ROOT = Path(__file__).resolve().parent.parent
-THE_TABLE = tuple(DOCUMENTS)       # as it is, before conftest adds the tests' own services
 
 
 def shown(service, document):
@@ -26,7 +22,7 @@ def shown(service, document):
 def test_a_kept_document(document):
     document["components"]["schemas"]["CancelPickup"]["properties"]["quiet"].update(default=True, deprecated=True)
     found, types, calls = shown("desk", document)
-    assert (found["document"], found["title"], found["says"]) == ("desk", "Court Vision desk", "What the desk serves")
+    assert (found["document"], found["title"], found["says"]) == ("desk", "Acme desk", "What the desk serves")
     assert calls == {
         "Pickup/cancel": {"name": "Pickup/cancel", "kind": "command", "says": "Call it off.", "takes": "CancelPickup", "answers": "Answer"},
         "cancel_pickup": {"name": "cancel_pickup", "kind": "route", "at": "POST /pickups/{pickup_id}/cancel",
@@ -42,7 +38,7 @@ def test_a_kept_document(document):
 
 
 def test_a_page_s_document():
-    _, types, calls = shown("backend-api", API)
+    _, types, calls = shown("site-api", API)
     assert calls["read_week"]["query"] == [{"name": "day", "type": "date", "optional": True, "null": True},
                                            {"name": "limit", "type": "int", "optional": True, "limits": {"maximum": 100}, "default": 20}]
     assert (calls["write_week"]["takes"], calls["turn"]["answers"]) == ("KeeperInput | null", "events")
@@ -63,17 +59,19 @@ def test_shapes_inside_shapes(document):
 
 def test_the_table():
     rows = {d["name"]: d for d in json.loads(catalog.index())["documents"]}
-    assert rows.keys() == DOCUMENTS.keys() and all(rows[name]["why"] for name in THE_TABLE)
-    assert rows["backend-api"] == {"name": "backend-api", "service": "backend", "readers": {"frontend": "typescript"}, "kept": False,
-                                   "why": DOCUMENTS["backend-api"].why, "branch": "backend-api/main"}
-    assert rows["backend"]["branch"] == "main" and rows["backend"]["service"] == "backend"
+    assert rows.keys() == DOCUMENTS.keys()
+    assert rows["site-api"] == {"name": "site-api", "service": "server", "readers": {"site": "typescript"}, "kept": False,
+                                "why": "Only a page calls it.", "branch": "site-api/main"}
+    assert rows["flows"]["branch"] == "main" and rows["flows"]["service"] == "flows"
 
 
-def test_the_readme_has_the_same_table():
-    rows = {line.split("`")[1]: line for line in (ROOT / "README.md").read_text().splitlines() if re.match(r"\| `[a-z-]+` \| ", line)}
-    for name in THE_TABLE:
-        about, row = DOCUMENTS[name], rows[name]
-        assert all(reader in row for reader in about.readers) and ("| kept" in row) == about.kept != ("| live |" in row), row
+def test_the_same_table_to_read(document):
+    document["info"]["description"] = "What the desk | serves,\nto anyone"
+    text = catalog.readme([read("desk", document)])
+    assert "What Acme's services say to each other. Kept messages outlive" in text
+    assert "| [`desk`](desk.json) | What the desk \\| serves, to anyone | desk | a (Go), b (TypeScript), c (Python) | kept. Restate journals it. |" in text
+    assert "| `flows` | Not published yet. | flows | a (Go) | kept. Nobody has it in TypeScript. |" in text
+    assert "| `site-api` | Its newest is on the branch `site-api/main`. | server | site (TypeScript) | live. Only a page calls it. |" in text
 
 
 def test_a_line_per_type_and_none_for_a_document_that_is_gone(document, tmp_path):

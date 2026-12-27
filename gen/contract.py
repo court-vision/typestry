@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field, replace
-from typing import Any, Iterator, Optional, Union
+from typing import Any, Iterable, Iterator, Optional, Union
 
 METHODS = ("get", "put", "post", "delete", "patch")
 SCALARS = {"string": "text", "integer": "int", "number": "number", "boolean": "bool"}
@@ -141,8 +141,9 @@ class Route:
     name: str
     method: str
     path: str
-    params: tuple[str, ...]            # the ones in the path, in order
+    params: dict[str, Field]           # the ones in the path, in order
     query: dict[str, Field]            # the ones after the ?
+    security: tuple[str, ...]          # the document's name for what the caller shows, or for each that will do. "" is nothing
     takes: Optional[Shape]
     answers: Optional[Shape]
     says: str
@@ -178,6 +179,19 @@ class Contract:
     def all(self, kind: type) -> Iterator[Any]:
         return (t for t in self.types.values() if isinstance(t, kind))
 
+    def within(self, shapes: Iterable[Optional[Shape]]) -> set[str]:
+        """The messages that values of these shapes hold, by name, however deep."""
+        found, todo = set(), [shape for shape in shapes if shape]
+        while todo:
+            shape = todo.pop()
+            todo += shape.inside()
+            if shape.kind == "named" and shape.name not in found:
+                found.add(shape.name)
+                t = self.types[shape.name]
+                todo += [f.shape for f in t.fields.values()] if isinstance(t, Message) else ()
+                todo += [Shape("named", name) for name in t.cases.values()] if isinstance(t, Choice) else ()
+        return {name for name in found if isinstance(self.types[name], Message)}
+
 
 class Names:
     """Two names in a contract may come out as one in a language (team_id and TeamId): say so, don't write it."""
@@ -191,35 +205,41 @@ class Names:
         return name
 
 
-def sayable(contract: Contract, language: str) -> None:
-    """Refuse what only TypeScript can say as it is. Go has no type for a value of several kinds and can't tell a field
-    left out from null; in Go and Python both, a set of words is worth a name, and a route is its path and a body."""
+def sayable(contract: Contract, language: str, *, unions: bool = False, query: bool = False) -> None:
+    """Refuse what only TypeScript can say as it is. Go has no type for a value of several kinds, can't tell a field left
+    out from null, and has a route be its path and a body. Python has the first (`unions`) and the last (`query`). In both,
+    a set of words is worth a name."""
     def refuse(where: str, why: str) -> None:
         raise ContractError(f"{language}: {where} {why}")
 
     def look(where: str, shape: Optional[Shape]) -> None:
         for part in shape.inside() if shape else ():
             look(where, part)
-        if shape and shape.kind == "union":
+        if shape and shape.kind == "union" and not unions:
             refuse(where, f"is one of {len(shape.parts)} shapes; a message has one; a choice gets a name of its own")
         if shape and shape.kind == "words" and (len(shape.words) > 1 or not isinstance(shape.words[0], str)):
             refuse(where, f"is one of {len(shape.words)} values; a set of words gets a name of its own")
         if shape and shape.kind == "stream":
             refuse(where, "with a stream of events; a contract is of messages")
 
+    def named(where: str, f: Field) -> None:
+        if not re.fullmatch(r"[a-z][A-Za-z0-9_]*", f.name):
+            refuse(f"{where}{f.name}", "is not a lower_case or camelCase name")
+        look(f"{where}{f.name}", f.shape)
+
     for call in (*contract.routes, *contract.commands):
         where = f"{call.method} {call.path}" if isinstance(call, Route) else f"command {call.object}/{call.handler}"
-        if isinstance(call, Route) and call.query:
+        if isinstance(call, Route) and call.query and not query:
             refuse(where, f"takes {', '.join(call.query)} outside its path and body; put it in the body")
+        for f in call.query.values() if isinstance(call, Route) else ():
+            named(f"{where} ?", f)
         for end, shape in (("takes", call.takes), ("answers", call.answers)):
             look(f"{where} {end}", shape)
             if shape and shape.nullable:
                 refuse(f"{where} {end}", "what may be null or left out; say it is required, or put it in a message")
     for message in contract.all(Message):
         for f in message.fields.values():
-            if not re.fullmatch(r"[a-z][A-Za-z0-9_]*", f.name):
-                refuse(f"{message.name}.{f.name}", "is not a lower_case or camelCase name")
-            look(f"{message.name}.{f.name}", f.shape)
+            named(f"{message.name}.", f)
             if f.nullable and not f.required and f.default is not None:
                 # Leaving it out and sending null would be two things.
                 refuse(f"{message.name}.{f.name}", f"defaults to {f.default!r}, which a reader takes for null")
@@ -261,19 +281,23 @@ class _Reader:
                 raise ContractError(f"{where}: another route is called {name} too")
             if odd := [p for p in re.findall(r"\{([^}]*)\}", path) if not re.fullmatch(r"[a-z][a-z0-9_]*", p)]:
                 raise ContractError(f"{where}: {odd[0]!r} in its path is not a lower_case name")
-            query: dict[str, Field] = {}
+            given: dict[str, dict[str, Field]] = {"path": {}, "query": {}}
             for p in op.get("parameters", ()):
-                if p["in"] == "query":
-                    about = {**p.get("schema", {}), **{k: p[k] for k in ("description", "deprecated") if k in p}}
-                    query[p["name"]] = self._field(f"{where} ?{p['name']}", p["name"], about, bool(p.get("required")))
-                elif p["in"] != "path":
+                if p["in"] not in given:
                     raise ContractError(f"{where}: takes {p['name']} in its {p['in']}; put it in the body")
-            self.contract.routes.append(Route(name, method.upper(), path, tuple(re.findall(r"\{([^}]+)\}", path)), query,
+                about = {**p.get("schema", {}), **{k: p[k] for k in ("description", "deprecated") if k in p}}
+                mark = "?" if p["in"] == "query" else ""
+                given[p["in"]][p["name"]] = self._field(f"{where} {mark}{p['name']}", p["name"], about, bool(p.get("required")))
+            params = {p: given["path"].get(p) or Field(p, Shape("text"), "", True, False, False) for p in re.findall(r"\{([^}]+)\}", path)}
+            security = tuple(" and ".join(sorted(one)) for one in op.get("security", document.get("security", ())))
+            self.contract.routes.append(Route(name, method.upper(), path, params, given["query"], security,
                                               *self._ends(where, op), _says(op), bool(op.get("deprecated"))))
 
     @staticmethod
     def _operations(items: dict[str, Any]) -> Iterator[tuple[str, str, dict[str, Any]]]:
-        return ((name, method, item[method]) for name, item in items.items() for method in METHODS if method in item)
+        """Each with the parameters its path declares for them all, before its own, which win."""
+        return ((name, method, {**item[method], "parameters": [*item.get("parameters", ()), *item[method].get("parameters", ())]})
+                for name, item in items.items() for method in METHODS if method in item)
 
     def _ends(self, where: str, op: dict[str, Any]) -> tuple[Optional[Shape], Optional[Shape]]:
         """What an operation takes and answers. Other answers than its 2xx are not its contract."""
@@ -391,7 +415,7 @@ class _Reader:
         types, called, schema = self.contract.types, self.contract.called, self.schemas[source]
         if source in called:
             return called[source]
-        name = _camel(source)
+        name = camel(source)
         if not name[:1].isalpha():
             raise ContractError(f"{source}: is not a type's name")
         if name in types:
@@ -441,7 +465,7 @@ class _Reader:
             if case.keys() == {"$ref"} and not beside:
                 cases[word] = self._type(self._ref(name, case))
                 continue
-            cases[word] = name + _camel(word)
+            cases[word] = name + camel(word)
             if cases[word] in self.schemas or cases[word] in self.contract.types:
                 raise ContractError(f"{name}'s {word} case would be {cases[word]}, which is another type's name")
             self._message(cases[word], {**read, "properties": {tag: read["properties"][tag], **read["properties"]}})
@@ -460,7 +484,7 @@ class _Reader:
         return Field(name, shape, _says(about), required, nullable, bool(about.get("deprecated")), default)
 
 
-def _camel(text: str) -> str:
+def camel(text: str) -> str:
     return "".join(w[0].upper() + w[1:] for w in re.findall(r"[A-Za-z0-9]+", text))
 
 

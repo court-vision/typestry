@@ -1,3 +1,4 @@
+# Generated from typestry.toml by python -m gen. Do not edit.
 """
 The Python package's version, made from what is in it. A reader pins a commit, and pip keeps the copy it has
 when another commit's package calls itself the same version, so the version has to change with the types.

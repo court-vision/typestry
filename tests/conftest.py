@@ -1,12 +1,26 @@
+import atexit
 import copy
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
 
 import pytest
 
-from gen.documents import DOCUMENTS, Document
+# The tests' own registry (typestry.toml here), which gen/ is to have before anything imports it, and its Python package.
+os.environ["TYPESTRY_HOME"] = str(Path(__file__).resolve().parent)
+
+from gen import generate  # noqa: E402
+from gen.documents import DOCUMENTS, Document  # noqa: E402
+
+INSTALLED = Path(tempfile.mkdtemp())
+atexit.register(shutil.rmtree, INSTALLED)
+generate.generate(INSTALLED)
+sys.path.insert(0, str(INSTALLED / "python"))
 
 KEPT, LIVE = Document({"a": "go", "b": "typescript"}, kept=True), Document({"c": "python"}, kept=False)
-MADE_UP = ("desk", "de-sk", "scout")      # the tests' own services
-EVERY = Document({"a": "go", "b": "typescript", "c": "python"}, kept=True)      # in every language
+EVERY = DOCUMENTS["desk"]      # in every language
 
 
 def ref(name, **more):
@@ -23,7 +37,7 @@ def body(schema):
 
 DOCUMENT = {
     "openapi": "3.1.0",
-    "info": {"title": "Court Vision desk", "version": "1", "description": "What the desk serves"},
+    "info": {"title": "Acme desk", "version": "1", "description": "What the desk serves"},
     "webhooks": {"Pickup/cancel": {"post": {
         "description": "Call it off.", "operationId": "pickup_cancel",
         "requestBody": body(ref("CancelPickup")), "responses": {"200": body(ref("Answer"))}}}},
@@ -56,9 +70,7 @@ def document():
     return copy.deepcopy(DOCUMENT)
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def table(monkeypatch):
-    """The registry's table of documents, with the services the tests make up."""
-    for service in MADE_UP:
-        monkeypatch.setitem(DOCUMENTS, service, EVERY)
+    """Has a document read by others, or by another rule, than typestry.toml says."""
     return lambda service, document: monkeypatch.setitem(DOCUMENTS, service, document)

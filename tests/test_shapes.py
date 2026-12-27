@@ -12,9 +12,9 @@ import types
 from pathlib import Path
 
 import pytest
-from typestry import Route
+from contracts import Route
 
-from conftest import KEPT, ref
+from conftest import INSTALLED, KEPT, maybe, ref
 
 from gen import golang, python, typescript
 from gen.changes import breaks
@@ -132,6 +132,41 @@ def test_a_docstring_cant_end_early(shapes):
     assert load(shapes).Move.__doc__ == 'A """move""" with a \\ and a "'
 
 
+PAST = [{"in": "query", "name": "night", "required": True, "schema": {"type": "string", "format": "date"}},
+        {"in": "query", "name": "status", "schema": maybe(ref("Status"))},
+        {"in": "query", "name": "days", "description": "How many back", "schema": {"type": "integer", "default": 30}}]
+
+
+def test_what_follows_the_question_mark(shapes):
+    shapes["paths"]["/v1/board"]["post"]["parameters"] = PAST
+    text = python.write(read("shapes", shapes))
+    assert text[text.index("class BoardQuery"):] == '''\
+class BoardQuery(TypedDict):
+    """What may follow the ? of POST /v1/board"""
+
+    # (YYYY-MM-DD)
+    night: str
+    status: NotRequired[Status]
+    # How many back. Left out, it reads as 30.
+    days: NotRequired[int]
+
+
+# A board of players.
+BOARD: Route[Ask, BoardAnswer, BoardQuery] = Route(
+    "board", "POST", "/v1/board", Ask, BoardAnswer, BoardQuery)
+'''
+    module = load(shapes)
+    assert module.BOARD.query is module.BoardQuery and module.BOARD.answers is module.BoardAnswer
+    assert Route[None, int] and Route("LAST", "GET", "/last", None, int).query is None      # a route need not say it has none
+
+
+def test_a_query_named_as_a_message_is(shapes):
+    shapes["paths"]["/v1/board"]["post"].update(parameters=PAST, operationId="best")
+    shapes["components"]["schemas"]["BestQuery"] = shapes["components"]["schemas"].pop("Move")
+    with pytest.raises(ContractError, match="the query of route best and type BestQuery would both be BestQuery"):
+        python.write(read("shapes", json.loads(json.dumps(shapes).replace("schemas/Move", "schemas/BestQuery"))))
+
+
 GO = """package shapes
 
 import ("encoding/json"; "testing")
@@ -157,7 +192,7 @@ func TestItComesThroughUnchanged(t *testing.T) {
 
 @pytest.mark.skipif(not shutil.which("go"), reason="needs Go")
 def test_go_passes_it_on_and_leaves_out_what_isnt_set(shapes, tmp_path):
-    (tmp_path / "go.mod").write_text((ROOT.parent / "go" / "go.mod").read_text())
+    (tmp_path / "go.mod").write_text((INSTALLED / "go" / "go.mod").read_text())
     (tmp_path / "shapes.go").write_text(golang.write(read("shapes", shapes)))
     (tmp_path / "shapes_test.go").write_text(GO % (json.dumps(BOARD), json.dumps(BOARD)))
     assert subprocess.run(["gofmt", "-l", "shapes.go"], cwd=tmp_path, capture_output=True, text=True, check=True).stdout == ""
@@ -169,10 +204,11 @@ def test_go_passes_it_on_and_leaves_out_what_isnt_set(shapes, tmp_path):
 def test_a_type_checker_holds_a_reader_to_it(shapes, tmp_path):
     last = {k: v for k, v in shapes["paths"]["/v1/board"]["post"].items() if k != "requestBody"}
     shapes["paths"]["/v1/last"] = {"get": {**last, "operationId": "last"}}       # a route that takes nothing
+    shapes["paths"]["/v1/past"] = {"get": {**last, "operationId": "past", "parameters": PAST}}       # and one with a query
     (tmp_path / "shapes.py").write_text(python.write(read("shapes", shapes)))
-    for file in (ROOT / "reader.py", ROOT.parent / "pyproject.toml"):
-        shutil.copy(file, tmp_path)
-    (tmp_path / "typestry").symlink_to(ROOT.parent / "python" / "typestry")
+    for file in ("reader.py", "pyrightconfig.json"):
+        shutil.copy(ROOT / file, tmp_path)
+    (tmp_path / "contracts").symlink_to(INSTALLED / "python" / "contracts")
     done = subprocess.run(["pyright", "--pythonpath", sys.executable], cwd=tmp_path, capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
 
@@ -194,7 +230,9 @@ def test_pydantics_words_for_them(document):
         pair={"type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{"type": "integer"}, {"type": "string"}]},
         some={"type": "array", "items": {"anyOf": [number, {"type": "null"}]}},
         thing={"title": "Thing"},
-    ) == {"by_word": "dict[str, float]", "pair": "tuple[int, str]", "some": "list[float | None]", "thing": "Any"}
+        price={"type": "array", "items": {"anyOf": [number, {"type": "string"}, {"type": "null"}]}},
+    ) == {"by_word": "dict[str, float]", "pair": "tuple[int, str]", "some": "list[float | None]", "thing": "Any",
+          "price": "list[float | str | None]"}
 
 
 def test_a_choice_between_messages_with_names_of_their_own(document):
@@ -233,7 +271,6 @@ def test_a_choice_with_a_field_beside_it_has_it_in_every_case(shapes):
     (lambda s: s["Move"].update(additionalProperties={"type": "integer"}), "Move: holds a map beside its own fields"),
     (lambda s: s["BoardAnswer"]["properties"]["now"].pop("minItems"), "BoardAnswer.now: is a list whose first 2 items differ"),
     (lambda s: s["BoardAnswer"]["properties"]["now"].pop("maxItems"), "a tuple has all of them, and no more"),
-    (lambda s: s["BoardAnswer"]["properties"]["ms"].update(type=["integer", "string"]), "BoardAnswer.ms is one of 2 shapes"),
     (lambda s: s["BoardAnswer"]["properties"].update(ms={"type": "object", "properties": {"a": {}}}), "BoardAnswer.ms: can't write"),
     (lambda s: s["BoardAnswer"]["properties"].update(ms=False), "BoardAnswer.ms: can't write a type for False"),
     (lambda s: s.update(Any=s["Move"]) or s["Ask"]["properties"].update(mine=ref("Any"), base=True) or s["Ask"]["required"].append("mine"),

@@ -1106,6 +1106,45 @@
           }
         }
       }
+    },
+    "League/open": {
+      "post": {
+        "summary": "League.open",
+        "description": "Somebody has the league open: ask ESPN whether it has changed every few seconds until then. The key is the league's id.",
+        "operationId": "league_open",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenLeague"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Told"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1627,6 +1666,22 @@
         "type": "integer",
         "exclusiveMinimum": 0.0,
         "description": "a stored news item (nba.news_items.id)"
+      },
+      "OpenLeague": {
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until",
+            "description": "how long that holds; said again while they do"
+          }
+        },
+        "type": "object",
+        "required": [
+          "until"
+        ],
+        "title": "OpenLeague",
+        "description": "Somebody has a league open."
       },
       "PickupAnswer": {
         "properties": {

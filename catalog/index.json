@@ -1,6 +1,7 @@
 {
  "documents": [
   {"name": "backend", "service": "backend", "readers": {"gofer": "go"}, "kept": true, "why": "Steps and commands of the durable flows: Restate journals each one, and may replay it to a later build.", "branch": "main"},
+  {"name": "backend-jobs", "service": "backend", "readers": {"data-platform": "python"}, "kept": false, "why": "A lineup, an analyst's read or the AI spend: the data platform asks, and uses the answer there and then.", "branch": "main"},
   {"name": "data-platform", "service": "data-platform", "readers": {"gofer": "go", "frontend": "typescript"}, "kept": true, "why": "The live-stats answer holds the night's sheet, which the live wire passes on to every open tab.", "branch": "main"},
   {"name": "features", "service": "features", "readers": {"backend": "python", "data-platform": "python"}, "kept": false, "why": "A projection, a lineup or a plan: the backend and data-platform ask and use the answer there and then.", "branch": "main"},
   {"name": "backend-api", "service": "backend", "readers": {"frontend": "typescript"}, "kept": false, "why": "The whole API, which only a page calls. The frontend writes its own file from it (python -m gen types).", "branch": "backend-api/main"}

@@ -46,11 +46,11 @@ ALSO = {"int": ("number",), "date": ("text",), "time": ("text",), "map": ("row",
 
 def breaks(old: Contract, new: Contract, document: Document) -> list[str]:
     """A line for each change from `old` to `new` that an end still on `old`, or a journal it wrote, can't take."""
-    newer = _Reads(new, old, newer=True, checks=True, keeps=document.kept)
-    older = _Reads(old, new, newer=False, checks=document.checked, keeps=document.kept)
+    newer = Reads(new, old, newer=True, checks=True, keeps=document.kept)
+    older = Reads(old, new, newer=False, checks=document.checked, keeps=document.kept)
     asked, answered = ((older, newer), (older, newer)) if document.kept else ((newer,), (older,))
-    now, lines = _calls(new), []
-    for call, was in _calls(old).items():
+    now, lines = calls(new), []
+    for call, was in calls(old).items():
         if call in now:
             for reads in asked if isinstance(was, Route) else ():
                 lines += reads.query(f"{call} ?", was, now[call])
@@ -60,19 +60,19 @@ def breaks(old: Contract, new: Contract, document: Document) -> list[str]:
         elif not was.deprecated:
             lines.append(f"{call} is gone: {GOING}")
     if older.first and not document.kept:       # then a reader that has the word meets what the older service answers
-        ahead = _Reads(new, old, newer=True, checks=True, keeps=False)
+        ahead = Reads(new, old, newer=True, checks=True, keeps=False)
         lines += [f"{line}. The readers go first, for a word that is new here too: make it two changes"
-                  for call, was in _calls(old).items() if call in now
+                  for call, was in calls(old).items() if call in now
                   for line in ahead.body(f"{call} answers", was.answers, now[call].answers)]
     return list(dict.fromkeys(lines))
 
 
-def _calls(contract: Contract) -> dict[str, Union[Route, Command]]:
+def calls(contract: Contract) -> dict[str, Union[Route, Command]]:
     """What is called, by what the check calls it."""
     return {**{f"{r.method} {r.path}": r for r in contract.routes}, **{f"{c.object}/{c.handler}": c for c in contract.commands}}
 
 
-class _Reads:
+class Reads:
     """Whether an end on `reader` takes whatever an end on `writer` writes: a line for each thing it may not."""
 
     def __init__(self, reader: Contract, writer: Contract, *, newer: bool, checks: bool, keeps: bool):

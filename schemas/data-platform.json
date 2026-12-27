@@ -336,6 +336,66 @@
         }
       }
     },
+    "/v1/internal/flows/leagues/{league}/look": {
+      "post": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Look At League",
+        "description": "Ask ESPN whether a fantasy league has changed, and store what has in our copy of it.",
+        "operationId": "look_at_league",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "league",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "a fantasy league as Court Vision keeps it (usr.leagues.id), not ESPN's number for it",
+              "title": "League"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Look"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/internal/flows/news-reader/look": {
       "post": {
         "tags": [
@@ -1337,6 +1397,19 @@
             ],
             "title": "Mark",
             "description": "the object's mark, as its last answer gave it; none: it has none yet"
+          },
+          "open_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Until",
+            "description": "a League's: somebody has it open until then; none: nobody has"
           }
         },
         "type": "object",
@@ -1743,7 +1816,8 @@
           "Calendar",
           "Source",
           "NewsReader",
-          "Team"
+          "Team",
+          "League"
         ],
         "description": "An object of the flows service that this service gives a time.",
         "x-enum-descriptions": [
@@ -1752,7 +1826,8 @@
           "a job of the calendar, by its name",
           "an outside source, by its name: read on the clock's beat",
           "what the stored news says about a player's next game, read by a model. The key is `nba`",
-          "a team Dime runs, by its id: its check-ins (the backend's steps)"
+          "a team Dime runs, by its id: its check-ins (the backend's steps)",
+          "a fantasy league somebody here has a team in, by its id: whether ESPN's answer about it has changed"
         ]
       },
       "Timer": {
