@@ -16784,6 +16784,67 @@
         "title": "InjuredPlayer",
         "type": "object"
       },
+      "KeptLockPlan": {
+        "description": "A roster lock's plan, kept for its send.",
+        "properties": {
+          "add": {
+            "$ref": "#/components/schemas/LockedPlayer",
+            "description": "Whom it is about"
+          },
+          "cancels": {
+            "description": "What protecting him calls off, a line each: the pickup of A Free Agent on Thu 12/24",
+            "items": {
+              "type": "string"
+            },
+            "title": "Cancels",
+            "type": "array"
+          },
+          "id": {
+            "description": "Names it to the send",
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "protect",
+              "unprotect"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "team": {
+            "description": "The fantasy team's name",
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "team",
+          "add",
+          "cancels",
+          "id"
+        ],
+        "title": "KeptLockPlan",
+        "type": "object"
+      },
+      "KeptWritePlan": {
+        "additionalProperties": true,
+        "description": "What a write does, as the shell prints it, kept for its send.",
+        "properties": {
+          "id": {
+            "description": "Names it to the send",
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "KeptWritePlan",
+        "type": "object",
+        "x-message": "features/WritePlan"
+      },
       "LanePlayer": {
         "properties": {
           "name": {
@@ -21155,6 +21216,70 @@
           "timestamp"
         ],
         "title": "LiveRankingsResp",
+        "type": "object"
+      },
+      "LockPlan": {
+        "description": "What the roster lock does, set on a player or lifted, as the shell prints it. The features service has\nno part in it.",
+        "properties": {
+          "add": {
+            "$ref": "#/components/schemas/LockedPlayer",
+            "description": "Whom it is about"
+          },
+          "cancels": {
+            "description": "What protecting him calls off, a line each: the pickup of A Free Agent on Thu 12/24",
+            "items": {
+              "type": "string"
+            },
+            "title": "Cancels",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "protect",
+              "unprotect"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "team": {
+            "description": "The fantasy team's name",
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "team",
+          "add",
+          "cancels"
+        ],
+        "title": "LockPlan",
+        "type": "object"
+      },
+      "LockedPlayer": {
+        "properties": {
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "who": {
+            "title": "Who",
+            "type": "object",
+            "x-message": "features/TerminalPlayer"
+          }
+        },
+        "required": [
+          "who",
+          "team"
+        ],
+        "title": "LockedPlayer",
         "type": "object"
       },
       "MarketChanges": {
@@ -30268,8 +30393,7 @@
                 "items": {
                   "anyOf": [
                     {
-                      "additionalProperties": true,
-                      "type": "object"
+                      "$ref": "#/components/schemas/LineupState"
                     },
                     {
                       "type": "null"
@@ -30282,7 +30406,7 @@
                 "type": "null"
               }
             ],
-            "description": "Each day's lineup as ESPN holds it (`LineupState`), for the writes; null when they are the ones the browser said it holds",
+            "description": "Each day's lineup as ESPN holds it, for the writes; null when they are the ones the browser said it holds",
             "title": "Boards"
           },
           "boards_id": {
@@ -30290,10 +30414,13 @@
             "type": "string"
           },
           "desk": {
-            "additionalProperties": true,
             "description": "Everything the desk draws, with the choices the press leaves",
             "title": "Desk",
-            "type": "object"
+            "type": "object",
+            "x-message": "features/DeskView",
+            "x-without": [
+              "ms"
+            ]
           },
           "lanes": {
             "$ref": "#/components/schemas/StreamLaneListData"
@@ -31071,16 +31198,53 @@
       "SampleTerminalPlanData": {
         "properties": {
           "plan": {
-            "additionalProperties": true,
-            "description": "What the write does, as the shell prints it (`Plan`), without an id: the sample keeps no plans",
-            "title": "Plan",
-            "type": "object"
+            "anyOf": [
+              {
+                "type": "object",
+                "x-message": "features/WritePlan"
+              },
+              {
+                "$ref": "#/components/schemas/LockPlan"
+              }
+            ],
+            "description": "What the write does, as the shell prints it. It has no id: the sample keeps no plans",
+            "title": "Plan"
           },
           "sent": {
-            "additionalProperties": true,
-            "description": "What a `y` adds to `sent`: a lineup, lineups, roster, pickup, cancel_pickup, protect or unprotect send",
-            "title": "Sent",
-            "type": "object"
+            "description": "What a `y` adds to `sent`",
+            "discriminator": {
+              "mapping": {
+                "cancel_pickup": "#/components/schemas/SentCancel",
+                "lineup": "#/components/schemas/SentLineup",
+                "lineups": "#/components/schemas/SentLineups",
+                "pickup": "#/components/schemas/SentPickup",
+                "protect": "#/components/schemas/SentProtect",
+                "roster": "#/components/schemas/SentRoster",
+                "unprotect": "#/components/schemas/SentProtect"
+              },
+              "propertyName": "do"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SentLineup"
+              },
+              {
+                "$ref": "#/components/schemas/SentLineups"
+              },
+              {
+                "$ref": "#/components/schemas/SentRoster"
+              },
+              {
+                "$ref": "#/components/schemas/SentPickup"
+              },
+              {
+                "$ref": "#/components/schemas/SentCancel"
+              },
+              {
+                "$ref": "#/components/schemas/SentProtect"
+              }
+            ],
+            "title": "Sent"
           }
         },
         "required": [
@@ -35282,20 +35446,39 @@
         "title": "TeamUpdateResp",
         "type": "object"
       },
+      "TeamWeekData": {
+        "properties": {
+          "grid": {
+            "description": "Every day's lineup, cells and totals",
+            "title": "Grid",
+            "type": "object",
+            "x-message": "features/WeekGrid"
+          },
+          "source": {
+            "description": "The week's players and games",
+            "title": "Source",
+            "type": "object",
+            "x-message": "features/WeekSource"
+          }
+        },
+        "required": [
+          "source",
+          "grid"
+        ],
+        "title": "TeamWeekData",
+        "type": "object"
+      },
       "TeamWeekResp": {
-        "description": "`data`: the week's players and games (`source`) and every day's lineup, cells and totals (`grid`).",
         "properties": {
           "data": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/TeamWeekData"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Data"
+            ]
           },
           "error_code": {
             "anyOf": [
@@ -35685,13 +35868,16 @@
         "type": "object"
       },
       "TerminalMacroResp": {
-        "description": "`data`: who the macro names, as the shell reads it: `{\"picks\": [{\"player\": ..., \"note\": ...}],\n\"about\": ...}`, each player as the shell names him (`name`, `team`, `pos`, `nbaId`, `espnId`,\n`where`); or `{\"error\": ...}`, why it names nobody (no day to work on, a lineup that can't be\nread, nobody who can be dropped).",
+        "description": "`data`: who the macro names, or why it names nobody (`error`: no day to work on, a lineup that\ncan't be read, nobody who can be dropped).",
         "properties": {
           "data": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "type": "object",
+                "x-message": "features/MacroAnswer",
+                "x-without": [
+                  "ms"
+                ]
               },
               {
                 "type": "null"
@@ -36037,10 +36223,15 @@
       "TerminalPlanData": {
         "properties": {
           "plan": {
-            "additionalProperties": true,
-            "description": "What the write does, as the shell prints it (`Plan`); its `id` names it to the send",
-            "title": "Plan",
-            "type": "object"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeptWritePlan"
+              },
+              {
+                "$ref": "#/components/schemas/KeptLockPlan"
+              }
+            ],
+            "title": "Plan"
           }
         },
         "required": [
@@ -36509,13 +36700,13 @@
         "type": "object"
       },
       "TerminalWeekResp": {
-        "description": "`data`: the terminal's layout of the week (`TeamWeek`: its days, both sides' totals, each\nplayer's cells), what `ls` prints.",
+        "description": "`data`: the terminal's layout of the week (its days, both sides' totals, each player's cells),\nwhat `ls` prints.",
         "properties": {
           "data": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "type": "object",
+                "x-message": "features/TeamWeek"
               },
               {
                 "type": "null"
@@ -37505,8 +37696,7 @@
                 "items": {
                   "anyOf": [
                     {
-                      "additionalProperties": true,
-                      "type": "object"
+                      "$ref": "#/components/schemas/LineupState"
                     },
                     {
                       "type": "null"
@@ -37519,7 +37709,7 @@
                 "type": "null"
               }
             ],
-            "description": "Each day's lineup as ESPN holds it (`LineupState`), for the writes; null when they are the ones the browser said it holds",
+            "description": "Each day's lineup as ESPN holds it, for the writes; null when they are the ones the browser said it holds",
             "title": "Boards"
           },
           "boards_id": {
@@ -37527,10 +37717,13 @@
             "type": "string"
           },
           "desk": {
-            "additionalProperties": true,
             "description": "Everything the desk draws, with the choices the press leaves",
             "title": "Desk",
-            "type": "object"
+            "type": "object",
+            "x-message": "features/DeskView",
+            "x-without": [
+              "ms"
+            ]
           },
           "live_age_ms": {
             "anyOf": [
@@ -37617,10 +37810,13 @@
       "WeekDeskMarketData": {
         "properties": {
           "market": {
-            "additionalProperties": true,
             "description": "The free agents ranked: what each adds, and for whom",
             "title": "Market",
-            "type": "object"
+            "type": "object",
+            "x-message": "features/PoolAnswer",
+            "x-without": [
+              "ms"
+            ]
           },
           "pool": {
             "anyOf": [
@@ -38168,10 +38364,10 @@
             "title": "From"
           },
           "player": {
-            "additionalProperties": true,
-            "description": "The previewed player, as the week's source lists one (camelCase: id, name, team, nbaId, avg, eligible, games, ...)",
+            "description": "The previewed player, as the week's source lists one",
             "title": "Player",
-            "type": "object"
+            "type": "object",
+            "x-message": "features/SourcePlayerIn"
           },
           "replaces": {
             "title": "Replaces",
