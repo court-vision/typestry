@@ -1,6 +1,6 @@
 {
  "reader": "data-platform",
- "at": "2026-12-25T09:13:42Z",
+ "at": "2026-12-27T01:00:11Z",
  "searched": [
   "backend-jobs",
   "features"
@@ -10,8 +10,196 @@
    "name": "data-platform",
    "reads": [
     {
+     "document": "backend-jobs",
+     "pinned": "aa3a44166cfbdcc58dad1d866e7089665d84b206",
+     "names": [
+      "AiBill",
+      "AiCapData",
+      "AiCapLine",
+      "AiCapReq",
+      "AiSpendReport",
+      "AnalystItem",
+      "AnalystProposal",
+      "AnalystReadData",
+      "AnalystReadReq",
+      "AnalystSpendData",
+      "AnalystTeammate",
+      "AnalystUsage",
+      "DailyActionsAdd",
+      "DailyActionsRunData",
+      "DailyActionsRunReq",
+      "LineupEvaluateReq",
+      "LineupEvaluationData",
+      "LineupMoveResult",
+      "LineupUnfilled",
+      "ai_bill",
+      "ai_cap",
+      "ai_spend",
+      "analyst_read",
+      "analyst_spend",
+      "evaluate_lineup",
+      "run_daily_actions"
+     ],
+     "fields": {
+      "AiBill": {
+       "read": [
+        "state"
+       ]
+      },
+      "AiCapReq": {
+       "read": [
+        "author",
+        "line",
+        "monthly_usd",
+        "user_id"
+       ],
+       "sent": [
+        "author",
+        "line",
+        "monthly_usd",
+        "user_id"
+       ]
+      },
+      "AnalystItem": {
+       "sent": [
+        "at",
+        "citable",
+        "kind",
+        "ref",
+        "source",
+        "text"
+       ]
+      },
+      "AnalystProposal": {
+       "read": [
+        "against_owner_note",
+        "cites",
+        "confidence",
+        "decision",
+        "kind",
+        "minutes",
+        "out_for_season",
+        "reason",
+        "return_date",
+        "return_earliest",
+        "return_latest",
+        "review_date",
+        "until_date",
+        "until_player_id",
+        "usage"
+       ]
+      },
+      "AnalystReadData": {
+       "read": [
+        "detail",
+        "outcome",
+        "prompt_version",
+        "proposal",
+        "usage"
+       ]
+      },
+      "AnalystReadReq": {
+       "read": [
+        "player_id"
+       ],
+       "sent": [
+        "as_of",
+        "availability",
+        "bounds",
+        "items",
+        "name",
+        "own_note",
+        "owner_note",
+        "player_id",
+        "projection",
+        "reasons",
+        "recent_games",
+        "season",
+        "team",
+        "teammates"
+       ]
+      },
+      "AnalystSpendData": {
+       "read": [
+        "enabled",
+        "model",
+        "month_cap_micros",
+        "month_spent_micros",
+        "prompt_version",
+        "read_max_micros"
+       ]
+      },
+      "AnalystTeammate": {
+       "sent": [
+        "expected_return",
+        "minutes",
+        "name",
+        "out",
+        "player_id",
+        "status"
+       ]
+      },
+      "AnalystUsage": {
+       "read": [
+        "cache_creation_input_tokens",
+        "cache_read_input_tokens",
+        "cost_micros",
+        "input_tokens",
+        "model",
+        "output_tokens"
+       ]
+      },
+      "DailyActionsRunData": {
+       "read": [
+        "adds",
+        "first_game_time_et",
+        "held",
+        "ir_moves",
+        "open_spots",
+        "outcome",
+        "reason"
+       ]
+      },
+      "DailyActionsRunReq": {
+       "read": [
+        "nba_date",
+        "team_id",
+        "user_id"
+       ],
+       "sent": [
+        "nba_date",
+        "team_id",
+        "user_id"
+       ]
+      },
+      "LineupEvaluateReq": {
+       "read": [
+        "apply",
+        "nba_date",
+        "team_id",
+        "user_id"
+       ],
+       "sent": [
+        "apply",
+        "nba_date",
+        "team_id",
+        "user_id"
+       ]
+      },
+      "LineupEvaluationData": {
+       "read": [
+        "moves",
+        "outcome",
+        "reason",
+        "unfilled",
+        "verified"
+       ]
+      }
+     }
+    },
+    {
      "document": "features",
-     "pinned": "b6a90399eed0ef33b7564c33df982b60c2fd7567",
+     "pinned": "aa3a44166cfbdcc58dad1d866e7089665d84b206",
      "names": [
       "Adjustment",
       "AgainstAverage",
