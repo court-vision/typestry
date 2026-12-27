@@ -439,6 +439,51 @@ export interface GamePlay {
   words: string;
 }
 
+export interface GuestStartReq {
+  /** The visitor's team in it */
+  espn_team_id: number;
+  /** The league's number at ESPN */
+  league_id: number;
+}
+
+export interface GuestStartResp {
+  data: GuestStarted | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface GuestStarted {
+  /** Unused for this many days, the key ends and what was kept is deleted */
+  idle_days: number;
+  /** The team as Court Vision keeps it, for every route that takes one */
+  team_id: number;
+  /** The guest's key, sent as a bearer token from now on. Handed over once. */
+  token: string;
+}
+
+export interface GuestLeagueResp {
+  data: GuestLeague | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface GuestLeague {
+  /** The league's number at ESPN */
+  league_id: number;
+  name: string;
+  teams: GuestLeagueTeam[];
+}
+
+export interface GuestLeagueTeam {
+  /** The team's number in its ESPN league */
+  espn_team_id: number;
+  name: string;
+}
+
 /** Response for GET /v1/internal/ai/asks. */
 export interface AiAsksResp {
   data: AiAsksData | null;
@@ -3032,6 +3077,14 @@ export interface DraftLeagueAdoption {
   /** Your team in that league, in `usr.teams` — created now unless it already existed */
   team_id: number;
   team_name: string;
+}
+
+export interface GuestForgetResp {
+  data: boolean | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
 }
 
 export interface AiBillResp {

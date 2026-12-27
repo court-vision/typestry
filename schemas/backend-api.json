@@ -16470,6 +16470,259 @@
         "title": "GamesOnDateResp",
         "type": "object"
       },
+      "GuestForgetResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "GuestForgetResp",
+        "type": "object"
+      },
+      "GuestLeague": {
+        "properties": {
+          "league_id": {
+            "description": "The league's number at ESPN",
+            "title": "League Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/GuestLeagueTeam"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "league_id",
+          "name",
+          "teams"
+        ],
+        "title": "GuestLeague",
+        "type": "object"
+      },
+      "GuestLeagueResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuestLeague"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "GuestLeagueResp",
+        "type": "object"
+      },
+      "GuestLeagueTeam": {
+        "properties": {
+          "espn_team_id": {
+            "description": "The team's number in its ESPN league",
+            "title": "Espn Team Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "espn_team_id",
+          "name"
+        ],
+        "title": "GuestLeagueTeam",
+        "type": "object"
+      },
+      "GuestStartReq": {
+        "properties": {
+          "espn_team_id": {
+            "description": "The visitor's team in it",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Espn Team Id",
+            "type": "integer"
+          },
+          "league_id": {
+            "description": "The league's number at ESPN",
+            "exclusiveMinimum": 0.0,
+            "maximum": 2147483647.0,
+            "title": "League Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "league_id",
+          "espn_team_id"
+        ],
+        "title": "GuestStartReq",
+        "type": "object"
+      },
+      "GuestStartResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuestStarted"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "GuestStartResp",
+        "type": "object"
+      },
+      "GuestStarted": {
+        "properties": {
+          "idle_days": {
+            "description": "Unused for this many days, the key ends and what was kept is deleted",
+            "title": "Idle Days",
+            "type": "integer"
+          },
+          "team_id": {
+            "description": "The team as Court Vision keeps it, for every route that takes one",
+            "title": "Team Id",
+            "type": "integer"
+          },
+          "token": {
+            "description": "The guest's key, sent as a bearer token from now on. Handed over once.",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "team_id",
+          "idle_days"
+        ],
+        "title": "GuestStarted",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -38949,6 +39202,95 @@
         ]
       }
     },
+    "/v1/guest": {
+      "post": {
+        "description": "The team, readable on Home, Week and Team with the key this answers with.",
+        "operationId": "start_guest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestStartReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestStartResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Look at a team without an account",
+        "tags": [
+          "guest"
+        ]
+      }
+    },
+    "/v1/guest/leagues/{league_id}": {
+      "get": {
+        "description": "The league's name and its teams, for a visitor to say which is theirs. Nothing is stored.\n\n403 GUEST_LEAGUE_PRIVATE: ESPN shows the league to its members only. 404 GUEST_LEAGUE_NOT_FOUND: ESPN\nhas no such league this season.",
+        "operationId": "look_at_league",
+        "parameters": [
+          {
+            "description": "The league's number at ESPN",
+            "in": "path",
+            "name": "league_id",
+            "required": true,
+            "schema": {
+              "description": "The league's number at ESPN",
+              "exclusiveMinimum": 0,
+              "maximum": 2147483647,
+              "title": "League Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestLeagueResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The teams of a public ESPN league",
+        "tags": [
+          "guest"
+        ]
+      }
+    },
     "/v1/internal/ai/asks": {
       "get": {
         "description": "The team's asks (saved by Dime's schedule_ask in a chat): the ones still to run, soonest first, and the others due in the last day, latest first. Each runs at its time as a check-in of kind ask, one Dime turn on the check-ins budget; its state is then that check-in's (running, done, failed).",
@@ -42045,6 +42387,33 @@
         ]
       }
     },
+    "/v1/internal/guest": {
+      "delete": {
+        "description": "Delete the guest whose key this is, with their team and all that was kept for it. An account\nanswers 404 GUEST_NOT_FOUND: nothing of it is touched.",
+        "operationId": "forget_guest",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestForgetResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Forget this league",
+        "tags": [
+          "guest"
+        ]
+      }
+    },
     "/v1/internal/jobs/ai/bill": {
       "get": {
         "description": "The bill check, for the data platform's AI spend page: what Anthropic bills the\norganization, last month and this one by UTC day and by API key, beside the ledger.\nRead with ANTHROPIC_ADMIN_KEY and kept 5 minutes; `state` says why when it couldn't be\nread (no key, a refused key). No model call: it spends nothing.",
@@ -43507,7 +43876,7 @@
     },
     "/v1/internal/streamers/breakout": {
       "get": {
-        "description": "Return breakout streamer candidates for logged-in Court Vision users.",
+        "description": "Return breakout streamer candidates for logged-in Court Vision users, and for guests.",
         "operationId": "get_breakout_streamers",
         "parameters": [
           {
