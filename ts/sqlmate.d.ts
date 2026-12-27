@@ -57,9 +57,10 @@ export interface QueryOptions {
 }
 
 export interface QueryOrder {
-  table_name: string;
+  /** Left out, it sorts by a column of the result */
+  table_name?: string;
   attribute: string;
-  sort?: string;
+  sort: string;
 }
 
 export interface SaveTableResponse {
@@ -92,8 +93,8 @@ export interface UserTable {
   columns: SchemaColumn[];
   /** The name its owner gave it */
   table_name: string;
-  /** In UTC, with no zone on it (RFC 3339) */
-  created_at: string;
+  /** When it was saved, in UTC (RFC 3339) */
+  created_at: string | null;
 }
 
 export interface GetTableDataResponse {

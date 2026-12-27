@@ -422,6 +422,7 @@
             "title": "Order By"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "QueryOptions"
       },
@@ -429,7 +430,8 @@
         "properties": {
           "table_name": {
             "type": "string",
-            "title": "Table Name"
+            "title": "Table Name",
+            "description": "Left out, it sorts by a column of the result"
           },
           "attribute": {
             "type": "string",
@@ -440,10 +442,11 @@
             "title": "Sort"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
-          "table_name",
-          "attribute"
+          "attribute",
+          "sort"
         ],
         "title": "QueryOrder"
       },
@@ -753,10 +756,17 @@
             "description": "The name its owner gave it"
           },
           "created_at": {
-            "type": "string",
-            "format": "date-time",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Created At",
-            "description": "In UTC, with no zone on it"
+            "description": "When it was saved, in UTC"
           }
         },
         "type": "object",

@@ -67,9 +67,10 @@ class QueryOptions(TypedDict):
 
 
 class QueryOrder(TypedDict):
-    table_name: str
+    # Left out, it sorts by a column of the result
+    table_name: NotRequired[str]
     attribute: str
-    sort: NotRequired[str]
+    sort: str
 
 
 class SaveTableResponse(TypedDict):
@@ -103,8 +104,8 @@ class UserTable(TypedDict):
     columns: list[SchemaColumn]
     # The name its owner gave it
     table_name: str
-    # In UTC, with no zone on it (RFC 3339)
-    created_at: str
+    # When it was saved, in UTC (RFC 3339)
+    created_at: str | None
 
 
 class GetTableDataResponse(TypedDict):
