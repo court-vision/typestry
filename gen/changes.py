@@ -159,7 +159,8 @@ class Reads:
         if y is not None:
             return all(r.kind in (kind, *ALSO.get(kind, ())) for kind in _kinds(y))
         if r.kind == w.kind == "stream":
-            return True             # an event that a page doesn't know is stepped over
+            # An event that a page doesn't know is stepped over. One that is no longer said to be what it was isn't
+            return bool(w.words) or not r.words
         if r.kind == w.kind and r.inside():
             return len(r.parts) == len(w.parts) and (w.whole or not r.whole)
         if "named" in (r.kind, w.kind):

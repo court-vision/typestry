@@ -1,5 +1,5 @@
 """
-Reads a service's contract, the OpenAPI 3.1 document its CI publishes to schemas/, into the few things
+Reads a service's contract, the OpenAPI 3.1 or 3.2 document its CI publishes to schemas/, into the few things
 every language needs: types, routes and commands. Each writer (golang.py and its neighbours) and the
 change check (changes.py) work from what this returns, so only this file knows OpenAPI.
 
@@ -270,8 +270,8 @@ def sayable(contract: Contract, language: str, *, unions: bool = False, query: b
 def read(service: str, document: dict[str, Any]) -> Contract:
     if not re.fullmatch(r"[a-z][a-z0-9-]*", service):
         raise ContractError(f"{service!r} is not a service's name (lower-case letters, digits, hyphens)")
-    if not str(document.get("openapi", "")).startswith("3.1"):
-        raise ContractError(f"{service} is not an OpenAPI 3.1 document")
+    if not str(document.get("openapi", "")).startswith(("3.1", "3.2")):
+        raise ContractError(f"{service} is not an OpenAPI 3.1 or 3.2 document")
     return _Reader(service, document).contract
 
 
@@ -344,13 +344,18 @@ class _Reader:
             raise ContractError(f"{where}: {', '.join(content)}, which isn't JSON")
         return self._item(where, content["application/json"].get("schema", True))
 
-    def _stream(self, where: str, item: dict[str, Any]) -> Shape:
+    def _stream(self, where: str, item: Any) -> Shape:
         """Server-sent events, as OpenAPI 3.2 says them: `itemSchema` is an event, or `oneOf` them, each with its name and
         with JSON in its data. One without a name is a `message`, which is what a browser calls it."""
+        def said(schema: Any) -> dict[str, Any]:
+            schema = {} if schema is True else schema
+            return self.schemas[self._ref(where, schema)] if "$ref" in schema else schema
+
         events: dict[str, Shape] = {}
-        for one in item.get("oneOf") or [item]:
+        item = said(item)
+        for one in map(said, item.get("oneOf") or [item]):
             event, data = (one.get("properties", {}).get(key, {}) for key in ("event", "data"))
-            name = event.get("const", "message")
+            name = event.get("const") or "message"
             if "contentSchema" not in data:
                 if one is item:     # nothing is said of its events
                     break
