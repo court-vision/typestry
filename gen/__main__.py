@@ -23,6 +23,7 @@ from gen import publish, typescript, uses
 from gen.contract import ContractError, read
 from gen.documents import HOME as ROOT, NAME, about
 from gen.generate import contracts, generate, since, theirs
+from gen.needed import hint, run as on_what_is_needed
 
 
 def types(argv: list[str]) -> int:
@@ -50,6 +51,8 @@ def types(argv: list[str]) -> int:
 
 def main(args: list[str]) -> int:
     try:
+        if args[:1] in (["publish"], ["uses"]) and (code := on_what_is_needed(args)) is not None:
+            return code
         if args[:1] == ["publish"]:
             return publish.main(args[1:])
         if args[:1] == ["uses"]:
@@ -70,7 +73,7 @@ def main(args: list[str]) -> int:
             print(*found, sep="\n")
             return 1 if found else 0
     except ContractError as exc:
-        print(exc, file=sys.stderr)
+        print(f"{exc}{hint() if args[:1] in (['publish'], ['uses']) else ''}", file=sys.stderr)
         return 1
     print(__doc__, file=sys.stderr)
     return 2

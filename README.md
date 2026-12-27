@@ -282,6 +282,8 @@ reader's CI never fails for it.
    checks this when its own pull request has merged, and fails until it is so. Merge the two right after each
    other: in between, `main` here is ahead of the service, and the service's other pull requests are refused
    for lacking what it has. A reader's pull request doesn't wait for it, since a branch's commit can be pinned.
+   Where the service's checks do need what is still in a pull request here,
+   [they can go by that one](#a-check-that-waits-for-a-pull-request-here).
 
 `main` takes nothing but pull requests, from a service's CI either. A document that nobody pins (`pinned = false`) is only
 checked on a pull request, and its service's `main` puts the newest on the branch `<document>/main`.
@@ -300,6 +302,25 @@ depends on the document:
 
 Anything else is a new field, message or route beside the old one. **What is going away is marked `deprecated` in
 its code first.** Once that is on `main` here, it may be deleted, under either rule.
+
+### A check that waits for a pull request here
+
+The actions go by this repo's `main`. So the checks of a pull request that needs something this repo is only about to have, such
+as a new document or reader in `typestry.toml`, would be red until that is merged, with nothing wrong. Say which pull request
+here it needs, in the description of the one in the other repo, on a line of its own:
+
+```
+Needs acme/contracts#32
+```
+
+Its checks then go by the registry as that one leaves it: `main` with it merged in, its settings, contracts and generator
+(`gen/needed.py`). They are green when the two fit together, and red when they don't. The one here is still merged first, and the
+summary says so.
+
+- Write the line as you open the pull request. A run goes by the description it began with, and so does a run of it again: a line
+  that is added later counts from the next push.
+- The branch has to be one of this repo's own, not a fork's, since what is on it runs.
+- Once it is merged the line does nothing. A service's run on its own `main` never goes by it.
 
 ### Taking something away
 
@@ -396,7 +417,8 @@ jobs:
 A service that reads others' messages too runs `uses` in the first job and `tell` in the second.
 
 It also gets a table in `typestry.toml`: who reads it and in which language, whether its messages are kept, and why.
-Until then the action refuses it. A service may have several documents: each is published under a name of its own, and
+Until then the action refuses it, unless its pull request [names the one here](#a-check-that-waits-for-a-pull-request-here)
+that adds the table. A service may have several documents: each is published under a name of its own, and
 `service` says whose it is when that isn't its name. Without `registry` an action means the one it comes from.
 
 What the generator needs from the document: a named schema per message, id and set of words; an
@@ -441,7 +463,8 @@ job has run can change its later steps.
 That is why there are two jobs above. The first runs the repo's code and has no key. The second has the key, on a machine of
 its own: it checks nothing out, installs nothing, and is handed files that it only reads. The actions refuse a key in a job
 that has a checkout, `uses` takes no key at all, and nothing that a document says can come out as code
-(`tests/test_doctored.py`).
+(`tests/test_doctored.py`). The generator that runs beside the key is the one on `main` here, or on a branch here that the pull
+request's description [names](#a-check-that-waits-for-a-pull-request-here).
 
 What is left to a bad package is to lie: a document with something false in it, which shows in the registry's pull request, or
 a report that holds up a removal or lets one through.
