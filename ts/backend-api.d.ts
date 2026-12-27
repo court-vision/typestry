@@ -1210,6 +1210,49 @@ export interface AiTurnReq {
   place?: string | null;
 }
 
+/** What the agent is doing. */
+export interface AiTurnStatus {
+  /**
+   * tool (a lookup) · note (the agent's own progress note) · step (each step after the first starts,
+   * when whatever the last status said is done)
+   */
+  kind: "tool" | "note" | "step";
+  text: string;
+  /** Which lookup, for a tool */
+  tool: string | null;
+}
+
+/** More of the answer's prose, as it is written. */
+export interface AiTurnText {
+  delta: string;
+}
+
+/** The turn failed. */
+export interface AiTurnError {
+  /** AI_DECLINED, AI_TIMEOUT, AI_INCOMPLETE, AI_BUSY, ... */
+  code: string;
+  message: string;
+}
+
+/** The turn is over: always the last event. */
+export interface AiTurnDone {
+  cost_usd: number;
+  duration_ms: number;
+  model_calls: number;
+  /** ok, or the code of the error that ended it */
+  outcome: string;
+  /** Null when it couldn't be read */
+  spend: AiTurnSpend | null;
+  /** Its row; null when it couldn't be written */
+  turn_id: number | null;
+}
+
+/** The caller's month so far, this turn included. */
+export interface AiTurnSpend {
+  cap_usd: number;
+  month_usd: number;
+}
+
 /** Body for PUT /v1/internal/ai/decisions/{decision_id}/verdict. */
 export interface AiDecisionVerdictReq {
   /** null clears it */
