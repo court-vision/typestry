@@ -166,6 +166,19 @@ bundler leaves out the functions that nothing calls.
 In the table such a document has `pinned = false`. The page runs `gen` from where it is installed, with `PYTHONPATH` set to
 that folder. If the registry is a package of its own, `TYPESTRY_HOME` says where that is.
 
+An API often hands a page what another service answered. Its document says whose message that is, on the object:
+
+```json
+"quote": { "type": "object", "x-message": "billing/Invoice" }
+```
+
+So the page's file has `quote: billing.Invoice`, imported from the commit of the registry that the page pins, and nobody
+writes the message a second time. On a message with fields of its own, the mark says that it has the other's too
+(`interface Quote extends billing.Invoice`), and `"x-without": ["paid_on"]` beside it says which of the other's fields the
+API takes out. What the page uses of an invoice is then noted against the billing contract,
+whose service can't take it away while the page reads it. The page has to be among that contract's `readers`. In Go and
+Python such an object is passed on unread, as any other.
+
 A page whose API is served from its own repo writes the same file without `--service`. No other service meets those
 messages, so the document isn't one of the registry's: it needs no line in the table, and none of it comes here.
 

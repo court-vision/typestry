@@ -4,7 +4,8 @@ catalog/<document>.json, a contract's calls and types with their words. Such a p
 on `main`, and then it is as new as the registry and holds no copy. catalog/README.md is the table for whoever has no page.
 
 A type is said here in no language's words: `text`, `int`, `Player[]`, `{text: Player}`, `Player | null`. A name
-in it is another type of the same document.
+in it is another type of the same document, and `billing/Invoice` is one of another's, handed on
+(`billing/Invoice without paid_on`: all of it but that).
 """
 
 from __future__ import annotations
@@ -67,6 +68,8 @@ def said(shape: Optional[Shape]) -> str:
         text = f"[{', '.join(map(said, shape.parts))}]"
     elif shape.kind == "union":
         text = " | ".join(dict.fromkeys(map(said, shape.parts)))
+    elif shape.kind == "row" and shape.name:
+        text = f"{shape.name}{' without ' if shape.words else ''}{', '.join(shape.words)}"
     elif shape.kind == "words":
         text = " | ".join(json.dumps(word, ensure_ascii=False) for word in shape.words)
     else:
@@ -102,7 +105,7 @@ def _type(t: Any) -> dict[str, Any]:
     if isinstance(t, Choice):
         return {**head, "kind": "choice", **_about(t), "by": t.tag, "cases": t.cases}
     assert isinstance(t, Message)
-    return {**head, "kind": "message", **_about(t), "fields": [_field(f) for f in t.fields.values()]}
+    return {**head, "kind": "message", **_about(t), **_some(over=t.over), "fields": [_field(f) for f in t.fields.values()]}
 
 
 def _lines(document: dict[str, Any]) -> str:

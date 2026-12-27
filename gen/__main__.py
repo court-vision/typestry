@@ -22,7 +22,7 @@ from pathlib import Path
 from gen import publish, typescript, uses
 from gen.contract import ContractError, read
 from gen.documents import HOME as ROOT, NAME, about
-from gen.generate import generate, since
+from gen.generate import contracts, generate, since, theirs
 
 
 def types(argv: list[str]) -> int:
@@ -38,6 +38,8 @@ def types(argv: list[str]) -> int:
     if got.service and "typescript" not in about(got.service).languages:
         raise ContractError(f"{got.service} has no readers in TypeScript, by {NAME}")
     contract = read(got.service or "api", json.loads(got.document.read_text(encoding="utf-8")))
+    if contract.theirs():
+        theirs(contract, contracts(ROOT / "schemas"))
     written = {got.to: typescript.drop_in(contract, shared=bool(got.service))}
     if got.calls:
         written[got.calls] = typescript.calls(contract, got.caller, shared=bool(got.service))

@@ -5,7 +5,9 @@ nothing to ship to a browser.
 A named id is a number (or a string) that remembers what it counts: a plain number may be passed for one,
 another kind of id may not. A set of words is a union of them, and a choice between messages a union of
 those: looking at the field that tells them apart narrows it. A field that may be null is `| null`, and one
-that may be left out is optional (`?`). A `row` is an object of unknown values.
+that may be left out is optional (`?`). A `row` is an object of unknown values, unless its service says whose message it
+is: then it is that, from the module of its own contract, and so none of it is written here again (`Omit` of it, for the
+fields it is without).
 
 A page may keep the types of one document in a file of its own, `drop_in`: the same, and at its end every
 message by the document's own name for it, as openapi-typescript has them (`components["schemas"]["Week"]`), and
@@ -27,6 +29,7 @@ import textwrap
 from dataclasses import replace
 
 from gen.contract import Choice, Contract, ContractError, Field, Message, Route, Scalar, Shape, Words
+from gen.documents import REGISTRY
 
 KINDS = {"text": "string", "int": "number", "number": "number", "bool": "boolean", "date": "string", "time": "string",
          "row": "{ [key: string]: unknown }", "any": "unknown", "stream": "unknown"}
@@ -52,7 +55,20 @@ def _comment(text: str, indent: str = "") -> list[str]:
     return [f"{indent}/**", *(f"{indent} * {line}" for line in lines), f"{indent} */"]
 
 
+def _module(document: str) -> str:
+    """What another contract's module is called in the code: a word that starts small, which no type here does."""
+    return re.sub(r"-+(\w)", lambda found: found[1].upper(), document)
+
+
+def _theirs(name: str) -> str:
+    document, message = name.split("/")
+    return f"{_module(document)}.{message}"
+
+
 def _type(shape: Shape) -> str:
+    if shape.kind == "row" and shape.name:
+        without = " | ".join(map(json.dumps, shape.words))
+        return f"Omit<{_theirs(shape.name)}, {without}>" if without else _theirs(shape.name)
     if shape.kind == "list":
         several = shape.of.nullable or shape.of.kind == "union" or len(shape.of.words) > 1
         return f"({_item(shape.of)})[]" if several else f"{_type(shape.of)}[]"
@@ -81,8 +97,12 @@ def _field(f: Field, indent: str) -> list[str]:
             f'{indent}{f.name if f.name.isidentifier() else json.dumps(f.name)}{"" if f.required else "?"}: {_type(f.shape)}{" | null" if f.nullable else ""};']
 
 
-def write(contract: Contract) -> str:
+def write(contract: Contract, modules: str = ".") -> str:
+    """`modules`: where those of the other contracts are, from the file that this is for."""
     body: list[str] = []
+    for document in dict.fromkeys(name.split("/")[0] for name in contract.theirs()):
+        body.append(f'import type * as {_module(document)} from "{modules}/{document}";')
+    body += [""] if body else []
     for t in contract.all(Scalar):
         body += [*_comment(t.says), f'export type {t.name} = {_type(t.shape)} & {{ readonly __is?: "{t.name}" }};', ""]
     for t in contract.all(Words):
@@ -94,7 +114,7 @@ def write(contract: Contract) -> str:
     for t in contract.all(Choice):
         body += [*_comment(t.says), f"export type {t.name} = {' | '.join(t.cases.values())};", ""]
     for t in contract.all(Message):
-        body += [*_comment(t.says), f"export interface {t.name} {{"]
+        body += [*_comment(t.says), f"export interface {t.name} {f'extends {_theirs(t.over)} ' if t.over else ''}{{"]
         for f in t.fields.values():
             body += _field(f, "  ")
         body += ["}", ""]
@@ -135,7 +155,7 @@ def _first(contract: Contract, shared: bool) -> str:
 
 
 def drop_in(contract: Contract, shared: bool = True) -> str:
-    types = write(contract).split("\n", 1)[1]
+    types = write(contract, REGISTRY.package).split("\n", 1)[1]
     index = [f"    {json.dumps(source)}: {name};" for source, name in contract.called.items()]
     return "\n".join([_first(contract, shared), types,
                       "/** Every type by the name the API gives it. */", "export interface components {", "  schemas: {",
