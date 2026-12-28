@@ -1,9 +1,10 @@
 {
  "reader": "gofer",
- "at": "2026-12-28T06:53:43Z",
+ "at": "2026-12-28T07:12:10Z",
  "searched": [
   "backend",
-  "data-platform"
+  "data-platform",
+  "metrics"
  ],
  "programs": [
   {
@@ -11,7 +12,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "23c0d472d3530d452acc285ed954bfadf0550c38",
+     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
      "names": [
       "Engine/poke",
       "LivePlaysData",
@@ -128,7 +129,7 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "23c0d472d3530d452acc285ed954bfadf0550c38",
+     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
      "names": [
       "Account/save",
       "Ask/cancel",
@@ -310,7 +311,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "23c0d472d3530d452acc285ed954bfadf0550c38",
+     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
      "names": [
       "Engine/poke",
       "Heard",
@@ -451,6 +452,40 @@
        ]
       }
      }
+    },
+    {
+     "document": "metrics",
+     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
+     "names": [
+      "Job",
+      "JobDone",
+      "Timer",
+      "Timers",
+      "read_timers",
+      "run_job"
+     ],
+     "fields": {
+      "JobDone": {
+       "read": [
+        "did",
+        "due_at"
+       ],
+       "sent": [
+        "due_at"
+       ]
+      },
+      "Timer": {
+       "read": [
+        "due_at",
+        "job"
+       ]
+      },
+      "Timers": {
+       "read": [
+        "timers"
+       ]
+      }
+     }
     }
    ]
   },
@@ -459,7 +494,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "23c0d472d3530d452acc285ed954bfadf0550c38",
+     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
      "names": [
       "LivePlaysData",
       "LivePlaysResponse",
