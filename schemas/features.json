@@ -654,6 +654,33 @@
         }
       }
     },
+    "/v1/rerun": {
+      "post": {
+        "operationId": "rerun",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RerunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RerunAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/experiments": {
       "post": {
         "operationId": "experiments",
@@ -7984,6 +8011,153 @@
           }
         ],
         "description": "Where a trial stands."
+      },
+      "RerunAnswer": {
+        "type": "object",
+        "properties": {
+          "new_prices": {
+            "type": "boolean",
+            "description": "Whether the engine has new prices to answer from. gofer has the night's kept when it does."
+          },
+          "skipped": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why nothing was done: the engine is off."
+          },
+          "refreshed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Refreshed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The state the engine answers from now."
+          },
+          "events": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "How many events were sent."
+          },
+          "ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        },
+        "required": [
+          "new_prices",
+          "events"
+        ],
+        "description": "What came of asking the engine to price again."
+      },
+      "Refreshed": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "const": "morning"
+              },
+              "matched": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "outcome",
+              "matched"
+            ],
+            "description": "A newly stored morning, built beside it and compared (`matched` false when the day had\nalready turned past it: nothing to compare)."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "const": "rerun"
+              },
+              "players": {
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0
+              },
+              "teams": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "as_of": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "outcome",
+              "players",
+              "teams",
+              "as_of"
+            ],
+            "description": "Rebuilt from what the tables hold now: `players` rows moved, `teams` had nights or\nopponents change, or the day turned (`as_of`)."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "const": "unchanged"
+              }
+            },
+            "required": [
+              "outcome"
+            ],
+            "description": "Rebuilt, and nothing moved: no new state."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "const": "replaced"
+              }
+            },
+            "required": [
+              "outcome"
+            ],
+            "description": "The stored snapshot was being replaced while it was read: nothing built (ask again)."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "const": "no_snapshot"
+              }
+            },
+            "required": [
+              "outcome"
+            ],
+            "description": "No snapshot stored yet, so nothing to build on."
+          }
+        ],
+        "description": "What one refresh did."
       },
       "ExperimentsAnswer": {
         "type": "object",
@@ -17279,6 +17453,38 @@
           "weights"
         ],
         "description": "What a trial is asked with (`POST /v1/refit/trial`): the facts of the nights are in the tables."
+      },
+      "RerunRequest": {
+        "type": "object",
+        "properties": {
+          "trigger": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RerunEvent"
+            }
+          }
+        },
+        "description": "Why the engine is asked to price again. gofer's event bus sends the events it is for, and a durable\nflow says only that it asks. Every call is answered alike (a new stored morning is built and\ncompared, anything else reruns on the day as it stands), so what is sent is only counted and named\nin the log."
+      },
+      "RerunEvent": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "description": "An event a rerun is for, by its kind."
       },
       "ExperimentsRequest": {
         "type": "object",
