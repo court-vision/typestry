@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-28T08:53:35Z",
+ "at": "2026-12-28T10:14:19Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -237,6 +237,7 @@
       "GET /v1/internal/drafts/{session_id}/recap",
       "GET /v1/internal/matchups/live/{team_id}",
       "GET /v1/internal/matchups/past-weeks/{team_id}",
+      "GET /v1/internal/matchups/upcoming-weeks/{team_id}",
       "GET /v1/internal/notifications/preferences",
       "GET /v1/internal/notifications/push",
       "GET /v1/internal/notifications/team-preferences",
@@ -630,6 +631,9 @@
       "TradeWindow",
       "TrendPeriod",
       "TrendingPlayer",
+      "UpcomingWeek",
+      "UpcomingWeeksData",
+      "UpcomingWeeksResp",
       "ValueWindow",
       "Verdict",
       "WeekAdd",
@@ -6180,6 +6184,25 @@
         "previous_ownership",
         "team",
         "velocity"
+       ]
+      },
+      "UpcomingWeek": {
+       "read": [
+        "end_date",
+        "matchup_period",
+        "opponent_team_name",
+        "playoffs",
+        "start_date"
+       ]
+      },
+      "UpcomingWeeksData": {
+       "read": [
+        "weeks"
+       ]
+      },
+      "UpcomingWeeksResp": {
+       "read": [
+        "data"
        ]
       },
       "ValueWindow": {
