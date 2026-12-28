@@ -26149,6 +26149,176 @@
         "title": "OwnershipTrendingResp",
         "type": "object"
       },
+      "PageSpeed": {
+        "description": "One of the web vitals (https://web.dev/articles/vitals) of one page.",
+        "properties": {
+          "page": {
+            "enum": [
+              "/",
+              "/home",
+              "/week",
+              "/draft",
+              "/draft/room",
+              "/draft/recap",
+              "/scout",
+              "/team",
+              "/ai",
+              "/developer",
+              "/account",
+              "/sign-in",
+              "/sign-up",
+              "/cv",
+              "/privacy",
+              "not found",
+              "/home?demo",
+              "/week?demo",
+              "/draft?demo",
+              "/draft/room?demo",
+              "/draft/recap?demo",
+              "/scout?demo",
+              "/team?demo",
+              "/ai?demo",
+              "/developer?demo",
+              "/account?demo"
+            ],
+            "title": "Page",
+            "type": "string"
+          },
+          "value": {
+            "description": "in milliseconds; for `cls`, the share of the screen that moved times how far it did",
+            "maximum": 120000.0,
+            "minimum": 0.0,
+            "title": "Value",
+            "type": "number"
+          },
+          "vital": {
+            "enum": [
+              "ttfb",
+              "fcp",
+              "lcp",
+              "inp",
+              "cls"
+            ],
+            "title": "Vital",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "vital",
+          "value"
+        ],
+        "title": "PageSpeed",
+        "type": "object"
+      },
+      "PagesSeen": {
+        "description": "One beacon: a page that was just opened, or how fast the pages before it were.",
+        "properties": {
+          "came_from": {
+            "anyOf": [
+              {
+                "maxLength": 253,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the host of the page with the link that led here; null when there was none, or it was ours",
+            "title": "Came From"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "two letters, as Vercel's edge says; null when it didn't",
+            "title": "Country"
+          },
+          "device": {
+            "enum": [
+              "phone",
+              "tablet",
+              "computer"
+            ],
+            "title": "Device",
+            "type": "string"
+          },
+          "opened": {
+            "anyOf": [
+              {
+                "enum": [
+                  "/",
+                  "/home",
+                  "/week",
+                  "/draft",
+                  "/draft/room",
+                  "/draft/recap",
+                  "/scout",
+                  "/team",
+                  "/ai",
+                  "/developer",
+                  "/account",
+                  "/sign-in",
+                  "/sign-up",
+                  "/cv",
+                  "/privacy",
+                  "not found",
+                  "/home?demo",
+                  "/week?demo",
+                  "/draft?demo",
+                  "/draft/room?demo",
+                  "/draft/recap?demo",
+                  "/scout?demo",
+                  "/team?demo",
+                  "/ai?demo",
+                  "/developer?demo",
+                  "/account?demo"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null in a beacon that only has speeds",
+            "title": "Opened"
+          },
+          "speeds": {
+            "description": "at most 10: any more are dropped",
+            "items": {
+              "$ref": "#/components/schemas/PageSpeed"
+            },
+            "title": "Speeds",
+            "type": "array"
+          },
+          "who": {
+            "description": "signed out, looking at a league without an account, or signed in",
+            "enum": [
+              "visitor",
+              "guest",
+              "user"
+            ],
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "who",
+          "device",
+          "country",
+          "came_from",
+          "opened",
+          "speeds"
+        ],
+        "title": "PagesSeen",
+        "type": "object"
+      },
       "PartnerFreeAgentMove": {
         "properties": {
           "add": {
@@ -43734,6 +43904,20 @@
       "delete": {
         "description": "Delete the guest whose key this is, with their team and all that was kept for it. An account\nanswers 404 GUEST_NOT_FOUND: nothing of it is touched.",
         "operationId": "forget_guest",
+        "parameters": [
+          {
+            "description": "They are a guest no more because they signed in",
+            "in": "query",
+            "name": "signed_in",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "They are a guest no more because they signed in",
+              "title": "Signed In",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -43744,6 +43928,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [
@@ -49634,6 +49828,41 @@
         "summary": "Get trending players by ownership",
         "tags": [
           "Ownership"
+        ]
+      }
+    },
+    "/v1/pages/seen": {
+      "post": {
+        "description": "Count a page that was opened, and keep how fast the pages were. Who it was is never kept.",
+        "operationId": "save_pages_seen",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagesSeen"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Pages Seen",
+        "tags": [
+          "Pages"
         ]
       }
     },
