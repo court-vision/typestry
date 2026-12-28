@@ -33,6 +33,9 @@ type AskID int
 // ConversationID is a conversation with Dime (usr.ai_conversations.id).
 type ConversationID int
 
+// SpendID is an entry in the AI's spend (usr.ai_spend.id).
+type SpendID int
+
 // NBAPlayerID is a player in the NBA's numbering (nba.players.id), not ESPN's.
 type NBAPlayerID int
 
@@ -161,6 +164,25 @@ const (
 
 	// run: the asks that were due have started, closed, or wait for the check-in running now
 	AskOutcomeLooked AskOutcome = "looked"
+)
+
+// CheckinOutcome: How a check-in ended. An answer, never an error: only a step that was cut off is
+// asked again.
+type CheckinOutcome string
+
+const (
+	// it ran to its end
+	CheckinOutcomeDone CheckinOutcome = "done"
+
+	// it ended without one (the model didn't answer, the month's budget is used up, it was cut off twice
+	// or too late to begin again), and the row says why
+	CheckinOutcomeFailed CheckinOutcome = "failed"
+
+	// what it was for had gone to another one
+	CheckinOutcomeSkipped CheckinOutcome = "skipped"
+
+	// it had ended before this call
+	CheckinOutcomeOver CheckinOutcome = "over"
 )
 
 // SettingsKind: Which of a user's settings are saved.
@@ -514,6 +536,18 @@ type Told struct {
 	DueAt *time.Time `json:"due_at,omitzero"`
 }
 
+// RunCheckin: A check-in the backend has claimed for a team: run it to its end.
+type RunCheckin struct {
+	// the budget put by for its first run; none: that run puts it by itself
+	ReservationID *SpendID `json:"reservation_id,omitzero"`
+}
+
+// CheckinAnswer: How a check-in ended.
+type CheckinAnswer struct {
+	// what happened
+	Outcome CheckinOutcome `json:"outcome"`
+}
+
 // SaveSettings: Settings a user saved, checked by the backend, to store and to act on: what is due on
 // a team follows from them.
 type SaveSettings struct {
@@ -708,6 +742,19 @@ type TeamAnswer struct {
 	DueAt *time.Time `json:"due_at,omitzero"`
 }
 
+// CheckinStepResp: The envelope around a check-in's answer.
+type CheckinStepResp struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data *CheckinAnswer `json:"data,omitzero"`
+
+	ErrorCode *string `json:"error_code,omitzero"`
+
+	Timestamp *string `json:"timestamp,omitzero"`
+}
+
 // SettingsStepResp: The envelope around a save's answer.
 type SettingsStepResp struct {
 	Status APIStatus `json:"status"`
@@ -825,6 +872,19 @@ const (
 // TeamCommands is every one of them, for the service that serves Team to check itself against.
 var TeamCommands = []string{TeamLookCommand}
 
+// CheckinObject is the Restate object that these commands go to.
+const CheckinObject = "Checkin"
+
+// The commands the Court Vision backend sends to Checkin, by the handler that takes each.
+const (
+	// Run a check-in the backend has claimed, and run it again if it is cut off. The key is the
+	// check-in's id. Takes a RunCheckin, answers a CheckinAnswer.
+	CheckinRunCommand = "run"
+)
+
+// CheckinCommands is every one of them, for the service that serves Checkin to check itself against.
+var CheckinCommands = []string{CheckinRunCommand}
+
 // AccountObject is the Restate object that these commands go to.
 const AccountObject = "Account"
 
@@ -931,6 +991,13 @@ func AnswerLateScratchPath() string {
 // answers a TeamStepResp.
 func LookAtTeamPath(teamID string) string {
 	return "/v1/internal/flows/teams/" + teamID + "/look"
+}
+
+// RunCheckinPath is where RunCheckin is served (POST). Run a claimed check-in to its end, minutes at
+// most. Asked again while it runs, it waits for that end; asked again after its process died, it runs
+// it again. Takes a RunCheckin, answers a CheckinStepResp.
+func RunCheckinPath(checkinID string) string {
+	return "/v1/internal/flows/checkins/" + checkinID + "/run"
 }
 
 // SaveSettingsPath is where SaveSettings is served (POST). Store the settings a user saved, and say
