@@ -309,7 +309,8 @@ export interface Lately {
   /** (RFC 3339) */
   last_at: string;
   longest?: number;
-  metric: string;
+  /** The metric's. */
+  name: string;
   ok: number;
   p50?: number;
   p95?: number;

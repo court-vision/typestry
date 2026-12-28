@@ -298,7 +298,8 @@ class Lately(TypedDict):
     # (RFC 3339)
     last_at: str
     longest: NotRequired[float]
-    metric: str
+    # The metric's.
+    name: str
     ok: int
     p50: NotRequired[float]
     p95: NotRequired[float]

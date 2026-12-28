@@ -545,7 +545,8 @@
             "format": "double",
             "type": "number"
           },
-          "metric": {
+          "name": {
+            "description": "The metric's.",
             "type": "string"
           },
           "ok": {
@@ -573,7 +574,7 @@
         },
         "required": [
           "service",
-          "metric",
+          "name",
           "ok",
           "refused",
           "failed",

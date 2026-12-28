@@ -417,7 +417,8 @@ type Lately struct {
 
 	Longest *float64 `json:"longest,omitzero"`
 
-	Metric string `json:"metric"`
+	// The metric's.
+	Name string `json:"name"`
 
 	Ok int `json:"ok"`
 
