@@ -1,9 +1,10 @@
 {
  "reader": "gofer",
- "at": "2026-12-28T08:56:44Z",
+ "at": "2026-12-28T10:18:37Z",
  "searched": [
   "backend",
   "data-platform",
+  "features",
   "metrics"
  ],
  "programs": [
@@ -12,8 +13,9 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
+     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
      "names": [
+      "ApiStatus",
       "Engine/poke",
       "GamePlay",
       "LivePlaysData",
@@ -128,6 +130,20 @@
        ]
       }
      }
+    },
+    {
+     "document": "features",
+     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
+     "names": [
+      "RerunAnswer"
+     ],
+     "fields": {
+      "RerunAnswer": {
+       "read": [
+        "new_prices"
+       ]
+      }
+     }
     }
    ]
   },
@@ -136,7 +152,7 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
+     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
      "names": [
       "Account/save",
       "Ask/cancel",
@@ -318,8 +334,9 @@
     },
     {
      "document": "data-platform",
-     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
+     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
      "names": [
+      "ApiStatus",
       "Engine/poke",
       "Heard",
       "LateScratch",
@@ -461,8 +478,29 @@
      }
     },
     {
+     "document": "features",
+     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
+     "names": [
+      "RerunAnswer",
+      "RerunRequest",
+      "rerun"
+     ],
+     "fields": {
+      "RerunAnswer": {
+       "read": [
+        "new_prices"
+       ]
+      },
+      "RerunRequest": {
+       "sent": [
+        "trigger"
+       ]
+      }
+     }
+    },
+    {
      "document": "metrics",
-     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
+     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
      "names": [
       "Job",
       "JobDone",
@@ -501,7 +539,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
+     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
      "names": [
       "GamePlay",
       "LivePlaysData",
