@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2026-12-28T19:08:59Z",
+ "at": "2026-12-28T19:32:28Z",
  "searched": [
   "backend",
   "data-platform",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
+     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
      "names": [
       "ApiStatus",
       "Engine/poke",
@@ -133,7 +133,7 @@
     },
     {
      "document": "features",
-     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
+     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
      "names": [
       "RerunAnswer"
      ],
@@ -152,7 +152,7 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
+     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
      "names": [
       "Account/save",
       "Ask/cancel",
@@ -169,6 +169,7 @@
       "Lane/start",
       "LaneAnswer",
       "League/open",
+      "League/refresh",
       "Look",
       "LookAtTeam",
       "NbaPlayerId",
@@ -179,6 +180,7 @@
       "PickupAnswer",
       "PickupOutcome",
       "PickupTimer",
+      "RefreshLeague",
       "RetentionAnswer",
       "RunCheckin",
       "SaveSettings",
@@ -259,6 +261,15 @@
        "read": [
         "due_at",
         "pickup_id"
+       ]
+      },
+      "RefreshLeague": {
+       "read": [
+        "asked_at",
+        "until"
+       ],
+       "sent": [
+        "asked_at"
        ]
       },
       "RetentionAnswer": {
@@ -343,7 +354,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
+     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
      "names": [
       "ApiStatus",
       "Engine/poke",
@@ -405,7 +416,11 @@
        ]
       },
       "Look": {
+       "read": [
+        "mark"
+       ],
        "sent": [
+        "asked_at",
         "due_at",
         "mark",
         "night",
@@ -488,7 +503,7 @@
     },
     {
      "document": "features",
-     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
+     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
      "names": [
       "RerunAnswer",
       "RerunRequest",
@@ -509,7 +524,7 @@
     },
     {
      "document": "metrics",
-     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
+     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
      "names": [
       "Job",
       "JobDone",
@@ -548,7 +563,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
+     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
      "names": [
       "GamePlay",
       "LivePlaysData",
