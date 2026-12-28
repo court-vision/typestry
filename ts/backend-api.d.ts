@@ -3992,6 +3992,28 @@ export interface WeekResult {
   won: boolean;
 }
 
+export interface UpcomingWeeksResp {
+  data: UpcomingWeeksData | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface UpcomingWeeksData {
+  team_id: number;
+  weeks: UpcomingWeek[];
+}
+
+/** One later week of the team's season, for the Week desk's week picker. */
+export interface UpcomingWeek {
+  end_date: string;
+  matchup_period: number;
+  opponent_team_name: string | null;
+  playoffs: boolean;
+  start_date: string;
+}
+
 /** Response containing all days for a matchup period. */
 export interface WeeklyMatchupResp {
   data: WeeklyMatchupData | null;
@@ -4915,7 +4937,7 @@ export interface WeekDeskReq {
   /** The free agents the choices, the look and the open lanes name, as the searches gave them */
   free_agents?: WeekFreeAgent[];
   look?: WeekLook;
-  /** A finished matchup period, read-only */
+  /** Another matchup period than the one under way: a finished one, read-only, or a later one */
   period?: number | null;
   /**
    * How much of the week to read again: nothing (a press), tonight's box scores (live), today's lineup
@@ -7712,7 +7734,7 @@ export interface SampleDeskReq {
   /** The free agents the choices, the look and the open lanes name, as the searches gave them */
   free_agents?: WeekFreeAgent[];
   look?: WeekLook;
-  /** A finished matchup period, read-only */
+  /** Another matchup period than the one under way: a finished one, read-only, or a later one */
   period?: number | null;
   /**
    * How much of the week to read again: nothing (a press), tonight's box scores (live), today's lineup

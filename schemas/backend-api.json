@@ -31183,7 +31183,7 @@
                 "type": "null"
               }
             ],
-            "description": "A finished matchup period, read-only",
+            "description": "Another matchup period than the one under way: a finished one, read-only, or a later one",
             "title": "Period"
           },
           "read": {
@@ -38151,6 +38151,121 @@
         "title": "TrendingPlayer",
         "type": "object"
       },
+      "UpcomingWeek": {
+        "description": "One later week of the team's season, for the Week desk's week picker.",
+        "properties": {
+          "end_date": {
+            "title": "End Date",
+            "type": "string"
+          },
+          "matchup_period": {
+            "title": "Matchup Period",
+            "type": "integer"
+          },
+          "opponent_team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opponent Team Name"
+          },
+          "playoffs": {
+            "default": false,
+            "title": "Playoffs",
+            "type": "boolean"
+          },
+          "start_date": {
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "matchup_period",
+          "start_date",
+          "end_date",
+          "opponent_team_name",
+          "playoffs"
+        ],
+        "title": "UpcomingWeek",
+        "type": "object"
+      },
+      "UpcomingWeeksData": {
+        "properties": {
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/UpcomingWeek"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "team_id",
+          "weeks"
+        ],
+        "title": "UpcomingWeeksData",
+        "type": "object"
+      },
+      "UpcomingWeeksResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpcomingWeeksData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "UpcomingWeeksResp",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -38983,7 +39098,7 @@
                 "type": "null"
               }
             ],
-            "description": "A finished matchup period, read-only",
+            "description": "Another matchup period than the one under way: a finished one, read-only, or a later one",
             "title": "Period"
           },
           "read": {
@@ -44412,6 +44527,54 @@
         ]
       }
     },
+    "/v1/internal/matchups/upcoming-weeks/{team_id}": {
+      "get": {
+        "description": "Every week of the team's season after the one under way (ESPN teams), soonest\nfirst: its dates and opponent, from the league's schedule. The Week desk's week\npicker. A playoff round has no opponent until ESPN seeds it.",
+        "operationId": "get_upcoming_weeks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team_id",
+            "required": true,
+            "schema": {
+              "title": "Team Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpcomingWeeksResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Upcoming Weeks",
+        "tags": [
+          "matchups"
+        ]
+      }
+    },
     "/v1/internal/matchups/week/{team_id}": {
       "get": {
         "description": "Get all days in a matchup period in a single request.\n\nThe current week (no `matchup_period`): one ESPN/Yahoo API call returns\nper-day player data for every day in the matchup period. Today is ESPN's\nown current day (the team's lineup board's), so the day ESPN rolled past at\n3 AM ET is past at once. Past days carry both sides' lineups as they stood\n(stored nightly; ESPN's history read live for last night when it isn't\nstored yet), and their totals count the active slots.\n\nA finished week (`matchup_period`, ESPN teams): built from the stored\nlineups and box scores with no provider read, every day past, plus `final`.\n404 WEEK_NOT_STORED when none of its lineups are stored, 400\nWEEK_NOT_FINISHED for a week not over yet.",
@@ -45606,7 +45769,7 @@
     },
     "/v1/internal/teams/{team_id}/desk": {
       "post": {
-        "description": "The Week desk after a press. The browser sends what the user has chosen (`choices`), the press\n(`act`) and what is on screen (`look`); the answer (`desk`) is the choices the press leaves and\neverything to draw: the week's grid and totals, every move still open and what it does, the\ntray, the stream lanes, the race. Nothing is sent to ESPN.\n\n`read` says how much of the week to read again: `kept` works on the week last read (a press),\n`live` reads tonight's box scores, `lineup` today's board too, `all` everything. A week not read\nin the last quarter hour, or before a move was sent, is read whole whatever `read` says.\n`period` is a finished week, read-only. An ask that names a day the week doesn't have is a\n400 WEEK_BAD_ASK; a team with no matchup now answers with no data.",
+        "description": "The Week desk after a press. The browser sends what the user has chosen (`choices`), the press\n(`act`) and what is on screen (`look`); the answer (`desk`) is the choices the press leaves and\neverything to draw: the week's grid and totals, every move still open and what it does, the\ntray, the stream lanes, the race. Nothing is sent to ESPN.\n\n`read` says how much of the week to read again: `kept` works on the week last read (a press),\n`live` reads tonight's box scores, `lineup` today's board too, `all` everything. A week not read\nin the last quarter hour, or before a move was sent, is read whole whatever `read` says.\n`period` is another week: a finished one, read-only, or a later one, whose lineups can be set. An\nask that names a day the week doesn't have is a 400 WEEK_BAD_ASK; a team with no matchup now\nanswers with no data.",
         "operationId": "post_week_desk",
         "parameters": [
           {
