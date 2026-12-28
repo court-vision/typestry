@@ -217,7 +217,7 @@ class LineupUnfilled(TypedDict):
 
 
 class DailyActionsRunReq(TypedDict):
-    """One team's pass, from data-platform's daily_actions pipeline (once a day before the first tip)."""
+    """One team's pass, once a day before the first tip (services/pre_game.py)."""
 
     team_id: int
     user_id: int
@@ -630,15 +630,17 @@ class AiSpendQuery(TypedDict):
 
 
 # Plan today's fill-only moves for one team; apply them when `apply` is set. Called by data-platform's
-# lineup-alerts pipeline for every opted-in team. Business outcomes are reported in `data.outcome`, never
-# raised.
+# lineup-alerts pipeline until its look before the first tip is gone: a team's own look here does the same
+# (services/pre_game.py), and only one of the two has the team at a time. Business outcomes are reported in
+# `data.outcome`, never raised. Deprecated: it is going away.
 EVALUATE_LINEUP: Route[LineupEvaluateReq, LineupEvaluationResp] = Route(
     "evaluate_lineup", "POST", "/v1/internal/jobs/lineup/evaluate", LineupEvaluateReq, LineupEvaluationResp)
 
 # Make one team's daily actions at Act: the Week desk's IR moves and a free agent for each open roster spot,
-# never a drop. Called by data-platform's daily_actions pipeline once a day per team at Act, before the first
-# tip. The outcome is reported in `data.outcome`, never raised: applied (with the IR moves and pickups made,
-# and `held` when something was left), noop, skipped (why), rejected or failed (nothing went).
+# never a drop. Called by data-platform's daily_actions pipeline until its look before the first tip is gone,
+# as `evaluate_lineup` is. The outcome is reported in `data.outcome`, never raised: applied (with the IR moves
+# and pickups made, and `held` when something was left), noop, skipped (why), rejected or failed (nothing
+# went). Deprecated: it is going away.
 RUN_DAILY_ACTIONS: Route[DailyActionsRunReq, DailyActionsRunResp] = Route(
     "run_daily_actions", "POST", "/v1/internal/jobs/daily-actions/run", DailyActionsRunReq, DailyActionsRunResp)
 

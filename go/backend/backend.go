@@ -230,11 +230,10 @@ const (
 	// a team's asks, by the team's id
 	TimedObjectAsk TimedObject = "Ask"
 
-	// a job of the calendar, by its name (question-retention; the data platform's pre-game, which a save
-	// of settings has look again)
+	// a job of the calendar, by its name (question-retention)
 	TimedObjectCalendar TimedObject = "Calendar"
 
-	// a team Dime runs, by its id: its check-ins
+	// a team somebody saved, by its id: its daily actions, its lineup and Dime's check-ins
 	TimedObjectTeam TimedObject = "Team"
 )
 
@@ -710,13 +709,16 @@ type ScratchAnswer struct {
 	DueAt *time.Time `json:"due_at,omitzero"`
 }
 
-// LookAtTeam: What has come in about a team's players since the last look that was answered.
-type LookAtTeam struct {
-	// the players whose verdict changed
+// CameIn: What a look at the outside sources found, before anybody has said whose team it is about.
+type CameIn struct {
+	// the players whose verdict changed before a game of theirs
 	Verdicts []VerdictKey `json:"verdicts"`
 
-	// the news items about its players
+	// the news items that were stored
 	News []NewsItemID `json:"news"`
+
+	// a game was added, dropped or moved to another day or time
+	ScheduleMoved bool `json:"schedule_moved"`
 }
 
 // VerdictKey: A player's verdict for one night, by its key: the rest is read from the database.
@@ -726,6 +728,49 @@ type VerdictKey struct {
 
 	// the night, an Eastern date (YYYY-MM-DD)
 	GameDate string `json:"game_date"`
+}
+
+// FactsStepResp: The envelope around the facts' answer.
+type FactsStepResp struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data *FactsAnswer `json:"data,omitzero"`
+
+	ErrorCode *string `json:"error_code,omitzero"`
+
+	Timestamp *string `json:"timestamp,omitzero"`
+}
+
+// FactsAnswer: Whose teams what came in is about.
+type FactsAnswer struct {
+	// in words, for the logs
+	Did string `json:"did"`
+
+	// each team Dime listens on that has a player it is about
+	Heard []HeardByTeam `json:"heard"`
+
+	// the teams whose times rest on the schedule, when it has moved: each looks again now
+	Timed []Timer `json:"timed"`
+}
+
+// HeardByTeam: What came in that is about one team's players.
+type HeardByTeam struct {
+	// which team
+	TeamID TeamID `json:"team_id"`
+
+	// what it hears
+	Heard LookAtTeam `json:"heard"`
+}
+
+// LookAtTeam: What has come in about a team's players since the last look that was answered.
+type LookAtTeam struct {
+	// the players whose verdict changed
+	Verdicts []VerdictKey `json:"verdicts"`
+
+	// the news items about its players
+	News []NewsItemID `json:"news"`
 }
 
 // TeamStepResp: The envelope around a team look's answer.
@@ -741,13 +786,15 @@ type TeamStepResp struct {
 	Timestamp *string `json:"timestamp,omitzero"`
 }
 
-// TeamAnswer: What a look at a team Dime runs did: started a check-in, or didn't.
+// TeamAnswer: What a look at a team did: what was due before the day's first tip, and one of Dime's
+// check-ins.
 type TeamAnswer struct {
 	// what it did or found, in words, for the logs
 	Did string `json:"did"`
 
-	// when the team is looked at next: its next check-in, or when the one now running is given up on.
-	// None: Dime doesn't run it, and nothing is running on it
+	// when the team is looked at next: for its daily actions, its lineup or its next check-in, or when
+	// the check-in now running is given up on. None: nothing is switched on for it, and nothing is
+	// running on it
 	DueAt *time.Time `json:"due_at,omitzero"`
 }
 
@@ -873,8 +920,8 @@ const TeamObject = "Team"
 
 // The commands the Court Vision backend sends to Team, by the handler that takes each.
 const (
-	// Look at a team Dime runs: its check-in has ended, so what came in meanwhile can be answered. Takes
-	// a Look, answers a Told.
+	// Look at a team now: its settings were saved while the flows couldn't be reached, say, or its
+	// check-in has ended, so that what came in meanwhile can be answered. Takes a Look, answers a Told.
 	TeamLookCommand = "look"
 )
 
@@ -913,8 +960,7 @@ const CalendarObject = "Calendar"
 
 // The commands the Court Vision backend sends to Calendar, by the handler that takes each.
 const (
-	// Have a job of the calendar look now: a team was added, say, which pre-game doesn't know yet. Takes
-	// a Look, answers a Told.
+	// Have a job of the calendar look now. Takes a Look, answers a Told.
 	CalendarLookCommand = "look"
 )
 
@@ -1000,9 +1046,16 @@ func AnswerLateScratchPath() string {
 	return "/v1/internal/flows/late-scratches/answer"
 }
 
-// LookAtTeamPath is where LookAtTeam is served (POST). Look at a team Dime runs: record what came in
-// about its players, start a check-in that is due, and say when to look next. Takes a LookAtTeam,
-// answers a TeamStepResp.
+// TakeFactsPath is where TakeFacts is served (POST). Say whose teams the verdicts, the news and a
+// change to the schedule are about. Run again, it says the same. Takes a CameIn, answers a
+// FactsStepResp.
+func TakeFactsPath() string {
+	return "/v1/internal/flows/facts"
+}
+
+// LookAtTeamPath is where LookAtTeam is served (POST). Look at a team: make its daily actions and set
+// or suggest its lineup when they are due, record what came in about its players, start a check-in
+// that is due, and say when to look next. Takes a LookAtTeam, answers a TeamStepResp.
 func LookAtTeamPath(teamID string) string {
 	return "/v1/internal/flows/teams/" + teamID + "/look"
 }
