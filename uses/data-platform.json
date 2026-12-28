@@ -1,9 +1,10 @@
 {
  "reader": "data-platform",
- "at": "2026-12-27T05:38:20Z",
+ "at": "2026-12-28T07:11:00Z",
  "searched": [
   "backend-jobs",
-  "features"
+  "features",
+  "notifier"
  ],
  "programs": [
   {
@@ -11,7 +12,7 @@
    "reads": [
     {
      "document": "backend-jobs",
-     "pinned": "5220e92e91cfcd92c971e0ac43c68740bbb15492",
+     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
      "names": [
       "AiBill",
       "AiCapData",
@@ -199,7 +200,7 @@
     },
     {
      "document": "features",
-     "pinned": "5220e92e91cfcd92c971e0ac43c68740bbb15492",
+     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
      "names": [
       "Adjustment",
       "AgainstAverage",
@@ -996,6 +997,35 @@
         "note",
         "player_id",
         "season"
+       ]
+      }
+     }
+    },
+    {
+     "document": "notifier",
+     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
+     "names": [
+      "Notification",
+      "Sent",
+      "Way",
+      "send"
+     ],
+     "fields": {
+      "Notification": {
+       "sent": [
+        "body",
+        "by",
+        "key",
+        "tag",
+        "title",
+        "url",
+        "user_id"
+       ]
+      },
+      "Sent": {
+       "read": [
+        "devices",
+        "email"
        ]
       }
      }
