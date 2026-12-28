@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-28T10:14:19Z",
+ "at": "2026-12-28T10:14:59Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -482,6 +482,8 @@
       "PUT /v1/internal/notifications/team-preferences/{team_id}",
       "PUT /v1/internal/teams/update",
       "PUT /v1/internal/teams/{team_id}/protections/{player_id}",
+      "PageSpeed",
+      "PagesSeen",
       "PartnerFreeAgentMove",
       "PastWeek",
       "PastWeeksData",
@@ -4565,6 +4567,30 @@
       "OwnershipTrendingResp": {
        "read": [
         "data"
+       ]
+      },
+      "PageSpeed": {
+       "read": [
+        "page",
+        "vital"
+       ],
+       "sent": [
+        "page",
+        "value",
+        "vital"
+       ]
+      },
+      "PagesSeen": {
+       "read": [
+        "device"
+       ],
+       "sent": [
+        "came_from",
+        "country",
+        "device",
+        "opened",
+        "speeds",
+        "who"
        ]
       },
       "PartnerFreeAgentMove": {
