@@ -3301,10 +3301,10 @@ export interface Trial {
 }
 
 /**
- * Why the engine is asked to price again. gofer's event bus sends the events it is for, a clock run
- * (the day turning) sends no body at all, and a durable flow says only that it asks. Every one is
- * answered alike (a new stored morning is built and compared, anything else reruns on the day as it
- * stands), so what is sent is only counted and named in the log.
+ * Why the engine is asked to price again. gofer's event bus sends the events it is for, and a durable
+ * flow says only that it asks. Every call is answered alike (a new stored morning is built and
+ * compared, anything else reruns on the day as it stands), so what is sent is only counted and named
+ * in the log.
  */
 export interface RerunRequest {
   trigger?: string | null;
