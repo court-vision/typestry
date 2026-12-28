@@ -29,7 +29,7 @@ if [ -n "${KEY:-}" ]; then
   export GIT_SSH_COMMAND="ssh -i $ssh/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh/known_hosts"
 fi
 
-# The generator is the one on the registry's main, whichever commit a workflow has this action at. A registry that is only
-# its settings has none, and gets the action's.
+# The generator is the one on the registry's main, whichever commit a workflow has this action at (or on the branch that the
+# pull request says it needs: gen/needed.py). A registry that is only its settings has none, and gets the action's.
 export TYPESTRY_HOME=$clone PYTHONPATH=$here
 [ ! -d "$clone/gen" ] || PYTHONPATH=$clone

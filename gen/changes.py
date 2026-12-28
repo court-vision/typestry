@@ -166,13 +166,13 @@ class Reads:
         if "named" in (r.kind, w.kind):
             return r.kind == "row"
         if r.kind == w.kind == "row":
-            return self.hands_on(r.name, w.name) and (not (r.name and w.name) or set(w.words) <= set(r.words))
+            return self.hands_on(r, w)
         return r.kind in (w.kind, *ALSO.get(w.kind, ()))
 
-    def hands_on(self, reads: str, writes: str) -> bool:
-        """Whether what one end has as another contract's message is that at the other end too. When it is only now said to
-        be one, that is no change to what was sent before."""
-        return not reads or reads == writes or self.newer and not writes
+    def hands_on(self, r: Shape, w: Shape) -> bool:
+        """Whether what one end has as another contract's message is that at the other end too, with each field of it that is
+        read. When it is only now said to be one, that is no change to what was sent before."""
+        return not r.name or r.name == w.name and set(w.words) <= set(r.words) or self.newer and not w.name
 
     def called(self, where: str, a: Optional[Type], b: Optional[Type]) -> str:
         """What to call a set of words or a choice: its name now, or where it is."""
@@ -207,8 +207,8 @@ class Reads:
             return
         self.seen.add((reads.name, writes.name))
         name = (reads if self.newer else writes).name
-        if not self.hands_on(reads.over, writes.over):
-            yield f"{name} " + "had the fields of {} too, now {}".format(*(over or "none" for over in self.turn(reads.over, writes.over)))
+        if not self.hands_on(reads.over or Shape("row"), writes.over or Shape("row")):
+            yield f"{name} " + "had the fields of {} too, now {}".format(*(_plain(over) if over else "none" for over in self.turn(reads.over, writes.over)))
         yield from self.fields(f"{name}.", reads.fields, writes.fields, closed=name if reads.closed else "")
 
     def fields(self, where: str, reads: dict[str, Field], writes: dict[str, Field], closed: str = "") -> Iterator[str]:

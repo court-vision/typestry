@@ -50,7 +50,7 @@ def github(tmp_path, monkeypatch):
     folder = tmp_path / "github"
     monkeypatch.setenv("PATH", f"{Path(sys.executable).parent}:{os.environ['PATH']}")
     monkeypatch.delenv("TYPESTRY_HOME")
-    for key in ("GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY", *run(tmp_path, "git", "rev-parse", "--local-env-vars").split()):
+    for key in ("GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY", "GITHUB_EVENT_NAME", "GITHUB_EVENT_PATH", *run(tmp_path, "git", "rev-parse", "--local-env-vars").split()):
         monkeypatch.delenv(key, raising=False)
     ours = [("user.name", "t"), ("user.email", "t@t"), ("init.defaultBranch", "main"),
             *((f"url.{folder}/.insteadOf", address) for address in ("https://github.com/", "git@github.com:"))]
@@ -207,3 +207,125 @@ def test_the_registry_that_the_action_is_from(github, tmp_path, clean):
     (clean / "a.json").write_text("{}")
     code, out = action(".", clean, service="a", document="a.json", branch="b", registry="", key="")
     assert code == 0 and out.startswith(f"its own publish a {clean / 'a.json'} --branch b --check-only /")
+
+
+@pytest.fixture
+def described(tmp_path, monkeypatch):
+    """Has what runs next be the check of a pull request with this description, as GitHub tells it."""
+    def one(body, event="pull_request"):
+        (tmp_path / "event.json").write_text(json.dumps({"pull_request": {"body": body}}))
+        monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+        monkeypatch.setenv("GITHUB_EVENT_PATH", str(tmp_path / "event.json"))
+    return one
+
+
+@pytest.fixture
+def registry(github, tmp_path):
+    """A registry with no document yet, and pull requests there. `opens` gives the commit of one."""
+    remote, home = github / "crumb" / "contracts.git", tmp_path / "contracts"
+    empty = SETTINGS.split("[documents")[0]
+    run(tmp_path, "git", "init", "-q", "--bare", remote)
+    run(tmp_path, "git", "init", "-q", home)
+
+    class Registry:
+        def write(self, files):
+            for name, text in files.items():
+                (home / name).parent.mkdir(exist_ok=True)
+                (home / name).write_text(text)
+            # -P: by this repo's generator, where a test gives the registry one of its own
+            run(home, sys.executable, "-P", "-m", "gen", env={**os.environ, "PYTHONPATH": str(REPO)})
+            run(home, "git", "add", "-A")
+            run(home, "git", "commit", "-q", "-m", "a change")
+
+        def opens(self, number, files, branch="new", fork=False):
+            run(home, "git", "checkout", "-q", "-B", branch, "main")
+            self.write(files)
+            run(home, "git", "push", "-q", remote, f"HEAD:refs/pull/{number}/head", *(() if fork else (f"HEAD:refs/heads/{branch}",)))
+            run(home, "git", "checkout", "-q", "main")
+
+        def merges(self, branch="new"):
+            run(home, "git", "merge", "-q", "--no-ff", "-m", "merge", branch)
+            run(home, "git", "push", "-q", remote, "main")
+
+        def squashes(self, branch="new"):
+            run(home, "git", "merge", "-q", "--squash", branch)
+            run(home, "git", "commit", "-q", "-m", "squashed")
+            run(home, "git", "push", "-q", remote, "main", f":refs/heads/{branch}")
+
+        def moves_on(self, files):
+            self.write(files)
+            run(home, "git", "push", "-q", remote, "main")
+
+    made = Registry()
+    made.moves_on({"typestry.toml": empty})
+    return made
+
+
+NEW = {"typestry.toml": SETTINGS, "schemas/orders.json": json.dumps(ORDERS)}
+ORDERED = {"service": "orders", "document": "orders.json", "branch": "first"}
+
+
+def test_a_new_service_whose_document_is_still_in_a_pull_request_of_the_registry(registry, described, clean):
+    (clean / "orders.json").write_text(json.dumps(ORDERS))
+    registry.opens(7, NEW)
+
+    # It says what to write where nothing is said, and only the registry's own counts
+    for body in (None, "Merge crumb/contracts#7 first.", "Needs crumb/bread#7"):
+        described(body)
+        code, out = action(".", clean, **ORDERED, key="")
+        assert code == 1 and "orders is not one of the registry's documents" in out and "Needs crumb/contracts#<number>" in out
+
+    for body in ("Takes orders.\r\n\r\nNeeds crumb/contracts#7\r\n", "- needs: https://github.com/crumb/contracts/pull/7"):
+        described(body)
+        code, out = action(".", clean, **ORDERED, key="")
+        assert code == 0 and "The orders contract is as the registry has it." in out, out
+        assert "needs https://github.com/crumb/contracts/pull/7" in out and "Merge that first" in out
+
+    # Another contract than the one there is still refused, by what an older build can take
+    (clean / "orders.json").write_text(json.dumps(ORDERS).replace('"integer"', '"string"'))
+    code, out = action(".", clean, **ORDERED, key="")
+    assert code == 1 and "in a way an older build can't take" in out and "Needs crumb" not in out
+    (clean / "orders.json").write_text(json.dumps(ORDERS))
+
+    # The service's main doesn't go by it. Once it is merged, neither has anything to wait for
+    described("Needs crumb/contracts#7", event="push")
+    assert action(".", clean, **{**ORDERED, "branch": ""}, key="")[0] == 1
+    registry.merges()
+    assert action(".", clean, **{**ORDERED, "branch": ""}, key="")[0] == 0
+    described("Needs crumb/contracts#7")
+    code, out = action(".", clean, **ORDERED, key="")
+    assert code == 0 and "Merge that first" not in out
+
+
+def test_what_a_needed_pull_request_changes_stands_on_the_registrys_newest(registry, described, clean, tmp_path):
+    """Its generator runs too, and what main has gained since it began is there."""
+    registry.opens(7, {**NEW, "gen/__init__.py": "", "gen/__main__.py": "import sys\nprint('that one', *sys.argv[1:3], open('since').read())\n"})
+    registry.moves_on({"since": "and main's"})
+    (clean / "orders.json").write_text(json.dumps(ORDERS))
+    described("Needs crumb/contracts#7")
+    code, out = action(".", clean, **ORDERED)
+    assert code == 0 and "that one publish orders and main's" in out, out
+    (tmp_path / "books").mkdir()
+    code, out = action("uses", tmp_path / "books", main=False, reader="books")
+    assert code == 0 and "that one uses books and main's" in out, out
+
+
+def test_a_needed_pull_request_that_cannot_be_had(registry, described, clean):
+    (clean / "orders.json").write_text(json.dumps(ORDERS))
+    registry.opens(7, {**NEW, "gen/__init__.py": "", "gen/__main__.py": "print('what they like')\n"}, fork=True)
+    registry.opens(8, {**NEW, "note": "one"}, branch="note")
+    registry.moves_on({"note": "two"})
+    for number, why in ((7, "or it is a fork's"), (8, "conflicts with the registry's main"), (9, "there is no such pull request")):
+        described(f"Needs crumb/contracts#{number}")
+        code, out = action(".", clean, **ORDERED, key="")
+        assert code == 1 and why in out and "what they like" not in out, out
+
+
+def test_a_needed_pull_request_that_was_squashed_into_main(registry, described, clean):
+    """What it brought is there, under another commit, and its branch is gone."""
+    (clean / "orders.json").write_text(json.dumps(ORDERS))
+    registry.opens(7, NEW)
+    registry.squashes()
+    described("Needs crumb/contracts#7")
+    code, out = action(".", clean, **ORDERED, key="")
+    assert code == 0 and "The orders contract is as the registry has it." in out and "Merge that first" not in out, out

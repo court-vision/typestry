@@ -156,7 +156,8 @@ class Publish:
         """Say which commit to pin: the very one read or pushed here, since a branch may move on."""
         how = {"go": f"Go: `go get github.com/{REGISTRY.repo}/go@{sha} && go mod tidy`",
                "typescript": f"TypeScript: `bun add -d {ARCHIVE.format(sha=sha)}`",
-               "python": f"Python: `{REGISTRY.package} @ {ARCHIVE.format(sha=sha)}` in its requirements"}
+               "python": f"Python: `{REGISTRY.package} @ {ARCHIVE.format(sha=sha)}` in its requirements",
+               "rust": "Rust: nothing to pin. A reader writes its own file again, with `python -m gen types`"}
         say(f"The {self.service} contract changed. The registry has it on `{branch}`; a reader pins\n\n    {sha}\n\n"
             + "\n".join(f"- {how[language]}" for language in self.about.languages)
             + f"\n\nMerge it into the registry's main with a merge commit, before this one: {MERGE.format(branch=branch)}")
