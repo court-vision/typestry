@@ -292,6 +292,9 @@ export type NightGameState =
   | "live"
   | "final";
 
+/** What one refresh did. */
+export type Refreshed = RefreshedMorning | RefreshedRerun | RefreshedUnchanged | RefreshedReplaced | RefreshedNoSnapshot;
+
 /** One press on the desk. */
 export type DeskAct = DeskActMove | DeskActUnmove | DeskActClear | DeskActRow | DeskActUnrow | DeskActRows | DeskActAutoslot | DeskActDrop | DeskActUndrop | DeskActAdd | DeskActSent | DeskActReset;
 
@@ -3295,6 +3298,72 @@ export interface Trial {
    */
   board: BoardMark[];
   outcome: TrialOutcome;
+}
+
+/**
+ * Why the engine is asked to price again. gofer's event bus sends the events it is for, and a durable
+ * flow says only that it asks. Every call is answered alike (a new stored morning is built and
+ * compared, anything else reruns on the day as it stands), so what is sent is only counted and named
+ * in the log.
+ */
+export interface RerunRequest {
+  trigger?: string | null;
+  events?: RerunEvent[];
+}
+
+/** An event a rerun is for, by its kind. */
+export interface RerunEvent {
+  kind?: string | null;
+}
+
+/** What came of asking the engine to price again. */
+export interface RerunAnswer {
+  /** Whether the engine has new prices to answer from. gofer has the night's kept when it does. */
+  new_prices: boolean;
+  /** Why nothing was done: the engine is off. */
+  skipped?: string | null;
+  refreshed?: Refreshed | null;
+  /** The state the engine answers from now. */
+  state?: StateRef | null;
+  /** How many events were sent. */
+  events: number;
+  ms?: number | null;
+}
+
+/**
+ * A newly stored morning, built beside it and compared (`matched` false when the day had already
+ * turned past it: nothing to compare).
+ */
+export interface RefreshedMorning {
+  outcome: "morning";
+  matched: boolean;
+}
+
+/**
+ * Rebuilt from what the tables hold now: `players` rows moved, `teams` had nights or opponents change,
+ * or the day turned (`as_of`).
+ */
+export interface RefreshedRerun {
+  outcome: "rerun";
+  players: number;
+  teams: string[];
+  /** (YYYY-MM-DD) */
+  as_of: string;
+}
+
+/** Rebuilt, and nothing moved: no new state. */
+export interface RefreshedUnchanged {
+  outcome: "unchanged";
+}
+
+/** The stored snapshot was being replaced while it was read: nothing built (ask again). */
+export interface RefreshedReplaced {
+  outcome: "replaced";
+}
+
+/** No snapshot stored yet, so nothing to build on. */
+export interface RefreshedNoSnapshot {
+  outcome: "no_snapshot";
 }
 
 /** Nothing to say: the whole list is the answer. */
