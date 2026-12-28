@@ -107,7 +107,7 @@ def _type(t: Any) -> dict[str, Any]:
     if isinstance(t, Choice):
         return {**head, "kind": "choice", **_about(t), "by": t.tag, "cases": t.cases}
     assert isinstance(t, Message)
-    return {**head, "kind": "message", **_about(t), **_some(over=t.over), "fields": [_field(f) for f in t.fields.values()]}
+    return {**head, "kind": "message", **_about(t), **_some(over=said(t.over)), "fields": [_field(f) for f in t.fields.values()]}
 
 
 def _lines(document: dict[str, Any]) -> str:

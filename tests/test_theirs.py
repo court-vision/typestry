@@ -62,6 +62,20 @@ def test_a_page_has_the_type_of_the_contract_it_is_from(site):
     assert "    answers: desk.Answer | null;\n" in own
     assert '"type": "desk/Answer without due_at"' in catalog.write(contract)
     assert '"type": "desk/Answer"' in catalog.write(contract) and '"over": "desk/CancelPickup"' in catalog.write(contract)
+    schema(site, "Kept")["x-without"] = ["quiet"]
+    contract = read("site-api", site)
+    assert contract.theirs()["desk/CancelPickup"] == {"quiet"} and '"over": "desk/CancelPickup without quiet"' in catalog.write(contract)
+    assert '\nexport interface Kept extends Omit<desk.CancelPickup, "quiet"> {\n' in typescript.write(contract)
+    site["components"]["schemas"]["Omit"] = site["components"]["schemas"].pop("Kept")
+    schema(site, "Plan")["properties"]["kept"] = ref("Omit")
+    with pytest.raises(ContractError, match="a message called Omit would stand for TypeScript's own"):
+        typescript.write(read("site-api", site))
+
+
+def test_a_message_that_only_a_path_names(site):
+    site["paths"] = {"/answer/{by}": {"get": {"operationId": "answer", "responses": {}, "parameters": [
+        {"name": "by", "in": "path", "required": True, "schema": handed(**{"x-without": ["due_at"]})}]}}}
+    assert read("site-api", site).theirs() == {"desk/Answer": {"due_at"}}
 
 
 def test_what_a_module_is_called(site):
@@ -122,7 +136,6 @@ def test_what_is_added_to_anothers_is_typescripts_alone(site, writer):
     (lambda d: schema(d, "Plan")["properties"].update(answer=handed(**{"x-without": "days"})), "its x-without is 'days', not a list"),
     (lambda d: schema(d, "Plan")["properties"].update(answer=handed(**{"x-without": []})), "its x-without is []"),
     (lambda d: schema(d, "Plan")["properties"]["short"].pop("x-message"), "Plan.short: its x-without is ['due_at']"),
-    (lambda d: schema(d, "Kept").update({"x-without": ["quiet"]}), "Kept: takes quiet out of desk/CancelPickup, and has fields of its own"),
     (lambda d: schema(d, "Kept").update(additionalProperties=False), "Kept: refuses a field it doesn't list, and has those of desk/CancelPickup too"),
 ])
 def test_a_mark_that_means_nothing(site, edit, says):
@@ -175,6 +188,9 @@ def test_a_field_that_isnt_there_to_take_out(site):
     (lambda d, was: schema(d, "Plan")["properties"].update(short=handed()), []),
     (lambda d, was: schema(d, "Kept").pop("x-message"), ["Kept had the fields of desk/CancelPickup too, now none"]),
     (lambda d, was: schema(d, "Kept").update({"x-message": "desk/Answer"}), ["Kept had the fields of desk/CancelPickup too, now desk/Answer"]),
+    (lambda d, was: schema(d, "Kept").update({"x-without": ["quiet"]}),
+     ["Kept had the fields of desk/CancelPickup too, now desk/CancelPickup without quiet"]),
+    (lambda d, was: schema(was, "Kept").update({"x-without": ["quiet"]}), []),
     # What a page asks with is read the other way round.
     (lambda d, was: schema(d, "Ask")["properties"]["seen"].update(items={"type": "object"}), []),
     (lambda d, was: schema(d, "Ask")["properties"]["seen"].update(items=handed()), ["Ask.seen was scout/Outcome, now desk/Answer"]),
