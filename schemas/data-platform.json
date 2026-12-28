@@ -1386,6 +1386,17 @@
             ],
             "description": "a Night's memory"
           },
+          "morning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MorningMemory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a Rankings' memory. None: the object keeps none"
+          },
           "mark": {
             "anyOf": [
               {
@@ -1460,6 +1471,17 @@
               }
             ],
             "description": "a Night's memory from here on"
+          },
+          "morning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MorningMemory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a Rankings' memory from here on"
           },
           "mark": {
             "anyOf": [
@@ -1550,6 +1572,22 @@
         "title": "LookStepResp",
         "description": "The envelope around a look's answer."
       },
+      "MorningMemory": {
+        "properties": {
+          "ran": {
+            "items": {
+              "$ref": "#/components/schemas/RanPipeline"
+            },
+            "type": "array",
+            "title": "Ran",
+            "description": "how the pipelines that this morning's looks have run went",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "MorningMemory",
+        "description": "What a Rankings object keeps of its morning between looks, as a Night does."
+      },
       "NbaGameId": {
         "type": "string",
         "description": "a game in the NBA's numbering (nba.games.game_id)"
@@ -1600,6 +1638,21 @@
             ],
             "title": "Schedule",
             "description": "what the games ahead read as when the last look answered (a fingerprint), so that a change is passed on"
+          },
+          "ran": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RanPipeline"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ran",
+            "description": "how the pipelines that this night's looks have run went. None: nobody has kept that for this night, which is so\nuntil its first look, and for a night that began on a build without it"
           }
         },
         "type": "object",
@@ -1767,6 +1820,46 @@
         "title": "Poke",
         "description": "Something the pricing engine reads has changed: it prices again."
       },
+      "RanPipeline": {
+        "properties": {
+          "pipeline": {
+            "type": "string",
+            "title": "Pipeline",
+            "description": "which, by its name in the registry"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs",
+            "description": "how many times a look has run it"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At",
+            "description": "when the newest of those began"
+          },
+          "failed": {
+            "type": "boolean",
+            "title": "Failed",
+            "description": "the newest failed, or found its source not in yet"
+          },
+          "succeeded": {
+            "type": "boolean",
+            "title": "Succeeded",
+            "description": "one of them worked, if not the newest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pipeline",
+          "runs",
+          "started_at",
+          "failed",
+          "succeeded"
+        ],
+        "title": "RanPipeline",
+        "description": "How one pipeline has gone in an object's own looks. A run that somebody starts by hand is no part of it, and\nneither is a backfill: only a look knows which night or morning it runs a pipeline for."
+      },
       "Taken": {
         "properties": {
           "due_at": {
@@ -1813,6 +1906,7 @@
         "enum": [
           "Night",
           "Morning",
+          "Rankings",
           "Calendar",
           "Source",
           "NewsReader",
@@ -1822,6 +1916,7 @@
         "description": "An object of the flows service that this service gives a time.",
         "x-enum-descriptions": [
           "one game night, by its date: the post-game pipelines",
+          "one day's rankings, as Rankings, without a memory of its own. No time is set for it any more",
           "one day's rankings, by its date: the projection, the boards, the scores and the analyst",
           "a job of the calendar, by its name",
           "an outside source, by its name: read on the clock's beat",

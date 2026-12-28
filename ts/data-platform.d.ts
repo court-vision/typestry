@@ -41,8 +41,10 @@ export type ApiStatus =
 export type TimedObject =
   /** one game night, by its date: the post-game pipelines */
   | "Night"
-  /** one day's rankings, by its date: the projection, the boards, the scores and the analyst */
+  /** one day's rankings, as Rankings, without a memory of its own. No time is set for it any more */
   | "Morning"
+  /** one day's rankings, by its date: the projection, the boards, the scores and the analyst */
+  | "Rankings"
   /** a job of the calendar, by its name */
   | "Calendar"
   /** an outside source, by its name: read on the clock's beat */
@@ -300,6 +302,8 @@ export interface Look {
   due_at?: string | null;
   /** a Night's memory */
   night?: NightMemory | null;
+  /** a Rankings' memory. None: the object keeps none */
+  morning?: MorningMemory | null;
   /** the object's mark, as its last answer gave it; none: it has none yet */
   mark?: string | null;
   /** a League's: somebody has it open until then; none: nobody has (RFC 3339) */
@@ -322,6 +326,34 @@ export interface NightMemory {
    * passed on
    */
   schedule?: string | null;
+  /**
+   * how the pipelines that this night's looks have run went. None: nobody has kept that for this
+   * night, which is so until its first look, and for a night that began on a build without it
+   */
+  ran?: RanPipeline[] | null;
+}
+
+/**
+ * How one pipeline has gone in an object's own looks. A run that somebody starts by hand is no part of
+ * it, and neither is a backfill: only a look knows which night or morning it runs a pipeline for.
+ */
+export interface RanPipeline {
+  /** which, by its name in the registry */
+  pipeline: string;
+  /** how many times a look has run it */
+  runs: number;
+  /** when the newest of those began (RFC 3339) */
+  started_at: string;
+  /** the newest failed, or found its source not in yet */
+  failed: boolean;
+  /** one of them worked, if not the newest */
+  succeeded: boolean;
+}
+
+/** What a Rankings object keeps of its morning between looks, as a Night does. */
+export interface MorningMemory {
+  /** how the pipelines that this morning's looks have run went. Left out, it reads as []. */
+  ran?: RanPipeline[];
 }
 
 /** The envelope around a look's answer. */
@@ -349,6 +381,8 @@ export interface LookAnswer {
   timed: Timer[];
   /** a Night's memory from here on */
   night?: NightMemory | null;
+  /** a Rankings' memory from here on */
+  morning?: MorningMemory | null;
   /**
    * what the next look has to know of this one, for the object to keep and send back, unread; none:
    * what it keeps stands. A Source's says how far it has passed on what it stored: an answer carries

@@ -60,8 +60,11 @@ const (
 	// one game night, by its date: the post-game pipelines
 	TimedObjectNight TimedObject = "Night"
 
-	// one day's rankings, by its date: the projection, the boards, the scores and the analyst
+	// one day's rankings, as Rankings, without a memory of its own. No time is set for it any more
 	TimedObjectMorning TimedObject = "Morning"
+
+	// one day's rankings, by its date: the projection, the boards, the scores and the analyst
+	TimedObjectRankings TimedObject = "Rankings"
 
 	// a job of the calendar, by its name
 	TimedObjectCalendar TimedObject = "Calendar"
@@ -380,6 +383,9 @@ type Look struct {
 	// a Night's memory
 	Night *NightMemory `json:"night,omitzero"`
 
+	// a Rankings' memory. None: the object keeps none
+	Morning *MorningMemory `json:"morning,omitzero"`
+
 	// the object's mark, as its last answer gave it; none: it has none yet
 	Mark *string `json:"mark,omitzero"`
 
@@ -402,6 +408,36 @@ type NightMemory struct {
 	// what the games ahead read as when the last look answered (a fingerprint), so that a change is
 	// passed on
 	Schedule *string `json:"schedule,omitzero"`
+
+	// how the pipelines that this night's looks have run went. None: nobody has kept that for this night,
+	// which is so until its first look, and for a night that began on a build without it
+	Ran []RanPipeline `json:"ran,omitzero"`
+}
+
+// RanPipeline: How one pipeline has gone in an object's own looks. A run that somebody starts by hand
+// is no part of it, and neither is a backfill: only a look knows which night or morning it runs a
+// pipeline for.
+type RanPipeline struct {
+	// which, by its name in the registry
+	Pipeline string `json:"pipeline"`
+
+	// how many times a look has run it
+	Runs int `json:"runs"`
+
+	// when the newest of those began
+	StartedAt time.Time `json:"started_at"`
+
+	// the newest failed, or found its source not in yet
+	Failed bool `json:"failed"`
+
+	// one of them worked, if not the newest
+	Succeeded bool `json:"succeeded"`
+}
+
+// MorningMemory: What a Rankings object keeps of its morning between looks, as a Night does.
+type MorningMemory struct {
+	// how the pipelines that this morning's looks have run went. Left out, it reads as [].
+	Ran []RanPipeline `json:"ran,omitzero"`
 }
 
 // LookStepResp: The envelope around a look's answer.
@@ -435,6 +471,9 @@ type LookAnswer struct {
 
 	// a Night's memory from here on
 	Night *NightMemory `json:"night,omitzero"`
+
+	// a Rankings' memory from here on
+	Morning *MorningMemory `json:"morning,omitzero"`
 
 	// what the next look has to know of this one, for the object to keep and send back, unread; none:
 	// what it keeps stands. A Source's says how far it has passed on what it stored: an answer carries
