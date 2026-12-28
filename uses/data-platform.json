@@ -1,6 +1,6 @@
 {
  "reader": "data-platform",
- "at": "2026-12-28T12:42:01Z",
+ "at": "2026-12-28T19:06:40Z",
  "searched": [
   "backend-jobs",
   "features",
@@ -12,7 +12,7 @@
    "reads": [
     {
      "document": "backend-jobs",
-     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
+     "pinned": "a25d25db563e1106c25a1daa18c8d84221b2a814",
      "names": [
       "AiBill",
       "AiCapData",
@@ -200,7 +200,7 @@
     },
     {
      "document": "features",
-     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
+     "pinned": "a25d25db563e1106c25a1daa18c8d84221b2a814",
      "names": [
       "Adjustment",
       "AgainstAverage",
@@ -1003,7 +1003,7 @@
     },
     {
      "document": "notifier",
-     "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
+     "pinned": "a25d25db563e1106c25a1daa18c8d84221b2a814",
      "names": [
       "Notification",
       "Sent",
@@ -1012,6 +1012,9 @@
      ],
      "fields": {
       "Notification": {
+       "read": [
+        "key"
+       ],
        "sent": [
         "body",
         "by",
@@ -1025,7 +1028,8 @@
       "Sent": {
        "read": [
         "devices",
-        "email"
+        "email",
+        "off"
        ]
       }
      }
