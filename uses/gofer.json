@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2026-12-28T10:18:37Z",
+ "at": "2026-12-28T10:33:34Z",
  "searched": [
   "backend",
   "data-platform",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
+     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
      "names": [
       "ApiStatus",
       "Engine/poke",
@@ -133,7 +133,7 @@
     },
     {
      "document": "features",
-     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
+     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
      "names": [
       "RerunAnswer"
      ],
@@ -152,7 +152,7 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
+     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
      "names": [
       "Account/save",
       "Ask/cancel",
@@ -163,6 +163,8 @@
       "CancelAsk",
       "CancelPickup",
       "ChangeLane",
+      "Checkin/run",
+      "CheckinAnswer",
       "Lane/change",
       "Lane/start",
       "LaneAnswer",
@@ -178,6 +180,7 @@
       "PickupOutcome",
       "PickupTimer",
       "RetentionAnswer",
+      "RunCheckin",
       "SaveSettings",
       "ScheduleAsk",
       "SchedulePickup",
@@ -202,6 +205,7 @@
       "read_timers",
       "redact_old_questions",
       "run_asks",
+      "run_checkin",
       "save_settings",
       "start_lane",
       "store_ask",
@@ -211,6 +215,11 @@
       "AskAnswer": {
        "read": [
         "due_at"
+       ]
+      },
+      "CheckinAnswer": {
+       "read": [
+        "outcome"
        ]
       },
       "LaneAnswer": {
@@ -334,7 +343,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
+     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
      "names": [
       "ApiStatus",
       "Engine/poke",
@@ -479,7 +488,7 @@
     },
     {
      "document": "features",
-     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
+     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
      "names": [
       "RerunAnswer",
       "RerunRequest",
@@ -500,7 +509,7 @@
     },
     {
      "document": "metrics",
-     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
+     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
      "names": [
       "Job",
       "JobDone",
@@ -539,7 +548,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "557328d367507db14a93e4d010a636d71df6aa17",
+     "pinned": "da286935f27d237eaedbfa0a1e972ac5f8256590",
      "names": [
       "GamePlay",
       "LivePlaysData",
