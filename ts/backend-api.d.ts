@@ -6180,9 +6180,16 @@ export interface TeamWeekData {
   source: features.WeekSource;
 }
 
-/** `data`: what the command prints, as `typestry.features.TerminalRead` has it. */
-export interface TerminalReadResp {
-  data: { [key: string]: unknown } | null;
+export interface TerminalFreeAgentsResp {
+  data: Omit<features.TerminalReadFreeAgents, "ms"> | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface TerminalGamesResp {
+  data: Omit<features.TerminalReadGames, "ms"> | null;
   error_code: string | null;
   message: string;
   status: ApiStatus;
@@ -6255,6 +6262,22 @@ export interface TerminalMacroResp {
   timestamp: string | null;
 }
 
+export interface TerminalMatchupResp {
+  data: TerminalMatchup | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+/** The matchup, and what the service isn't told of it. */
+export interface TerminalMatchup extends Omit<features.TerminalReadMatchup, "ms"> {
+  /** How many seconds ago its scores were read */
+  age: number;
+  /** The chance you win the week, 0 to 1; none when it can't be told */
+  chance: number | null;
+}
+
 export interface TerminalNewsResp {
   data: TerminalNews | null;
   error_code: string | null;
@@ -6300,6 +6323,14 @@ export interface TerminalVerdict {
   why: string | null;
   /** out, doubtful, questionable, day to day, probable or available */
   word: string;
+}
+
+export interface TerminalPickupsResp {
+  data: Omit<features.TerminalReadPickups, "ms"> | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
 }
 
 /** A write the shell asks to plan. */
@@ -6430,6 +6461,14 @@ export interface TerminalSent {
   /** How long the send took, in milliseconds */
   ms: number;
   ok: boolean;
+}
+
+export interface TerminalRosterResp {
+  data: Omit<features.TerminalReadRoster, "ms"> | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
 }
 
 export interface TerminalTodayResp {
@@ -7822,4 +7861,13 @@ export interface SampleReadReq {
   them?: boolean;
   tz?: string | null;
   when?: string | null;
+}
+
+/** `data`: what the command's own route answers. */
+export interface SampleReadResp {
+  data: Omit<features.TerminalReadFreeAgents, "ms"> | Omit<features.TerminalReadRoster, "ms"> | Omit<features.TerminalReadGames, "ms"> | Omit<features.TerminalReadPickups, "ms"> | TerminalMatchup | TerminalToday;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
 }

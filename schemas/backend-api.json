@@ -31658,6 +31658,88 @@
         "title": "SampleReadReq",
         "type": "object"
       },
+      "SampleReadResp": {
+        "description": "`data`: what the command's own route answers.",
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "x-message": "features/TerminalReadFreeAgents",
+                "x-without": [
+                  "ms"
+                ]
+              },
+              {
+                "type": "object",
+                "x-message": "features/TerminalReadRoster",
+                "x-without": [
+                  "ms"
+                ]
+              },
+              {
+                "type": "object",
+                "x-message": "features/TerminalReadGames",
+                "x-without": [
+                  "ms"
+                ]
+              },
+              {
+                "type": "object",
+                "x-message": "features/TerminalReadPickups",
+                "x-without": [
+                  "ms"
+                ]
+              },
+              {
+                "$ref": "#/components/schemas/TerminalMatchup"
+              },
+              {
+                "$ref": "#/components/schemas/TerminalToday"
+              }
+            ],
+            "title": "Data"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "SampleReadResp",
+        "type": "object"
+      },
       "SampleTerminalMacroReq": {
         "properties": {
           "day": {
@@ -36188,6 +36270,120 @@
         "title": "TeamsOverviewResp",
         "type": "object"
       },
+      "TerminalFreeAgentsResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "x-message": "features/TerminalReadFreeAgents",
+                "x-without": [
+                  "ms"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "TerminalFreeAgentsResp",
+        "type": "object"
+      },
+      "TerminalGamesResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "x-message": "features/TerminalReadGames",
+                "x-without": [
+                  "ms"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "TerminalGamesResp",
+        "type": "object"
+      },
       "TerminalLog": {
         "properties": {
           "entries": {
@@ -36487,6 +36683,91 @@
         "title": "TerminalMacroResp",
         "type": "object"
       },
+      "TerminalMatchup": {
+        "additionalProperties": true,
+        "description": "The matchup, and what the service isn't told of it.",
+        "properties": {
+          "age": {
+            "description": "How many seconds ago its scores were read",
+            "title": "Age",
+            "type": "integer"
+          },
+          "chance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The chance you win the week, 0 to 1; none when it can't be told",
+            "title": "Chance"
+          }
+        },
+        "required": [
+          "chance",
+          "age"
+        ],
+        "title": "TerminalMatchup",
+        "type": "object",
+        "x-message": "features/TerminalReadMatchup",
+        "x-without": [
+          "ms"
+        ]
+      },
+      "TerminalMatchupResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TerminalMatchup"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "TerminalMatchupResp",
+        "type": "object"
+      },
       "TerminalMove": {
         "description": "One of today's moves, as the app words it, and the write that makes it.",
         "properties": {
@@ -36782,6 +37063,63 @@
         "title": "TerminalNewsResp",
         "type": "object"
       },
+      "TerminalPickupsResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "x-message": "features/TerminalReadPickups",
+                "x-without": [
+                  "ms"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "TerminalPickupsResp",
+        "type": "object"
+      },
       "TerminalPlanData": {
         "properties": {
           "plan": {
@@ -36938,14 +37276,16 @@
         "title": "TerminalPlanResp",
         "type": "object"
       },
-      "TerminalReadResp": {
-        "description": "`data`: what the command prints, as `typestry.features.TerminalRead` has it.",
+      "TerminalRosterResp": {
         "properties": {
           "data": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "type": "object",
+                "x-message": "features/TerminalReadRoster",
+                "x-without": [
+                  "ms"
+                ]
               },
               {
                 "type": "null"
@@ -36990,7 +37330,7 @@
           "error_code",
           "timestamp"
         ],
-        "title": "TerminalReadResp",
+        "title": "TerminalRosterResp",
         "type": "object"
       },
       "TerminalSent": {
@@ -47595,7 +47935,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TerminalReadResp"
+                  "$ref": "#/components/schemas/TerminalFreeAgentsResp"
                 }
               }
             },
@@ -47681,7 +48021,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TerminalReadResp"
+                  "$ref": "#/components/schemas/TerminalGamesResp"
                 }
               }
             },
@@ -47924,7 +48264,7 @@
     },
     "/v1/internal/terminal/{team_id}/matchup": {
       "get": {
-        "description": "The score and the projected finish, a category league's categories and record, the chance to win\n(`chance`, null when it can't be told) and one day spot against spot (`day`; today without one).\n`age` is how many seconds ago the scores were read.",
+        "description": "The score and the projected finish, a category league's categories and record, the chance to win,\nand one day spot against spot (`day`; today without one).",
         "operationId": "get_terminal_matchup",
         "parameters": [
           {
@@ -47981,7 +48321,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TerminalReadResp"
+                  "$ref": "#/components/schemas/TerminalMatchupResp"
                 }
               }
             },
@@ -48173,7 +48513,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TerminalReadResp"
+                  "$ref": "#/components/schemas/TerminalPickupsResp"
                 }
               }
             },
@@ -48432,7 +48772,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TerminalReadResp"
+                  "$ref": "#/components/schemas/TerminalRosterResp"
                 }
               }
             },
@@ -50845,7 +51185,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TerminalReadResp"
+                  "$ref": "#/components/schemas/TerminalGamesResp"
                 }
               }
             },
@@ -51430,7 +51770,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TerminalReadResp"
+                  "$ref": "#/components/schemas/SampleReadResp"
                 }
               }
             },
