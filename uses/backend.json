@@ -1,9 +1,10 @@
 {
  "reader": "backend",
- "at": "2026-12-28T10:48:01Z",
+ "at": "2026-12-28T19:06:44Z",
  "searched": [
   "fantasy-writer",
   "features",
+  "notifier",
   "sqlmate"
  ],
  "programs": [
@@ -12,7 +13,7 @@
    "reads": [
     {
      "document": "fantasy-writer",
-     "pinned": "d08bbbba4177839b054cf338bf426479a901e01c",
+     "pinned": "a25d25db563e1106c25a1daa18c8d84221b2a814",
      "names": [
       "EspnCredentials",
       "LineupMoveIn",
@@ -88,7 +89,7 @@
     },
     {
      "document": "features",
-     "pinned": "d08bbbba4177839b054cf338bf426479a901e01c",
+     "pinned": "a25d25db563e1106c25a1daa18c8d84221b2a814",
      "names": [
       "AppliedMove",
       "Benchmark",
@@ -1979,8 +1980,48 @@
      }
     },
     {
+     "document": "notifier",
+     "pinned": "a25d25db563e1106c25a1daa18c8d84221b2a814",
+     "names": [
+      "Notification",
+      "PushKey",
+      "Sent",
+      "push_key",
+      "send"
+     ],
+     "fields": {
+      "Notification": {
+       "read": [
+        "key"
+       ],
+       "sent": [
+        "body",
+        "by",
+        "device_id",
+        "key",
+        "tag",
+        "title",
+        "url",
+        "user_id"
+       ]
+      },
+      "PushKey": {
+       "read": [
+        "public_key"
+       ]
+      },
+      "Sent": {
+       "read": [
+        "devices",
+        "email",
+        "off"
+       ]
+      }
+     }
+    },
+    {
      "document": "sqlmate",
-     "pinned": "d08bbbba4177839b054cf338bf426479a901e01c",
+     "pinned": "a25d25db563e1106c25a1daa18c8d84221b2a814",
      "names": [
       "DeleteTableRequest",
       "DeleteTableResponse",
