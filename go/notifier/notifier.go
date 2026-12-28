@@ -4,6 +4,9 @@
 // service that asks.
 package notifier
 
+// DeviceID is a browser that turned push on (usr.push_subscriptions.id).
+type DeviceID int
+
 // TeamID is a team someone saved in Court Vision (usr.teams.team_id), not an NBA team.
 type TeamID int
 
@@ -53,12 +56,22 @@ const (
 	KindDimePaused Kind = "dime_paused"
 )
 
+// PushKey: What a browser needs before it can turn push on.
+type PushKey struct {
+	// The key a browser subscribes with (its applicationServerKey), in base64url
+	PublicKey string `json:"public_key"`
+}
+
 // Notification: One notification for one user, with all its texts.
 type Notification struct {
 	// The email's text. A push needs it too, since one that no device takes goes by email
 	Body string `json:"body"`
 
 	By Way `json:"by"`
+
+	// One of the user's devices, to see whether a push reaches it. It goes to that one alone, by push:
+	// when it isn't taken, the answer has no devices, and no email goes instead
+	DeviceID *DeviceID `json:"device_id,omitzero"`
 
 	// Names this one notification. The same key sent to the same user again within a day arrives once,
 	// whatever else it says by then (only a restart of the service in between can repeat a push, which
@@ -101,6 +114,13 @@ type Sent struct {
 
 	// The user has this kind of alert switched off, so nothing went out and nothing failed
 	Off bool `json:"off"`
+}
+
+// PushKeyPath is where PushKey is served (GET). The key a browser subscribes to pushes with. Every
+// device's subscription is tied to it, so it stays the same for as long as the service has the same
+// private key. Answers a PushKey.
+func PushKeyPath() string {
+	return "/v1/push-key"
 }
 
 // SendPath is where Send is served (POST). Send one notification to one user. A 2xx says what went

@@ -7,6 +7,9 @@ from typing import Literal, NotRequired, TypedDict
 
 from typestry import Route
 
+# a browser that turned push on (usr.push_subscriptions.id)
+type DeviceId = int
+
 # a team someone saved in Court Vision (usr.teams.team_id), not an NBA team
 type TeamId = int
 
@@ -44,12 +47,22 @@ type Kind = Literal[
 ]
 
 
+class PushKey(TypedDict):
+    """What a browser needs before it can turn push on."""
+
+    # The key a browser subscribes with (its applicationServerKey), in base64url
+    public_key: str
+
+
 class Notification(TypedDict):
     """One notification for one user, with all its texts."""
 
     # The email's text. A push needs it too, since one that no device takes goes by email
     body: str
     by: Way
+    # One of the user's devices, to see whether a push reaches it. It goes to that one alone, by push: when it
+    # isn't taken, the answer has no devices, and no email goes instead
+    device_id: NotRequired[DeviceId]
     # Names this one notification. The same key sent to the same user again within a day arrives once,
     # whatever else it says by then (only a restart of the service in between can repeat a push, which
     # replaces the first on the phone). All callers share these names, so start yours with your service's
@@ -83,6 +96,11 @@ class Sent(TypedDict):
     # The user has this kind of alert switched off, so nothing went out and nothing failed
     off: bool
 
+
+# The key a browser subscribes to pushes with. Every device's subscription is tied to it, so it stays the same
+# for as long as the service has the same private key.
+PUSH_KEY: Route[None, PushKey] = Route(
+    "push_key", "GET", "/v1/push-key", None, PushKey)
 
 # Send one notification to one user. A 2xx says what went out. A 5xx is worth asking again, with the same key,
 # and then only what is still missing goes out: 502 when nothing could go out (or, by both, the email
