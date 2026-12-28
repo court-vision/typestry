@@ -132,6 +132,14 @@ def test_a_branch_from_before_a_language_was_added(registry, ci, document, table
     run(registry, "git", "merge-base", "--is-ancestor", old, new)                  # and the old pin stays
 
 
+def test_a_reader_that_pins_nothing(registry, ci, document, table):
+    """One in Rust writes a file of its own, so there is none here to hold back a branch, and no commit to give it."""
+    table("desk", Document({"scout": "go", "till": "rust"}, kept=True))
+    code, out = ci(document, "--branch", "b")
+    assert code == 0 and "- Go: " in out and "- Rust: nothing to pin. " in out
+    assert ci(document, "--branch", "b")[0] == 0
+
+
 def test_a_branch_from_before_a_language_was_dropped(registry, ci, publishes, document, table):
     """It changed a file that main has removed since, which git leaves to someone to settle."""
     publishes(document)

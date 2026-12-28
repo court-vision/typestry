@@ -101,6 +101,8 @@ def _field(f: Field, indent: str) -> list[str]:
 
 def write(contract: Contract, modules: str = ".") -> str:
     """`modules`: where those of the other contracts are, from the file that this is for."""
+    if "Omit" in contract.types and any(contract.theirs().values()):
+        raise ContractError("TypeScript: a message called Omit would stand for TypeScript's own, which one here is written with")
     body: list[str] = []
     for document in dict.fromkeys(name.split("/")[0] for name in contract.theirs()):
         body.append(f'import type * as {_module(document)} from "{modules}/{document}";')
@@ -116,7 +118,7 @@ def write(contract: Contract, modules: str = ".") -> str:
     for t in contract.all(Choice):
         body += [*_comment(t.says), f"export type {t.name} = {' | '.join(t.cases.values())};", ""]
     for t in contract.all(Message):
-        body += [*_comment(t.says), f"export interface {t.name} {f'extends {_theirs(t.over)} ' if t.over else ''}{{"]
+        body += [*_comment(t.says), f"export interface {t.name} {f'extends {_type(t.over)} ' if t.over else ''}{{"]
         for f in t.fields.values():
             body += _field(f, "  ")
         body += ["}", ""]
@@ -157,8 +159,8 @@ def _events(answers: Optional[Shape]) -> list[str]:
     return ["    events:", *lines[:-1], f"{lines[-1]};"]
 
 
-def _first(contract: Contract, shared: bool) -> str:
-    """`shared`: the contract is one of the registry's, which a file's first line says (uses.py looks for it)."""
+def first_line(contract: Contract, shared: bool) -> str:
+    """Of a file that a reader writes for itself. `shared`: the contract is one of the registry's (uses.py looks for it)."""
     whose = f"{contract.service}'s contract" if shared else "this repo's own API"
     return f"// Generated from {whose} by typestry (python -m gen types). Do not edit."
 
@@ -166,7 +168,7 @@ def _first(contract: Contract, shared: bool) -> str:
 def drop_in(contract: Contract, shared: bool = True) -> str:
     types = write(contract, REGISTRY.package).split("\n", 1)[1]
     index = [f"    {json.dumps(source)}: {name};" for source, name in contract.called.items()]
-    return "\n".join([_first(contract, shared), types,
+    return "\n".join([first_line(contract, shared), types,
                       "/** Every type by the name the API gives it. */", "export interface components {", "  schemas: {",
                       *index, "  };", "}", "",
                       *_comment("Every route by its method and path: what goes in the path and after the ?, what the caller has to show, the body it "
@@ -187,4 +189,4 @@ def calls(contract: Contract, module: str, shared: bool = True) -> str:
             raise ContractError(f"{route.method} {route.path}: would be called {name}, and {taken}")
         made[name] = route
         lines += ["", *_about(route), f"export const {name} = /* @__PURE__ */ {CALLER}({_key(route)});"]
-    return "\n".join([_first(contract, shared), "", f"import {{ {CALLER} }} from {json.dumps(module)};", *lines, ""])
+    return "\n".join([first_line(contract, shared), "", f"import {{ {CALLER} }} from {json.dumps(module)};", *lines, ""])

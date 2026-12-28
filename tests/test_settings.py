@@ -40,7 +40,7 @@ def test_what_it_says():
     ("kept = false", 'kept = "no"', "orders has kept as 'no', and not as true or false"),
     ("kept = false", "kept = false\npined = false", "orders has pined, which isn't one of"),
     ('"Asked and answered at once."', '""', "orders has why as '', and not as text"),
-    ('"go"', '"rust"', "kitchen reads orders in rust, which isn't one of go, typescript, python"),
+    ('"go"', '"cobol"', "kitchen reads orders in cobol, which isn't one of go, typescript, python, rust"),
     ("[documents.orders]", "[documents.orders", "typestry.toml: "),
 ])
 def test_a_slip_in_it_is_named(old, new, says):

@@ -18,21 +18,21 @@ service = "backend"
 why = "A lineup, an analyst's read or the AI spend: the data platform asks, and uses the answer there and then."
 
 [documents.data-platform]
-readers = { gofer = "go", frontend = "typescript" }
+readers = { gofer = "go", frontend = "typescript", features = "rust" }
 kept = true
 why = "The live-stats answer holds the night's sheet, which the live wire passes on to every open tab."
 
 [documents.features]
-readers = { backend = "python", data-platform = "python", frontend = "typescript" }
+readers = { backend = "python", data-platform = "python", frontend = "typescript", features = "rust" }
 kept = false
 why = "A projection, a lineup or a plan: the backend and data-platform ask and use the answer there and then."
 
 [documents.backend-api]
-readers = { frontend = "typescript" }
+readers = { frontend = "typescript", features = "rust" }
 kept = false
 pinned = false
 service = "backend"
-why = "The whole API, which only a page calls. The frontend writes its own file from it (python -m gen types)."
+why = "The whole API, which the website and the terminal call. Each writes its own file from it (python -m gen types)."
 
 [documents.notifier]
 readers = { moxie = "go" }
