@@ -1242,6 +1242,45 @@
           }
         }
       }
+    },
+    "League/refresh": {
+      "post": {
+        "summary": "League.refresh",
+        "description": "Somebody is about to draw the league, and waits: ask ESPN now whether it has changed, and count the league as open. Once this answers, our copy says when it was last checked. The key is the league's id.",
+        "operationId": "league_refresh",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshLeague"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Told"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2050,6 +2089,29 @@
         ],
         "title": "PickupTimer",
         "description": "A pickup a lane's step stored, for the flow to time."
+      },
+      "RefreshLeague": {
+        "properties": {
+          "asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asked At",
+            "description": "since when they wait: a look at the league made after it answers them too"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until",
+            "description": "how long the league is open for, as if that had been said"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asked_at",
+          "until"
+        ],
+        "title": "RefreshLeague",
+        "description": "Somebody is about to draw a league, and waits for it to be as ESPN has it."
       },
       "RetentionAnswer": {
         "properties": {
