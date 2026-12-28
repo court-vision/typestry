@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-27T20:25:58Z",
+ "at": "2026-12-28T02:34:47Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -547,6 +547,7 @@
       "SampleLaneReq",
       "SampleMarketReq",
       "SampleReadReq",
+      "SampleReadResp",
       "SampleTerminalMacroReq",
       "SampleTerminalPlanData",
       "SampleTerminalPlanReq",
@@ -607,13 +608,17 @@
       "TeamUpdateResp",
       "TeamsOverviewData",
       "TeamsOverviewResp",
+      "TerminalFreeAgentsResp",
+      "TerminalGamesResp",
       "TerminalLogResp",
       "TerminalMacroResp",
+      "TerminalMatchupResp",
       "TerminalNewsResp",
+      "TerminalPickupsResp",
       "TerminalPlanData",
       "TerminalPlanReq",
       "TerminalPlanResp",
-      "TerminalReadResp",
+      "TerminalRosterResp",
       "TerminalSent",
       "TerminalSentResp",
       "TerminalTodayResp",
@@ -5330,6 +5335,11 @@
         "sent"
        ]
       },
+      "SampleReadResp": {
+       "read": [
+        "data"
+       ]
+      },
       "SampleTerminalMacroReq": {
        "sent": [
         "day",
@@ -6008,6 +6018,16 @@
         "data"
        ]
       },
+      "TerminalFreeAgentsResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "TerminalGamesResp": {
+       "read": [
+        "data"
+       ]
+      },
       "TerminalLogResp": {
        "read": [
         "data"
@@ -6019,7 +6039,17 @@
         "message"
        ]
       },
+      "TerminalMatchupResp": {
+       "read": [
+        "data"
+       ]
+      },
       "TerminalNewsResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "TerminalPickupsResp": {
        "read": [
         "data"
        ]
@@ -6045,7 +6075,7 @@
         "message"
        ]
       },
-      "TerminalReadResp": {
+      "TerminalRosterResp": {
        "read": [
         "data"
        ]
@@ -6404,7 +6434,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "d08bbbba4177839b054cf338bf426479a901e01c",
+     "pinned": "e7d3f05b4842ee51520f1809ca387e4a1614ba45",
      "names": [
       "GamePlay",
       "LiveSheet",
@@ -6499,7 +6529,7 @@
     },
     {
      "document": "features",
-     "pinned": "d08bbbba4177839b054cf338bf426479a901e01c",
+     "pinned": "e7d3f05b4842ee51520f1809ca387e4a1614ba45",
      "names": [
       "AddPick",
       "AddTiming",
@@ -7293,7 +7323,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "d08bbbba4177839b054cf338bf426479a901e01c",
+     "pinned": "e7d3f05b4842ee51520f1809ca387e4a1614ba45",
      "names": [
       "DeleteTableResponse",
       "GetTableDataResponse",
