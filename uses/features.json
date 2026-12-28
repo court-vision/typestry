@@ -1,0 +1,1151 @@
+{
+ "reader": "features",
+ "at": "2026-12-28T02:34:44Z",
+ "searched": [
+  "backend-api",
+  "data-platform",
+  "features"
+ ],
+ "programs": [
+  {
+   "name": "terminal",
+   "reads": [
+    {
+     "document": "backend-api",
+     "pinned": null,
+     "names": [
+      "AdvancedStatsData",
+      "AiAskBlock",
+      "AiChart",
+      "AiConversationCreateReq",
+      "AiConversationDetail",
+      "AiPlace",
+      "AiProposal",
+      "AiTable",
+      "AiTableColumn",
+      "AiTurnDone",
+      "AiTurnError",
+      "AiTurnReq",
+      "AiTurnSpend",
+      "AiTurnStatus",
+      "AiTurnText",
+      "AvgStats",
+      "CvLoginClaim",
+      "CvLoginClaimReq",
+      "CvLoginStartReq",
+      "CvLoginStarted",
+      "CvMe",
+      "DELETE /v1/internal/cv/me",
+      "DELETE /v1/internal/terminal/{team_id}/plans/{plan_id}",
+      "FantasyProvider",
+      "GET /v1/games/{game_date}",
+      "GET /v1/games/{game_date}/{game_id}",
+      "GET /v1/games/{game_date}/{game_id}/plays",
+      "GET /v1/internal/cv/me",
+      "GET /v1/internal/teams/",
+      "GET /v1/internal/teams/overview",
+      "GET /v1/internal/terminal/{team_id}/fa",
+      "GET /v1/internal/terminal/{team_id}/games",
+      "GET /v1/internal/terminal/{team_id}/log",
+      "GET /v1/internal/terminal/{team_id}/macros/{name}",
+      "GET /v1/internal/terminal/{team_id}/matchup",
+      "GET /v1/internal/terminal/{team_id}/news",
+      "GET /v1/internal/terminal/{team_id}/pickups",
+      "GET /v1/internal/terminal/{team_id}/roster",
+      "GET /v1/internal/terminal/{team_id}/today",
+      "GET /v1/internal/terminal/{team_id}/week",
+      "GET /v1/internal/terminal/{team_id}/whereis",
+      "GET /v1/players/search",
+      "GET /v1/players/stats",
+      "GET /v1/teams/{team_abbrev}/live-game",
+      "GET /v1/teams/{team_abbrev}/schedule",
+      "GET /v1/terminal/games",
+      "GET /v1/terminal/news",
+      "GameDetailData",
+      "GameInfo",
+      "GameLine",
+      "GameLog",
+      "GamePlay",
+      "GamePlaysData",
+      "GameScoreSnapshot",
+      "GamesOnDateData",
+      "InjuredPlayer",
+      "KeptLockPlan",
+      "KeptWritePlan",
+      "LeagueInfoPublic",
+      "LeagueSummary",
+      "LockedPlayer",
+      "NBATeamLiveGameData",
+      "OpAdd",
+      "OpAuto",
+      "OpCancel",
+      "OpChip",
+      "OpMove",
+      "OpOne",
+      "OpProtect",
+      "OpSwap",
+      "OverviewMatchup",
+      "POST /v1/cv/login",
+      "POST /v1/cv/login/token",
+      "POST /v1/internal/ai/conversations",
+      "POST /v1/internal/ai/conversations/{conversation_id}/turns",
+      "POST /v1/internal/terminal/{team_id}/plans",
+      "POST /v1/internal/terminal/{team_id}/plans/{plan_id}/send",
+      "PlayerSearchData",
+      "PlayerSearchItem",
+      "PlayerStats",
+      "ScheduleGame",
+      "TeamOverview",
+      "TeamResponse",
+      "TeamScheduleData",
+      "TeamsOverviewData",
+      "TerminalLog",
+      "TerminalLogEntry",
+      "TerminalLogMove",
+      "TerminalMatchup",
+      "TerminalMove",
+      "TerminalMovePlayer",
+      "TerminalNews",
+      "TerminalNewsItem",
+      "TerminalNewsPlayer",
+      "TerminalPlanData",
+      "TerminalSent",
+      "TerminalToday",
+      "TerminalVerdict",
+      "TerminalWhere"
+     ],
+     "fields": {
+      "AdvancedStatsData": {
+       "read": [
+        "usg_pct"
+       ]
+      },
+      "AiAskBlock": {
+       "read": [
+        "due_at",
+        "state",
+        "what"
+       ]
+      },
+      "AiChart": {
+       "read": [
+        "title"
+       ]
+      },
+      "AiConversationCreateReq": {
+       "sent": [
+        "team_id"
+       ]
+      },
+      "AiConversationDetail": {
+       "read": [
+        "id"
+       ]
+      },
+      "AiPlace": {
+       "read": [
+        "href",
+        "matches_build",
+        "steps"
+       ]
+      },
+      "AiProposal": {
+       "read": [
+        "kind",
+        "proposal_id",
+        "reason",
+        "state",
+        "summary",
+        "team_id"
+       ]
+      },
+      "AiTable": {
+       "read": [
+        "columns",
+        "rows",
+        "title",
+        "total_rows"
+       ]
+      },
+      "AiTableColumn": {
+       "read": [
+        "label"
+       ]
+      },
+      "AiTurnDone": {
+       "read": [
+        "cost_usd",
+        "duration_ms",
+        "outcome",
+        "spend"
+       ]
+      },
+      "AiTurnError": {
+       "read": [
+        "message"
+       ]
+      },
+      "AiTurnReq": {
+       "sent": [
+        "build",
+        "message",
+        "place"
+       ]
+      },
+      "AiTurnSpend": {
+       "read": [
+        "cap_usd",
+        "month_usd"
+       ]
+      },
+      "AiTurnStatus": {
+       "read": [
+        "kind",
+        "text",
+        "tool"
+       ]
+      },
+      "AiTurnText": {
+       "read": [
+        "delta"
+       ]
+      },
+      "AvgStats": {
+       "read": [
+        "avg_assists",
+        "avg_blocks",
+        "avg_fg3m",
+        "avg_fg_pct",
+        "avg_fga",
+        "avg_fgm",
+        "avg_fpts",
+        "avg_ft_pct",
+        "avg_fta",
+        "avg_ftm",
+        "avg_minutes",
+        "avg_points",
+        "avg_rebounds",
+        "avg_steals",
+        "avg_ts_pct",
+        "avg_turnovers"
+       ]
+      },
+      "CvLoginClaim": {
+       "read": [
+        "state",
+        "token"
+       ]
+      },
+      "CvLoginClaimReq": {
+       "sent": [
+        "device_code"
+       ]
+      },
+      "CvLoginStartReq": {
+       "sent": [
+        "name"
+       ]
+      },
+      "CvLoginStarted": {
+       "read": [
+        "code",
+        "device_code",
+        "expires_in_seconds",
+        "poll_seconds",
+        "url"
+       ]
+      },
+      "CvMe": {
+       "read": [
+        "email",
+        "name"
+       ]
+      },
+      "GameDetailData": {
+       "read": [
+        "away_periods",
+        "game",
+        "home_periods",
+        "lines",
+        "lines_source",
+        "score_history"
+       ]
+      },
+      "GameInfo": {
+       "read": [
+        "arena",
+        "away_score",
+        "away_team",
+        "game_clock",
+        "game_date",
+        "game_id",
+        "home_score",
+        "home_team",
+        "period",
+        "start_time_et",
+        "status"
+       ]
+      },
+      "GameLine": {
+       "read": [
+        "ast",
+        "blk",
+        "fg3m",
+        "fga",
+        "fgm",
+        "fpts",
+        "fta",
+        "ftm",
+        "min",
+        "player_id",
+        "player_name",
+        "pts",
+        "reb",
+        "stl",
+        "team",
+        "tov"
+       ]
+      },
+      "GameLog": {
+       "read": [
+        "ast",
+        "blk",
+        "date",
+        "fg3m",
+        "fga",
+        "fgm",
+        "fpts",
+        "fta",
+        "ftm",
+        "home",
+        "min",
+        "opp_score",
+        "opponent",
+        "pts",
+        "reb",
+        "stl",
+        "team_score",
+        "tov"
+       ]
+      },
+      "GamePlay": {
+       "read": [
+        "away_score",
+        "clock",
+        "happened_at",
+        "home_score",
+        "kind",
+        "made",
+        "note",
+        "period",
+        "play_id",
+        "player",
+        "player_id",
+        "players",
+        "points",
+        "position",
+        "team",
+        "words"
+       ]
+      },
+      "GamePlaysData": {
+       "read": [
+        "final",
+        "game_id",
+        "plays",
+        "rev"
+       ]
+      },
+      "GameScoreSnapshot": {
+       "read": [
+        "away_score",
+        "captured_at",
+        "game_clock",
+        "game_status",
+        "home_score",
+        "home_win_chance",
+        "period"
+       ]
+      },
+      "GamesOnDateData": {
+       "read": [
+        "date",
+        "games"
+       ]
+      },
+      "InjuredPlayer": {
+       "read": [
+        "expected_return",
+        "injury_type",
+        "name",
+        "player_id",
+        "status"
+       ]
+      },
+      "KeptLockPlan": {
+       "read": [
+        "add",
+        "cancels",
+        "id",
+        "kind",
+        "team"
+       ]
+      },
+      "KeptWritePlan": {
+       "read": [
+        "id"
+       ]
+      },
+      "LeagueInfoPublic": {
+       "read": [
+        "provider",
+        "team_name"
+       ]
+      },
+      "LeagueSummary": {
+       "read": [
+        "scoring_type",
+        "settings_synced"
+       ]
+      },
+      "LockedPlayer": {
+       "read": [
+        "who"
+       ]
+      },
+      "NBATeamLiveGameData": {
+       "read": [
+        "game_id",
+        "injured_players"
+       ]
+      },
+      "OpAdd": {
+       "sent": [
+        "drop",
+        "fa"
+       ]
+      },
+      "OpAuto": {
+       "sent": [
+        "week"
+       ]
+      },
+      "OpCancel": {
+       "sent": [
+        "pickup"
+       ]
+      },
+      "OpChip": {
+       "sent": [
+        "proposal"
+       ]
+      },
+      "OpMove": {
+       "sent": [
+        "p",
+        "slot"
+       ]
+      },
+      "OpOne": {
+       "sent": [
+        "p"
+       ]
+      },
+      "OpProtect": {
+       "sent": [
+        "p"
+       ]
+      },
+      "OpSwap": {
+       "sent": [
+        "a",
+        "b"
+       ]
+      },
+      "OverviewMatchup": {
+       "read": [
+        "opponent_name",
+        "opponent_score",
+        "scoring_format",
+        "win_chance",
+        "your_score"
+       ]
+      },
+      "PlayerSearchData": {
+       "read": [
+        "players"
+       ]
+      },
+      "PlayerSearchItem": {
+       "read": [
+        "espn_id",
+        "id",
+        "name",
+        "position",
+        "team"
+       ]
+      },
+      "PlayerStats": {
+       "read": [
+        "advanced_stats",
+        "avg_stats",
+        "game_logs",
+        "games_played",
+        "name",
+        "team"
+       ]
+      },
+      "ScheduleGame": {
+       "read": [
+        "date",
+        "opponent",
+        "status"
+       ]
+      },
+      "TeamOverview": {
+       "read": [
+        "league_name",
+        "matchup",
+        "state",
+        "team_id"
+       ]
+      },
+      "TeamResponse": {
+       "read": [
+        "league",
+        "league_info",
+        "team_id"
+       ]
+      },
+      "TeamScheduleData": {
+       "read": [
+        "schedule"
+       ]
+      },
+      "TeamsOverviewData": {
+       "read": [
+        "teams"
+       ]
+      },
+      "TerminalLog": {
+       "read": [
+        "entries",
+        "espn_read",
+        "more",
+        "since"
+       ]
+      },
+      "TerminalLogEntry": {
+       "read": [
+        "at",
+        "by",
+        "day",
+        "id",
+        "moves",
+        "ok",
+        "why"
+       ]
+      },
+      "TerminalLogMove": {
+       "read": [
+        "action",
+        "from_slot",
+        "name",
+        "nba_id",
+        "to_slot",
+        "why"
+       ]
+      },
+      "TerminalMatchup": {
+       "read": [
+        "age",
+        "chance"
+       ]
+      },
+      "TerminalMove": {
+       "read": [
+        "detail",
+        "other",
+        "player",
+        "title",
+        "write"
+       ]
+      },
+      "TerminalMovePlayer": {
+       "read": [
+        "name"
+       ]
+      },
+      "TerminalNews": {
+       "read": [
+        "items",
+        "verdict"
+       ]
+      },
+      "TerminalNewsItem": {
+       "read": [
+        "at",
+        "body",
+        "headline",
+        "players",
+        "source",
+        "url"
+       ]
+      },
+      "TerminalNewsPlayer": {
+       "read": [
+        "name",
+        "nba_id"
+       ]
+      },
+      "TerminalPlanData": {
+       "read": [
+        "plan"
+       ]
+      },
+      "TerminalSent": {
+       "read": [
+        "message",
+        "ms",
+        "ok"
+       ]
+      },
+      "TerminalToday": {
+       "read": [
+        "adds_blocked",
+        "day",
+        "idle",
+        "moves",
+        "no_pool"
+       ]
+      },
+      "TerminalVerdict": {
+       "read": [
+        "back",
+        "day",
+        "since",
+        "source",
+        "why",
+        "word"
+       ]
+      },
+      "TerminalWhere": {
+       "read": [
+        "holder",
+        "nba_team",
+        "place",
+        "until"
+       ]
+      }
+     }
+    },
+    {
+     "document": "data-platform",
+     "pinned": null,
+     "names": [
+      "GamePlay",
+      "LiveSheet",
+      "LiveSheetGame",
+      "LiveSheetLine",
+      "PlaysChange"
+     ],
+     "fields": {
+      "GamePlay": {
+       "read": [
+        "away_score",
+        "clock",
+        "happened_at",
+        "home_score",
+        "kind",
+        "made",
+        "note",
+        "period",
+        "play_id",
+        "player",
+        "player_id",
+        "players",
+        "points",
+        "position",
+        "team",
+        "words"
+       ]
+      },
+      "LiveSheet": {
+       "read": [
+        "game_date",
+        "games",
+        "lines"
+       ]
+      },
+      "LiveSheetGame": {
+       "read": [
+        "away_score",
+        "captured_at",
+        "game_clock",
+        "game_id",
+        "game_status",
+        "home_score",
+        "period"
+       ]
+      },
+      "LiveSheetLine": {
+       "read": [
+        "ast",
+        "blk",
+        "fg3m",
+        "fga",
+        "fgm",
+        "fpts",
+        "fta",
+        "ftm",
+        "game_id",
+        "min",
+        "player_id",
+        "player_name",
+        "pts",
+        "reb",
+        "stl",
+        "tov"
+       ]
+      },
+      "PlaysChange": {
+       "read": [
+        "final",
+        "game_id",
+        "gone",
+        "plays",
+        "rev"
+       ]
+      }
+     }
+    },
+    {
+     "document": "features",
+     "pinned": null,
+     "names": [
+      "AddsLimitKind",
+      "BoxScore",
+      "CellState",
+      "DayKind",
+      "DayTag",
+      "FlagPerSide",
+      "FreeAgentRow",
+      "Leader",
+      "MacroAnswer",
+      "MacroPick",
+      "MatchDay",
+      "MatchDayPlayer",
+      "MatchDayRow",
+      "MatchDaySide",
+      "MatchupAdds",
+      "MatchupRecord",
+      "NightGame",
+      "NightGamePlayer",
+      "NightGameState",
+      "PickupRow",
+      "RosterCell",
+      "RosterRow",
+      "SeatGroup",
+      "ShellPlayer",
+      "SideScore",
+      "StatBar",
+      "TeamWeek",
+      "TerminalDay",
+      "TerminalGame",
+      "TerminalPair",
+      "TerminalPlayer",
+      "TerminalPoints",
+      "TerminalReadFreeAgents",
+      "TerminalReadGames",
+      "TerminalReadMatchup",
+      "TerminalReadPickups",
+      "TerminalReadRoster",
+      "TerminalSeat",
+      "TerminalSide",
+      "TerminalTonight",
+      "WeekTag",
+      "WritePlan",
+      "WritePlanDay",
+      "WritePlanMove",
+      "WritePlanPlayer"
+     ],
+     "fields": {
+      "BoxScore": {
+       "read": [
+        "ast",
+        "blk",
+        "fg3m",
+        "fga",
+        "fgm",
+        "fta",
+        "ftm",
+        "min",
+        "pts",
+        "reb",
+        "stl",
+        "tov"
+       ]
+      },
+      "DayTag": {
+       "read": [
+        "index",
+        "key",
+        "kind",
+        "label"
+       ]
+      },
+      "FlagPerSide": {
+       "read": [
+        "opp",
+        "you"
+       ]
+      },
+      "FreeAgentRow": {
+       "read": [
+        "day",
+        "drop",
+        "health",
+        "opp",
+        "player",
+        "plays",
+        "waivers",
+        "week",
+        "worth"
+       ]
+      },
+      "MacroAnswer": {
+       "read": [
+        "about",
+        "error",
+        "picks"
+       ]
+      },
+      "MacroPick": {
+       "read": [
+        "note",
+        "player"
+       ]
+      },
+      "MatchDay": {
+       "read": [
+        "asToday",
+        "index",
+        "key",
+        "kind",
+        "label",
+        "opp",
+        "rows",
+        "you"
+       ]
+      },
+      "MatchDayPlayer": {
+       "read": [
+        "counts",
+        "game",
+        "health",
+        "player",
+        "points",
+        "projected"
+       ]
+      },
+      "MatchDayRow": {
+       "read": [
+        "edge",
+        "group",
+        "opp",
+        "slot",
+        "you"
+       ]
+      },
+      "MatchDaySide": {
+       "read": [
+        "actual",
+        "live",
+        "projected",
+        "toPlay"
+       ]
+      },
+      "MatchupAdds": {
+       "read": [
+        "kind",
+        "left",
+        "scheduled",
+        "seasonLeft",
+        "total",
+        "used"
+       ]
+      },
+      "MatchupRecord": {
+       "read": [
+        "lost",
+        "tied",
+        "won"
+       ]
+      },
+      "NightGame": {
+       "read": [
+        "away",
+        "awayScore",
+        "home",
+        "homeScore",
+        "opp",
+        "state",
+        "when",
+        "you"
+       ]
+      },
+      "NightGamePlayer": {
+       "read": [
+        "counts",
+        "health",
+        "player",
+        "points"
+       ]
+      },
+      "PickupRow": {
+       "read": [
+        "add",
+        "at",
+        "day",
+        "drop",
+        "id",
+        "lane",
+        "note",
+        "status",
+        "team"
+       ]
+      },
+      "RosterCell": {
+       "read": [
+        "counts",
+        "opp",
+        "points",
+        "state"
+       ]
+      },
+      "RosterRow": {
+       "read": [
+        "days",
+        "group",
+        "health",
+        "left",
+        "notes",
+        "player",
+        "reason",
+        "slot",
+        "worth"
+       ]
+      },
+      "ShellPlayer": {
+       "read": [
+        "espnId",
+        "name",
+        "nbaId",
+        "pos",
+        "team",
+        "where"
+       ]
+      },
+      "SideScore": {
+       "read": [
+        "left",
+        "name",
+        "now",
+        "projected"
+       ]
+      },
+      "StatBar": {
+       "read": [
+        "isRate",
+        "label",
+        "leader",
+        "lowerIsBetter",
+        "opp",
+        "projected",
+        "you"
+       ]
+      },
+      "TeamWeek": {
+       "read": [
+        "days",
+        "dime",
+        "failed",
+        "label",
+        "marketReady",
+        "opp",
+        "period",
+        "players",
+        "projected",
+        "range",
+        "teamId",
+        "tonight",
+        "you"
+       ]
+      },
+      "TerminalDay": {
+       "read": [
+        "date",
+        "dime",
+        "index",
+        "key",
+        "kind",
+        "label",
+        "lineup",
+        "opp",
+        "starts",
+        "today",
+        "you"
+       ]
+      },
+      "TerminalGame": {
+       "read": [
+        "state",
+        "text"
+       ]
+      },
+      "TerminalPair": {
+       "read": [
+        "opp",
+        "you"
+       ]
+      },
+      "TerminalPlayer": {
+       "read": [
+        "espnId",
+        "name",
+        "nbaId"
+       ]
+      },
+      "TerminalPoints": {
+       "read": [
+        "actual",
+        "projected"
+       ]
+      },
+      "TerminalReadFreeAgents": {
+       "read": [
+        "adds",
+        "addsFrom",
+        "day",
+        "drop",
+        "found",
+        "room",
+        "rows",
+        "scheduled"
+       ]
+      },
+      "TerminalReadGames": {
+       "read": [
+        "date",
+        "day",
+        "games",
+        "label"
+       ]
+      },
+      "TerminalReadMatchup": {
+       "read": [
+        "categories",
+        "day",
+        "opp",
+        "record",
+        "week",
+        "you"
+       ]
+      },
+      "TerminalReadPickups": {
+       "read": [
+        "adds",
+        "done",
+        "waiting"
+       ]
+      },
+      "TerminalReadRoster": {
+       "read": [
+        "days",
+        "rows",
+        "team",
+        "week"
+       ]
+      },
+      "TerminalSeat": {
+       "read": [
+        "active",
+        "game",
+        "notes",
+        "played",
+        "player",
+        "slot",
+        "value"
+       ]
+      },
+      "TerminalSide": {
+       "read": [
+        "name",
+        "now"
+       ]
+      },
+      "TerminalTonight": {
+       "read": [
+        "espnId",
+        "fpts",
+        "label",
+        "line"
+       ]
+      },
+      "WeekTag": {
+       "read": [
+        "period",
+        "range"
+       ]
+      },
+      "WritePlan": {
+       "read": [
+        "add",
+        "addsLeft",
+        "carries",
+        "day",
+        "days",
+        "drop",
+        "gain",
+        "games",
+        "kind",
+        "lands",
+        "leaves",
+        "moves",
+        "scheduled",
+        "team",
+        "timing"
+       ]
+      },
+      "WritePlanDay": {
+       "read": [
+        "day",
+        "moves"
+       ]
+      },
+      "WritePlanMove": {
+       "read": [
+        "from",
+        "game",
+        "hasGame",
+        "proj",
+        "role",
+        "status",
+        "to",
+        "who"
+       ]
+      },
+      "WritePlanPlayer": {
+       "read": [
+        "avg",
+        "ros",
+        "team",
+        "who"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
