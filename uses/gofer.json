@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2026-12-28T07:49:49Z",
+ "at": "2026-12-28T07:54:19Z",
  "searched": [
   "backend",
   "data-platform",
@@ -15,6 +15,7 @@
      "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
      "names": [
       "Engine/poke",
+      "GamePlay",
       "LivePlaysData",
       "LivePlaysRequest",
       "LivePlaysResponse",
@@ -35,6 +36,11 @@
       "trigger_live_stats"
      ],
      "fields": {
+      "GamePlay": {
+       "read": [
+        "happened_at"
+       ]
+      },
       "LivePlaysData": {
        "read": [
         "changes"
@@ -105,6 +111,7 @@
       },
       "PlaysChange": {
        "read": [
+        "final",
         "game_id",
         "plays",
         "rev"
@@ -496,6 +503,7 @@
      "document": "data-platform",
      "pinned": "72bc4db5d463c720dfc2c4b22a0d734918892700",
      "names": [
+      "GamePlay",
       "LivePlaysData",
       "LivePlaysResponse",
       "LiveSheet",
@@ -508,6 +516,11 @@
       "PlaysChange"
      ],
      "fields": {
+      "GamePlay": {
+       "read": [
+        "happened_at"
+       ]
+      },
       "LivePlaysData": {
        "read": [
         "changes"
@@ -562,6 +575,7 @@
       },
       "PlaysChange": {
        "read": [
+        "final",
         "game_id",
         "plays",
         "rev"
