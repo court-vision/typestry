@@ -70,6 +70,37 @@
         },
         "type": "object"
       },
+      "Job": {
+        "description": "Work that comes round by the calendar.",
+        "enum": [
+          "metrics-morning",
+          "metrics-clean-up"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "One email with the warnings that nobody has heard of yet. None when there are none.",
+          "The points of the days that are too long ago go. The daily totals stay."
+        ]
+      },
+      "JobDone": {
+        "additionalProperties": true,
+        "properties": {
+          "did": {
+            "description": "What came of it, in a few words, for a log.",
+            "type": "string"
+          },
+          "due_at": {
+            "description": "When it comes round again.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "did",
+          "due_at"
+        ],
+        "type": "object"
+      },
       "Level": {
         "description": "How loud an alert is.",
         "enum": [
@@ -78,7 +109,7 @@
         ],
         "type": "string",
         "x-enum-descriptions": [
-          "Something to look at. It waits for the morning.",
+          "Something to look at. It waits for the morning's email.",
           "Something to stop for. It is sent at once, and so is the word that it recovered."
         ]
       },
@@ -353,6 +384,14 @@
           "level": {
             "$ref": "#/components/schemas/Level"
           },
+          "subjects": {
+            "description": "Which subjects it is for. A rule that names none is for every subject that no other rule of the metric names. A metric with a rule that goes across a label names none.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
           "title": {
             "description": "What is wrong, in a few words.",
             "maxLength": 120,
@@ -378,6 +417,38 @@
         "x-enum-descriptions": [
           "So many failures one after another, with nothing that went well in between."
         ]
+      },
+      "Timer": {
+        "additionalProperties": true,
+        "properties": {
+          "due_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "job": {
+            "$ref": "#/components/schemas/Job"
+          }
+        },
+        "required": [
+          "job",
+          "due_at"
+        ],
+        "type": "object"
+      },
+      "Timers": {
+        "additionalProperties": true,
+        "properties": {
+          "timers": {
+            "items": {
+              "$ref": "#/components/schemas/Timer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "timers"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -394,6 +465,44 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/jobs/{job}": {
+      "post": {
+        "operationId": "run_job",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Job"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDone"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "This job is due. It has run once this answers."
+      }
+    },
     "/v1/metrics": {
       "post": {
         "operationId": "know_metrics",
@@ -468,6 +577,34 @@
           }
         },
         "summary": "Here are some points. They are saved once this answers."
+      }
+    },
+    "/v1/timers": {
+      "post": {
+        "operationId": "read_timers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Timers"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "When is each of your jobs due? For whoever keeps the calendar."
       }
     }
   },
