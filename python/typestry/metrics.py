@@ -9,6 +9,14 @@ from typing import Any, Literal, NotRequired, TypedDict
 
 from typestry import Route
 
+# Work that comes round by the calendar.
+type Job = Literal[
+    # One email with the warnings that nobody has heard of yet. None when there are none.
+    "metrics-morning",
+    # The points of the days that are too long ago go. The daily totals stay.
+    "metrics-clean-up",
+]
+
 # What a rule looks for.
 type RuleKind = Literal[
     # So many failures one after another, with nothing that went well in between.
@@ -17,7 +25,7 @@ type RuleKind = Literal[
 
 # How loud an alert is.
 type Level = Literal[
-    # Something to look at. It waits for the morning.
+    # Something to look at. It waits for the morning's email.
     "warning",
     # Something to stop for. It is sent at once, and so is the word that it recovered.
     "critical",
@@ -32,6 +40,13 @@ type Outcome = Literal[
     # It went wrong. Only this can open an alert.
     "failed",
 ]
+
+
+class JobDone(TypedDict):
+    # What came of it, in a few words, for a log.
+    did: str
+    # When it comes round again. (RFC 3339)
+    due_at: str
 
 
 class Metrics(TypedDict):
@@ -63,6 +78,9 @@ class Rule(TypedDict):
     do: str
     kind: RuleKind
     level: Level
+    # Which subjects it is for. A rule that names none is for every subject that no other rule of the metric
+    # names. A metric with a rule that goes across a label names none.
+    subjects: NotRequired[list[str]]
     # What is wrong, in a few words.
     title: str
 
@@ -122,8 +140,24 @@ class PointsTaken(TypedDict):
     unsaid: NotRequired[list[str]]
 
 
+class Timers(TypedDict):
+    timers: list[Timer]
+
+
+class Timer(TypedDict):
+    # (RFC 3339)
+    due_at: str
+    job: Job
+
+
+RUN_JOB: Route[None, JobDone] = Route(
+    "run_job", "POST", "/v1/jobs/{job}", None, JobDone)
+
 KNOW_METRICS: Route[Metrics, MetricsKnown] = Route(
     "know_metrics", "POST", "/v1/metrics", Metrics, MetricsKnown)
 
 TAKE_POINTS: Route[Points, PointsTaken] = Route(
     "take_points", "POST", "/v1/points", Points, PointsTaken)
+
+READ_TIMERS: Route[None, Timers] = Route(
+    "read_timers", "POST", "/v1/timers", None, Timers)
