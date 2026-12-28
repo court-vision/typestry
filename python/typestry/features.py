@@ -321,6 +321,9 @@ type NightGameState = Literal[
     "final",
 ]
 
+# What one refresh did.
+type Refreshed = RefreshedMorning | RefreshedRerun | RefreshedUnchanged | RefreshedReplaced | RefreshedNoSnapshot
+
 # One press on the desk.
 type DeskAct = DeskActMove | DeskActUnmove | DeskActClear | DeskActRow | DeskActUnrow | DeskActRows | DeskActAutoslot | DeskActDrop | DeskActUndrop | DeskActAdd | DeskActSent | DeskActReset
 
@@ -3414,6 +3417,77 @@ class Trial(TypedDict):
     outcome: TrialOutcome
 
 
+class RerunRequest(TypedDict):
+    """Why the engine is asked to price again. gofer's event bus sends the events it is for, and a durable
+    flow says only that it asks. Every call is answered alike (a new stored morning is built and
+    compared, anything else reruns on the day as it stands), so what is sent is only counted and named
+    in the log.
+    """
+
+    trigger: NotRequired[str | None]
+    events: NotRequired[list[RerunEvent]]
+
+
+class RerunEvent(TypedDict):
+    """An event a rerun is for, by its kind."""
+
+    kind: NotRequired[str | None]
+
+
+class RerunAnswer(TypedDict):
+    """What came of asking the engine to price again."""
+
+    # Whether the engine has new prices to answer from. gofer has the night's kept when it does.
+    new_prices: bool
+    # Why nothing was done: the engine is off.
+    skipped: NotRequired[str | None]
+    refreshed: NotRequired[Refreshed | None]
+    # The state the engine answers from now.
+    state: NotRequired[StateRef | None]
+    # How many events were sent.
+    events: int
+    ms: NotRequired[float | None]
+
+
+class RefreshedMorning(TypedDict):
+    """A newly stored morning, built beside it and compared (`matched` false when the day had already
+    turned past it: nothing to compare).
+    """
+
+    outcome: Literal["morning"]
+    matched: bool
+
+
+class RefreshedRerun(TypedDict):
+    """Rebuilt from what the tables hold now: `players` rows moved, `teams` had nights or opponents change,
+    or the day turned (`as_of`).
+    """
+
+    outcome: Literal["rerun"]
+    players: int
+    teams: list[str]
+    # (YYYY-MM-DD)
+    as_of: str
+
+
+class RefreshedUnchanged(TypedDict):
+    """Rebuilt, and nothing moved: no new state."""
+
+    outcome: Literal["unchanged"]
+
+
+class RefreshedReplaced(TypedDict):
+    """The stored snapshot was being replaced while it was read: nothing built (ask again)."""
+
+    outcome: Literal["replaced"]
+
+
+class RefreshedNoSnapshot(TypedDict):
+    """No snapshot stored yet, so nothing to build on."""
+
+    outcome: Literal["no_snapshot"]
+
+
 class ExperimentsRequest(TypedDict):
     """Nothing to say: the whole list is the answer."""
 
@@ -5967,6 +6041,9 @@ REFIT: Route[RefitRequest, Refit] = Route(
 
 REFIT_TRIAL: Route[TrialRequest, Trial] = Route(
     "refit_trial", "POST", "/v1/refit/trial", TrialRequest, Trial)
+
+RERUN: Route[RerunRequest, RerunAnswer] = Route(
+    "rerun", "POST", "/v1/rerun", RerunRequest, RerunAnswer)
 
 EXPERIMENTS: Route[ExperimentsRequest, ExperimentsAnswer] = Route(
     "experiments", "POST", "/v1/experiments", ExperimentsRequest, ExperimentsAnswer)
