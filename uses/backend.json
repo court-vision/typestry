@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2026-12-27T20:24:36Z",
+ "at": "2026-12-28T02:33:57Z",
  "searched": [
   "fantasy-writer",
   "features",
@@ -255,7 +255,12 @@
       "TerminalAsk",
       "TerminalPlayer",
       "TerminalRead",
+      "TerminalReadFreeAgents",
+      "TerminalReadGames",
+      "TerminalReadMatchup",
+      "TerminalReadPickups",
       "TerminalReadRequest",
+      "TerminalReadRoster",
       "TradesRequest",
       "Unfilled",
       "ValuesRequest",
