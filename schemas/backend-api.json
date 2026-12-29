@@ -15661,7 +15661,6 @@
         "type": "object"
       },
       "EventsReq": {
-        "description": "POST body of an event job. gofer sends at most 200 events a call.",
         "properties": {
           "events": {
             "items": {
@@ -44027,7 +44026,8 @@
     },
     "/v1/internal/jobs/ai/questions/redact": {
       "post": {
-        "description": "gofer's question-retention job, once a day: the text and context of AI questions older\nthan 90 days are nulled (services/ai/questions.py). A sweep that fails answers 500, so the job is\nreported failed; the next day's tries again.",
+        "deprecated": true,
+        "description": "Gone: the calendar's flow redacts old questions.",
         "operationId": "redact_questions",
         "responses": {
           "200": {
@@ -44181,7 +44181,8 @@
     },
     "/v1/internal/jobs/checkins/run": {
       "post": {
-        "description": "Dime's check-in schedule (services/ai/checkins.py): start what is due on the teams named.\n\ngofer's dime-checkins job calls it with due events (migration 0070): checkin.due {teams}\nwhen a switched-on team's next look comes (a check-in opening, or one due once the team's running\ncheck-in is through), checkin.stale {checkins} when a running check-in outlives its turn (its\nprocess died: it is failed, which frees its team), and schedule.changed, which looks at every\nteam. Each team looked at gets at most one check-in, one at a time; a window that closed before\nits check-in could run is recorded as missed, and its next look is written. A hand call with no\nbody looks at every switched-on team. The check-ins run on here after the response, as detached\nturns, so this answers in a second or two. (Until the trigger runner's step 4 the job ticked every\nquarter hour, and until step 3 through the data platform.)",
+        "deprecated": true,
+        "description": "Gone: a team's flow starts Dime's check-ins.",
         "operationId": "run_checkins",
         "requestBody": {
           "content": {
@@ -44282,7 +44283,8 @@
     },
     "/v1/internal/jobs/events/dime": {
       "post": {
-        "description": "gofer's dime-events job: news.stored and verdict.reaction events become Dime's events\n(services/event_jobs.py). An event sent twice records nothing new.",
+        "deprecated": true,
+        "description": "Gone: a source's flow tells Dime's teams what changed.",
         "operationId": "dime_events",
         "requestBody": {
           "content": {
@@ -44329,7 +44331,8 @@
     },
     "/v1/internal/jobs/events/late-scratch": {
       "post": {
-        "description": "gofer's late-scratch job: each change a verdict.reaction event carries is answered on every\nteam at notify or act, in the order the verdicts changed, and the owner emailed what it did or\nsuggests (services/event_jobs.py). Each change is answered once, however often the event is sent.\nAnswers 500 when a change's answer raised, so the events are sent again; the rest stay answered.",
+        "deprecated": true,
+        "description": "Gone: a late scratch is a flow of its own.",
         "operationId": "late_scratch_events",
         "requestBody": {
           "content": {
@@ -44361,16 +44364,6 @@
               }
             },
             "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LateScratchEventsResp"
-                }
-              }
-            },
-            "description": "A change's answer raised, or another call still holds it (INTERNAL_ERROR); send the events again. The counts in `data` are still filled."
           }
         },
         "security": [

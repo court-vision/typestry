@@ -3548,7 +3548,6 @@ export interface AnalystSpendData {
   read_max_micros: number;
 }
 
-/** POST body of an event job. gofer sends at most 200 events a call. */
 export interface EventsReq {
   events?: EventIn[];
   /** Left out, it reads as "event". */
