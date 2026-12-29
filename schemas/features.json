@@ -8745,6 +8745,10 @@
       "WeekSource": {
         "type": "object",
         "properties": {
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "The sport whose slot ids it is in; left out when it is basketball's."
+          },
           "period": {
             "type": "integer",
             "format": "int64"
@@ -8863,6 +8867,14 @@
           "weekCategories"
         ],
         "description": "The week's players and days: who is on each roster each day, and each player's game each day."
+      },
+      "Sport": {
+        "type": "string",
+        "enum": [
+          "nba",
+          "nfl"
+        ],
+        "description": "The sports a league can play. A request that names none is basketball's, as every request was\nbefore there was a second one."
       },
       "WeekDay": {
         "type": "object",
@@ -9029,6 +9041,13 @@
             ],
             "description": "\"19:30\" ET, when known."
           },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD: the date it is on, where a lineup day covers more than one. None: the day's own."
+          },
           "status": {
             "$ref": "#/components/schemas/GameStatus"
           },
@@ -9150,6 +9169,14 @@
           "fg3m": {
             "type": "number",
             "format": "double"
+          },
+          "stats": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "By the sport's stat keys: \"pass_yds\", \"rush_td\"."
           }
         },
         "required": [
@@ -9166,7 +9193,7 @@
           "fta",
           "fg3m"
         ],
-        "description": "One game's box score (final or so far)."
+        "description": "One game's box score (final or so far). The columns are basketball's: in any other sport they are 0\nand the score is in `stats`."
       },
       "Ruling": {
         "type": "object",
@@ -9607,7 +9634,7 @@
               "string",
               "null"
             ],
-            "description": "The day's NBA date, which the tip is on."
+            "description": "The day the tip is on: the game's own date where it says one, else the lineup day's."
           },
           "counts": {
             "type": "boolean"
@@ -13919,6 +13946,11 @@
       "LeagueRequest": {
         "type": "object",
         "properties": {
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "The sport the league plays; basketball when it isn't said.",
+            "default": "nba"
+          },
           "today": {
             "type": "string",
             "format": "date",
@@ -13930,7 +13962,19 @@
               "type": "number",
               "format": "double"
             },
-            "description": "The league's points per stat, by the engine's stat keys (and `min`, `dd`, `td`)."
+            "description": "The league's points per stat, by the sport's stat keys (basketball's are the engine's, and\n`min`, `dd` and `td`)."
+          },
+          "position_weights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "Points per stat for one position only, in place of `weights`' own; empty in most leagues.",
+            "default": {}
           },
           "weeks": {
             "type": "array",
@@ -15225,6 +15269,11 @@
             "format": "date",
             "description": "The board's fantasy day."
           },
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "The sport the league plays; basketball when it isn't said.",
+            "default": "nba"
+          },
           "weights": {
             "type": [
               "object",
@@ -15234,8 +15283,20 @@
               "type": "number",
               "format": "double"
             },
-            "description": "A points league's weights on the engine's stat keys (and `min`, `dd`, `td`); none for a\ncategory league.",
+            "description": "A points league's weights, by the sport's stat keys; none for a category league.",
             "default": null
+          },
+          "position_weights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "Points per stat for one position only, in place of `weights`' own; empty in most leagues.",
+            "default": {}
           },
           "categories": {
             "type": [
@@ -16403,6 +16464,11 @@
             "description": "A day's list: its day index (the next one counts on a back-to-back).",
             "default": null
           },
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "The sport the league plays; basketball when it isn't said.",
+            "default": "nba"
+          },
           "weights": {
             "type": "object",
             "additionalProperties": {
@@ -16410,6 +16476,18 @@
               "format": "double"
             },
             "description": "A points league's weights (empty for a category league)."
+          },
+          "position_weights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "Points per stat for one position only, in place of `weights`' own; empty in most leagues.",
+            "default": {}
           },
           "categories": {
             "type": [
@@ -16479,7 +16557,7 @@
               "type": "integer",
               "format": "int64"
             },
-            "description": "His team's game days left in the matchup, as day indexes from the matchup's first day."
+            "description": "His team's game days left in the matchup, as day indexes from the matchup's first day (in football\na day is a lineup week)."
           },
           "value": {
             "type": [
@@ -16654,6 +16732,11 @@
             "format": "date",
             "description": "The fantasy day: the season runs from it."
           },
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "The sport the league plays; basketball when it isn't said.",
+            "default": "nba"
+          },
           "weights": {
             "type": "object",
             "additionalProperties": {
@@ -16661,6 +16744,18 @@
               "format": "double"
             },
             "description": "A points league's weights (empty for a category league)."
+          },
+          "position_weights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "Points per stat for one position only, in place of `weights`' own; empty in most leagues.",
+            "default": {}
           },
           "categories": {
             "type": [
@@ -16716,6 +16811,11 @@
             "format": "int64",
             "description": "The matchup's last day, as a day index."
           },
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "The sport the league plays; basketball when it isn't said.",
+            "default": "nba"
+          },
           "weights": {
             "type": "object",
             "additionalProperties": {
@@ -16723,6 +16823,18 @@
               "format": "double"
             },
             "description": "A points league's weights (empty for a category league)."
+          },
+          "position_weights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "Points per stat for one position only, in place of `weights`' own; empty in most leagues.",
+            "default": {}
           },
           "categories": {
             "type": [
@@ -16852,7 +16964,7 @@
               "type": "integer",
               "format": "int64"
             },
-            "description": "The matchup days (0-based from `start`), today on, that his team plays."
+            "description": "The matchup days (0-based from `start`, each a week in football), today on, that his team plays."
           },
           "counts": {
             "type": "boolean",
@@ -17697,6 +17809,11 @@
       "RerunRequest": {
         "type": "object",
         "properties": {
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "Whose prices: each sport has its own tables and its own state.",
+            "default": "nba"
+          },
           "trigger": {
             "type": [
               "string",
@@ -17947,6 +18064,7 @@
           "facts": {
             "$ref": "#/components/schemas/WeekFacts",
             "default": {
+              "sport": "nba",
               "week": {
                 "matchup_period": 0,
                 "days": [],
@@ -18000,6 +18118,11 @@
       "WeekFacts": {
         "type": "object",
         "properties": {
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "The sport the league plays; basketball when it isn't said. Read for a week with no board: a\nboard says its own.",
+            "default": "nba"
+          },
           "week": {
             "$ref": "#/components/schemas/WeeklyMatchup",
             "description": "`GET /matchups/week/{team}`: every day of the period for both sides.",
@@ -18193,6 +18316,7 @@
               "null"
             ],
             "format": "int64",
+            "description": "The id our own tables know him by: his NBA id, or in football his ESPN one.",
             "default": null
           },
           "name": {
@@ -18334,6 +18458,14 @@
             "format": "double",
             "default": null
           },
+          "stats": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "His box score in a sport other than basketball: \"pass_yds\", \"rush_td\"."
+          },
           "has_game": {
             "type": [
               "boolean",
@@ -18355,6 +18487,13 @@
               "null"
             ],
             "default": null
+          },
+          "game_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD: the date his game is on, where a day covers more than one. None: the day's own."
           }
         },
         "description": "One player on one side's day: a finished day's box score (`had_game`) or a later day's\nschedule (`has_game`). Both kinds share this one shape; `had_game` tells them apart."
@@ -18468,7 +18607,7 @@
               "string",
               "null"
             ],
-            "description": "Live only: the one day its box scores are from.",
+            "description": "Live only: the one day its box scores are from, or in football any date of their week.",
             "default": null
           },
           "scoring_format": {
@@ -18649,6 +18788,14 @@
             "format": "double",
             "default": 0.0
           },
+          "stats": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "His box score in a sport other than basketball, as `DayEntry` has it."
+          },
           "game_status": {
             "type": "integer",
             "format": "int64",
@@ -18676,6 +18823,11 @@
       "LineupState": {
         "type": "object",
         "properties": {
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "The sport whose slot ids it is in; basketball when it isn't said.",
+            "default": "nba"
+          },
           "nba_date": {
             "type": [
               "string",
@@ -18699,6 +18851,13 @@
             ],
             "description": "The first tip on the whole slate that day (\"19:00\", Eastern).",
             "default": null
+          },
+          "first_game_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD: the date that tip is on, where a day covers more than one. None: the board's own."
           },
           "can_write": {
             "type": "boolean",
@@ -18832,6 +18991,13 @@
             ],
             "default": null
           },
+          "game_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD: the date his game is on, where a day covers more than one. None: the board's own."
+          },
           "game_started": {
             "type": "boolean",
             "default": false
@@ -18875,6 +19041,7 @@
           },
           "game_date": {
             "type": "string",
+            "description": "YYYY-MM-DD: the game's own date, or the lineup day it falls in.",
             "default": ""
           },
           "verdict": {
@@ -19140,6 +19307,13 @@
             ],
             "description": "\"19:30\" ET, when known."
           },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD: the date it is on, where a lineup day covers more than one. None: the day's own."
+          },
           "status": {
             "$ref": "#/components/schemas/GameStatus"
           },
@@ -19248,6 +19422,14 @@
           "fg3m": {
             "type": "number",
             "format": "double"
+          },
+          "stats": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "By the sport's stat keys: \"pass_yds\", \"rush_td\"."
           }
         },
         "required": [
@@ -19263,7 +19445,7 @@
           "fta",
           "fg3m"
         ],
-        "description": "One game's box score (final or so far)."
+        "description": "One game's box score (final or so far). The columns are basketball's: in any other sport they are 0\nand the score is in `stats`."
       },
       "RulingIn": {
         "type": "object",
@@ -19419,6 +19601,7 @@
           "week": {
             "$ref": "#/components/schemas/WeekFacts",
             "default": {
+              "sport": "nba",
               "week": {
                 "matchup_period": 0,
                 "days": [],
@@ -20445,6 +20628,7 @@
           "week": {
             "$ref": "#/components/schemas/WeekFacts",
             "default": {
+              "sport": "nba",
               "week": {
                 "matchup_period": 0,
                 "days": [],
@@ -20695,6 +20879,7 @@
             "$ref": "#/components/schemas/WeekFacts",
             "description": "The team's week. No days for the night's games asked outside a team.",
             "default": {
+              "sport": "nba",
               "week": {
                 "matchup_period": 0,
                 "days": [],
@@ -20809,6 +20994,14 @@
               "null"
             ],
             "description": "\"19:30\"",
+            "default": null
+          },
+          "game_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD: the date it is on, where the asked one stands for a week of games.",
             "default": null
           }
         },
