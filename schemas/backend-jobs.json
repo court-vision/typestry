@@ -2602,6 +2602,17 @@
             ],
             "title": "First Game Time Et"
           },
+          "first_game_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Game Date"
+          },
           "team_name": {
             "type": "string",
             "title": "Team Name",
@@ -2629,6 +2640,7 @@
           "scoring_period_id",
           "nba_date",
           "first_game_time_et",
+          "first_game_date",
           "team_name",
           "audit_id"
         ],
