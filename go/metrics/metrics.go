@@ -18,6 +18,10 @@ const (
 
 	// The points of the days that are too long ago go. The daily totals stay.
 	JobMetricsCleanUp Job = "metrics-clean-up"
+
+	// Something may have been silent for too long: it is due when the first one can be. Not among the
+	// timers while no metric has a rule for that.
+	JobMetricsSilence Job = "metrics-silence"
 )
 
 // RuleKind: What a rule looks for.
@@ -26,6 +30,17 @@ type RuleKind string
 const (
 	// So many failures one after another, with nothing that went well in between.
 	RuleKindInARow RuleKind = "in_a_row"
+
+	// So many failures among the last ones, whatever went well in between. It is over once there are half
+	// as many.
+	RuleKindOften RuleKind = "often"
+
+	// So many of the last ones that went well had a value over a limit: it works, and it is slow. It is
+	// over once there are half as many.
+	RuleKindOver RuleKind = "over"
+
+	// Nothing for so many hours, not even a failure: it no longer runs. The next one ends it.
+	RuleKindSilent RuleKind = "silent"
 )
 
 // Level: How loud an alert is.
@@ -46,10 +61,10 @@ const (
 	// It went as it should.
 	OutcomeOk Outcome = "ok"
 
-	// A normal no. It is kept and counted, and no rule looks at it.
+	// A normal no. It is kept and counted, and no rule takes it for a failure.
 	OutcomeRefused Outcome = "refused"
 
-	// It went wrong. Only this can open an alert.
+	// It went wrong. The rules count these.
 	OutcomeFailed Outcome = "failed"
 )
 
@@ -91,22 +106,33 @@ type Metric struct {
 
 // Rule is a message.
 type Rule struct {
-	// A label. The failures then have to come from so many different ones of it, whatever their subject.
-	// Left out, each subject is looked at by itself.
+	// For in_a_row: a label. The failures then have to come from so many different ones of it, whatever
+	// their subject. Left out, each subject is looked at by itself.
 	Across *string `json:"across,omitzero"`
 
-	// How many in a row.
+	// How many make a problem: in a row, or for often and over among the last ones. 1 for silent.
 	Count int `json:"count"`
 
 	// What to do about it. An alert that can't say so is noise.
 	Do string `json:"do"`
 
+	// For silent: how long nothing may come.
+	Hours *int `json:"hours,omitzero"`
+
 	Kind RuleKind `json:"kind"`
 
 	Level Level `json:"level"`
 
-	// Which subjects it is for. A rule that names none is for every subject that no other rule of the
-	// metric names. A metric with a rule that goes across a label names none.
+	// For over: the most that a value should be, in the metric's unit.
+	Limit *float64 `json:"limit,omitzero"`
+
+	// For often and over: how many of the last ones are looked at, a week back at most. One that was
+	// refused isn't among them.
+	Of *int `json:"of,omitzero"`
+
+	// Which subjects it is for. A rule that names none is for every subject that no other rule of its
+	// kind names, and one for silence that names none is for all of them together. A metric with a rule
+	// that goes across a label has no other in_a_row that names any.
 	Subjects []string `json:"subjects,omitzero"`
 
 	// What is wrong, in a few words.
