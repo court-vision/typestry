@@ -1,6 +1,351 @@
 {
   "components": {
     "schemas": {
+      "Added": {
+        "additionalProperties": true,
+        "properties": {
+          "points": {
+            "description": "How many of the points had the map.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sums": {
+            "additionalProperties": {
+              "format": "double",
+              "type": "number"
+            },
+            "description": "Each of its entries, added up over them.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "points",
+          "sums"
+        ],
+        "type": "object"
+      },
+      "Alert": {
+        "additionalProperties": true,
+        "properties": {
+          "closed_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closed_by": {
+            "description": "well: it went well again. rule gone: nothing measures it now.",
+            "type": "string"
+          },
+          "do": {
+            "type": "string"
+          },
+          "failures": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RuleKind",
+            "description": "Of the rule that opened it."
+          },
+          "last_at": {
+            "description": "When it last happened.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "quiet": {
+            "description": "A warning that came back within a day, so nobody is told again.",
+            "type": "boolean"
+          },
+          "service": {
+            "type": "string"
+          },
+          "subject": {
+            "description": "Empty when the rule goes across subjects.",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "told_open_at": {
+            "description": "When somebody was told.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "why": {
+            "description": "Of the last failure.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "service",
+          "metric",
+          "subject",
+          "level",
+          "title",
+          "do",
+          "opened_at",
+          "last_at",
+          "failures",
+          "quiet"
+        ],
+        "type": "object"
+      },
+      "Apart": {
+        "description": "Something that totals can be told apart by.",
+        "enum": [
+          "service",
+          "metric",
+          "subject",
+          "outcome",
+          "why"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "Who sent them.",
+          "What was measured.",
+          "Which one of them: the job, the route, the check.",
+          "How they went.",
+          "Why they were refused or failed."
+        ]
+      },
+      "AskMetrics": {
+        "additionalProperties": true,
+        "properties": {
+          "days": {
+            "description": "How many UTC days, today's included.",
+            "format": "int64",
+            "maximum": 400,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "metrics": {
+            "description": "Only these.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "services": {
+            "description": "Only what these measure.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "type": "object"
+      },
+      "AskPoints": {
+        "additionalProperties": true,
+        "properties": {
+          "each": {
+            "description": "Only the newest of each subject.",
+            "type": "boolean"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Only those with these labels.",
+            "type": "object"
+          },
+          "limit": {
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "metrics": {
+            "description": "Only these. All of them, when it is left out.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "order": {
+            "$ref": "#/components/schemas/Order",
+            "description": "The newest first, when it is left out."
+          },
+          "outcomes": {
+            "description": "Only those that went like this.",
+            "items": {
+              "$ref": "#/components/schemas/Outcome"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "services": {
+            "description": "Only what these sent. Everybody's, when it is left out.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "subject": {
+            "description": "Only of this one.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "until": {
+            "description": "Up to here and not including it. Now, when it is left out.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "limit",
+          "since"
+        ],
+        "type": "object"
+      },
+      "AskTotals": {
+        "additionalProperties": true,
+        "properties": {
+          "by": {
+            "description": "What to tell them apart by. With nothing named here or below it is one total for all of them.",
+            "items": {
+              "$ref": "#/components/schemas/Apart"
+            },
+            "maxItems": 5,
+            "type": "array"
+          },
+          "by_labels": {
+            "description": "And by these labels.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "different": {
+            "description": "Count how many different ones of this label there are.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Only those with these labels.",
+            "type": "object"
+          },
+          "maps": {
+            "description": "The maps of numbers in their detail to add up.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "metrics": {
+            "description": "Only these. All of them, when it is left out.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "of": {
+            "description": "The number in their detail that the sizes are of. Their value, when it is left out.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "outcomes": {
+            "description": "Only those that went like this.",
+            "items": {
+              "$ref": "#/components/schemas/Outcome"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "services": {
+            "description": "Only what these sent. Everybody's, when it is left out.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "slice": {
+            "description": "And by slices of time, so many seconds each.",
+            "format": "int64",
+            "minimum": 60,
+            "type": "integer"
+          },
+          "subject": {
+            "description": "Only of this one.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "until": {
+            "description": "Up to here and not including it. Now, when it is left out.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since"
+        ],
+        "type": "object"
+      },
+      "Day": {
+        "additionalProperties": true,
+        "properties": {
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "failed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ok": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "refused": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "ok",
+          "refused",
+          "failed"
+        ],
+        "type": "object"
+      },
       "ErrorDetail": {
         "additionalProperties": true,
         "properties": {
@@ -106,6 +451,129 @@
         ],
         "type": "object"
       },
+      "Kept": {
+        "additionalProperties": true,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "detail": {},
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "service": {
+            "type": "string"
+          },
+          "stands_for": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "service",
+          "metric",
+          "subject",
+          "outcome",
+          "stands_for"
+        ],
+        "type": "object"
+      },
+      "Lately": {
+        "additionalProperties": true,
+        "properties": {
+          "failed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "failed_hours": {
+            "description": "How many of those failed.",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "hours": {
+            "description": "How many in each hour, the oldest first.",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "last_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "longest": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "description": "The metric's.",
+            "type": "string"
+          },
+          "ok": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "p50": {
+            "format": "double",
+            "type": "number"
+          },
+          "p95": {
+            "format": "double",
+            "type": "number"
+          },
+          "refused": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "service": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "name",
+          "ok",
+          "refused",
+          "failed",
+          "last_at",
+          "hours",
+          "failed_hours"
+        ],
+        "type": "object"
+      },
       "Level": {
         "description": "How loud an alert is.",
         "enum": [
@@ -117,6 +585,94 @@
           "Something to look at. It waits for the morning's email.",
           "Something to stop for. It is sent at once, and so is the word that it recovered."
         ]
+      },
+      "Measured": {
+        "additionalProperties": true,
+        "properties": {
+          "about": {
+            "description": "What one point of it is.",
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          },
+          "days": {
+            "description": "Every day of the window, the oldest first, also one without a point.",
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            },
+            "type": "array"
+          },
+          "failed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "gone_at": {
+            "description": "Its service no longer measures it since then.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "last_day": {
+            "description": "The last day that it had a point, however long ago.",
+            "format": "date",
+            "type": "string"
+          },
+          "longest": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$",
+            "type": "string"
+          },
+          "ok": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "p50": {
+            "description": "Within 5%, as it is read from the daily totals.",
+            "format": "double",
+            "type": "number"
+          },
+          "p95": {
+            "description": "Within 5%, as it is read from the daily totals.",
+            "format": "double",
+            "type": "number"
+          },
+          "refused": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "type": "array"
+          },
+          "service": {
+            "type": "string"
+          },
+          "subject": {
+            "description": "What its subjects are: job, route, check.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "unit": {
+            "description": "What its value is in: ms, rows, usd.",
+            "maxLength": 16,
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "days",
+          "ok",
+          "refused",
+          "failed",
+          "name",
+          "about"
+        ],
+        "type": "object"
       },
       "Metric": {
         "additionalProperties": true,
@@ -193,6 +749,100 @@
         ],
         "type": "object"
       },
+      "MetricsMeasured": {
+        "additionalProperties": true,
+        "properties": {
+          "alerts": {
+            "description": "The open ones, then those that closed in the window, each the newest first.",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "type": "array"
+          },
+          "closed": {
+            "description": "How many closed in the window, which can be more than are here.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "metrics": {
+            "description": "By service and name, the ones that nobody measures any more last.",
+            "items": {
+              "$ref": "#/components/schemas/Measured"
+            },
+            "type": "array"
+          },
+          "since": {
+            "format": "date",
+            "type": "string"
+          },
+          "until": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "until",
+          "metrics",
+          "alerts",
+          "closed"
+        ],
+        "type": "object"
+      },
+      "Now": {
+        "additionalProperties": true,
+        "properties": {
+          "alerts": {
+            "description": "The open ones, the newest first.",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "type": "array"
+          },
+          "metrics": {
+            "description": "The ones that had a point, by service and name.",
+            "items": {
+              "$ref": "#/components/schemas/Lately"
+            },
+            "type": "array"
+          },
+          "services": {
+            "description": "Every service that measures something, also one that said nothing lately.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "until",
+          "services",
+          "metrics",
+          "alerts"
+        ],
+        "type": "object"
+      },
+      "Order": {
+        "description": "Which points come first.",
+        "enum": [
+          "newest",
+          "slowest"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "The last ones that happened.",
+          "The ones with the largest value."
+        ]
+      },
       "Outcome": {
         "description": "How the thing that a point is about went.",
         "enum": [
@@ -250,7 +900,7 @@
             "type": "string"
           },
           "detail": {
-            "description": "Anything that helps to look into it. It is kept as it came, and nothing here reads it."
+            "description": "Anything that helps to look into it. It is kept as it came. Nothing here goes by it. Whoever reads the totals can have an entry that is a map of numbers added up, by its name."
           },
           "id": {
             "description": "The sender makes it up, so a batch that is sent twice is kept once.",
@@ -326,6 +976,32 @@
         ],
         "type": "object"
       },
+      "PointsKept": {
+        "additionalProperties": true,
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/Kept"
+            },
+            "type": "array"
+          },
+          "since": {
+            "description": "How far back they were looked for: later than was asked when reading further back would have been too much.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "until",
+          "points"
+        ],
+        "type": "object"
+      },
       "PointsTaken": {
         "additionalProperties": true,
         "properties": {
@@ -361,6 +1037,18 @@
           "pace"
         ],
         "type": "object"
+      },
+      "Read": {
+        "description": "Where an answer comes from.",
+        "enum": [
+          "points",
+          "days"
+        ],
+        "type": "string",
+        "x-enum-descriptions": [
+          "Every point was read.",
+          "There are too many of them to read, or some are gone, so these are the daily totals. A size is within 5% then, the window is whole UTC days, a slice of time is a day at least, and what the totals don't know (first, last, different, maps) is left out."
+        ]
       },
       "Rule": {
         "additionalProperties": true,
@@ -479,6 +1167,141 @@
           "timers"
         ],
         "type": "object"
+      },
+      "Total": {
+        "additionalProperties": true,
+        "properties": {
+          "at": {
+            "description": "The start of its slice of time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "different": {
+            "description": "How many different ones of the label that was asked about.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "failed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "first": {
+            "description": "The first of the points. Not from daily totals.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "last": {
+            "description": "The last of the points. Not from daily totals.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "last_day": {
+            "format": "date",
+            "type": "string"
+          },
+          "longest": {
+            "format": "double",
+            "type": "number"
+          },
+          "maps": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Added"
+            },
+            "description": "The maps that were asked for, by name.",
+            "type": "object"
+          },
+          "mean": {
+            "format": "double",
+            "type": "number"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "ok": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "p50": {
+            "format": "double",
+            "type": "number"
+          },
+          "p75": {
+            "format": "double",
+            "type": "number"
+          },
+          "p95": {
+            "format": "double",
+            "type": "number"
+          },
+          "p99": {
+            "format": "double",
+            "type": "number"
+          },
+          "refused": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "service": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "refused",
+          "failed",
+          "last_day"
+        ],
+        "type": "object"
+      },
+      "Totals": {
+        "additionalProperties": true,
+        "properties": {
+          "read": {
+            "$ref": "#/components/schemas/Read"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "slice": {
+            "description": "How many seconds a slice of time is, when there are any.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "totals": {
+            "description": "The ones with the most points first, or by time when there are slices.",
+            "items": {
+              "$ref": "#/components/schemas/Total"
+            },
+            "type": "array"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "until",
+          "read",
+          "totals"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -489,7 +1312,7 @@
     }
   },
   "info": {
-    "description": "Takes what every service measures, keeps it, and says when something is wrong.",
+    "description": "Takes what every service measures, keeps it, answers what it holds, and says when something is wrong.",
     "title": "metrics proxy",
     "version": "1"
   },
@@ -607,6 +1430,148 @@
           }
         },
         "summary": "Here are some points. They are saved once this answers."
+      }
+    },
+    "/v1/read/metrics": {
+      "post": {
+        "operationId": "read_metrics",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskMetrics"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsMeasured"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What is measured, how did it go over some days, and what was wrong?"
+      }
+    },
+    "/v1/read/now": {
+      "post": {
+        "operationId": "read_now",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Now"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What is going on? The last 24 hours of everything, and what is wrong."
+      }
+    },
+    "/v1/read/points": {
+      "post": {
+        "operationId": "read_points",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskPoints"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointsKept"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The points themselves: the newest, or the slowest."
+      }
+    },
+    "/v1/read/totals": {
+      "post": {
+        "operationId": "read_totals",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskTotals"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Totals"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "How many points were there, how did they go and how big were they?"
       }
     },
     "/v1/timers": {
