@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2026-12-29T20:38:52Z",
+ "at": "2026-12-29T20:44:36Z",
  "searched": [
   "fantasy-writer",
   "features",
@@ -213,6 +213,7 @@
       "RecapPick",
       "RecapPickIn",
       "RecapRequest",
+      "RecapSeat",
       "RecapStanding",
       "RestPlayer",
       "RoomIn",
@@ -1421,6 +1422,12 @@
         "draft_type",
         "grade_basis",
         "picks"
+       ]
+      },
+      "RecapSeat": {
+       "read": [
+        "is_me",
+        "slot"
        ]
       },
       "RecapStanding": {
