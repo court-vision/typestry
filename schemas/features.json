@@ -600,6 +600,60 @@
         }
       }
     },
+    "/v1/notes/standing": {
+      "post": {
+        "operationId": "notes_standing",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandingAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/status/fit": {
+      "post": {
+        "operationId": "status_fit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusFitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusFit"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/refit": {
       "post": {
         "operationId": "refit",
@@ -7151,7 +7205,7 @@
           "role",
           "reasons"
         ],
-        "description": "How a note stands on the morning, as the editor shows it."
+        "description": "How a note stands on a morning, as the editor shows it."
       },
       "ScoreAnswer": {
         "type": "object",
@@ -7590,6 +7644,105 @@
           "steps"
         ],
         "description": "One player's night, for the list of what was said and what happened."
+      },
+      "StandingAnswer": {
+        "type": "object",
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date"
+          },
+          "standings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoteStanding"
+            }
+          }
+        },
+        "required": [
+          "as_of",
+          "standings"
+        ],
+        "description": "How the notes asked about stand, in the order they were asked about."
+      },
+      "StatusFit": {
+        "type": "object",
+        "properties": {
+          "chances": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "Role, then status, to the chance he plays. A status that too few had is not in it."
+          },
+          "samples": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/components/schemas/StatusSeen"
+              }
+            },
+            "description": "Role, then every status seen."
+          },
+          "test_players": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The players it was scored on, and both scores on them: how far off the hand-set chances were, and\nthese. None: there was nobody to score it on."
+          },
+          "brier_fixed": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "brier_fitted": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "adopted": {
+            "type": "boolean",
+            "description": "It beat the hand-set chances, and there is a number in it: mornings may price on it."
+          }
+        },
+        "required": [
+          "chances",
+          "samples",
+          "test_players",
+          "brier_fixed",
+          "brier_fitted",
+          "adopted"
+        ],
+        "description": "The chance behind each status, by role (`regular` and `other`), and how it did against the hand-set ones."
+      },
+      "StatusSeen": {
+        "type": "object",
+        "properties": {
+          "players": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          },
+          "played": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "players",
+          "played"
+        ],
+        "description": "How many players had a status, and how many of them played."
       },
       "Refit": {
         "type": "object",
@@ -17030,7 +17183,7 @@
           "written": {
             "type": "string",
             "format": "partial-date-time",
-            "description": "When it would be saved, Eastern wall-clock time."
+            "description": "When it was saved, or would be, Eastern wall-clock time."
           },
           "review_date": {
             "type": "string",
@@ -17091,7 +17244,7 @@
           "written",
           "review_date"
         ],
-        "description": "A season note as the projections editor would save it."
+        "description": "A season note as the data platform stores it, or as the projections editor would save it."
       },
       "ScoreRequest": {
         "type": "object",
@@ -17313,6 +17466,93 @@
           "season"
         ],
         "description": "Which season's tables a morning is put together from when its inputs were not saved."
+      },
+      "StandingRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "season": {
+            "type": "string"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "description": "The morning they are read on: a game of that day counts as played once it is over."
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AskedNote"
+            }
+          }
+        },
+        "required": [
+          "season",
+          "as_of",
+          "notes"
+        ],
+        "description": "How some season notes stand on a morning. The data platform stores the notes and sends the ones it asks\nabout; when each player last played is read here."
+      },
+      "AskedNote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "player_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note": {
+            "$ref": "#/components/schemas/TriedNote"
+          }
+        },
+        "required": [
+          "player_id",
+          "note"
+        ],
+        "description": "A stored note to be told how it stands."
+      },
+      "StatusFitRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "samples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusSample"
+            }
+          }
+        },
+        "required": [
+          "samples"
+        ],
+        "description": "The samples of the last weeks to fit the chance behind each injury status on."
+      },
+      "StatusSample": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "player_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "game_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "played": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "player_id",
+          "game_date",
+          "status",
+          "played"
+        ],
+        "description": "One player on one game date: the status he had that morning, and whether he played."
       },
       "RefitRequest": {
         "type": "object",

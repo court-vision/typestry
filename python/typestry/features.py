@@ -3021,9 +3021,9 @@ class TryRequest(TypedDict):
 
 
 class TriedNote(TypedDict):
-    """A season note as the projections editor would save it."""
+    """A season note as the data platform stores it, or as the projections editor would save it."""
 
-    # When it would be saved, Eastern wall-clock time.
+    # When it was saved, or would be, Eastern wall-clock time.
     written: str
     # (YYYY-MM-DD)
     review_date: str
@@ -3092,7 +3092,7 @@ class StoredLine(TypedDict):
 
 
 class NoteStanding(TypedDict):
-    """How a note stands on the morning, as the editor shows it."""
+    """How a note stands on a morning, as the editor shows it."""
 
     # `in_force`, `review_due` or `ended`.
     state: str
@@ -3275,6 +3275,73 @@ class ScoredNight(TypedDict):
     had: list[float] | None
     # The line after each of the answer's `steps`. Null: not asked for, or the morning has none for him.
     steps: list[list[float]] | None
+
+
+class StandingRequest(TypedDict):
+    """How some season notes stand on a morning. The data platform stores the notes and sends the ones it
+    asks about; when each player last played is read here.
+    """
+
+    season: str
+    # The morning they are read on: a game of that day counts as played once it is over. (YYYY-MM-DD)
+    as_of: str
+    notes: list[AskedNote]
+
+
+class AskedNote(TypedDict):
+    """A stored note to be told how it stands."""
+
+    player_id: int
+    note: TriedNote
+
+
+class StandingAnswer(TypedDict):
+    """How the notes asked about stand, in the order they were asked about."""
+
+    # (YYYY-MM-DD)
+    as_of: str
+    standings: list[NoteStanding]
+
+
+class StatusFitRequest(TypedDict):
+    """The samples of the last weeks to fit the chance behind each injury status on."""
+
+    samples: list[StatusSample]
+
+
+class StatusSample(TypedDict):
+    """One player on one game date: the status he had that morning, and whether he played."""
+
+    player_id: int
+    # (YYYY-MM-DD)
+    game_date: str
+    status: str
+    played: bool
+
+
+class StatusFit(TypedDict):
+    """The chance behind each status, by role (`regular` and `other`), and how it did against the hand-set
+    ones.
+    """
+
+    # Role, then status, to the chance he plays. A status that too few had is not in it.
+    chances: dict[str, dict[str, float]]
+    # Role, then every status seen.
+    samples: dict[str, dict[str, StatusSeen]]
+    # The players it was scored on, and both scores on them: how far off the hand-set chances were, and these.
+    # None: there was nobody to score it on.
+    test_players: int
+    brier_fixed: float | None
+    brier_fitted: float | None
+    # It beat the hand-set chances, and there is a number in it: mornings may price on it.
+    adopted: bool
+
+
+class StatusSeen(TypedDict):
+    """How many players had a status, and how many of them played."""
+
+    players: int
+    played: int
 
 
 class RefitRequest(TypedDict):
@@ -6035,6 +6102,12 @@ MORNING_TRY: Route[TryRequest, TryAnswer] = Route(
 
 MORNING_SCORE: Route[ScoreRequest, ScoreAnswer] = Route(
     "morning_score", "POST", "/v1/morning/score", ScoreRequest, ScoreAnswer)
+
+NOTES_STANDING: Route[StandingRequest, StandingAnswer] = Route(
+    "notes_standing", "POST", "/v1/notes/standing", StandingRequest, StandingAnswer)
+
+STATUS_FIT: Route[StatusFitRequest, StatusFit] = Route(
+    "status_fit", "POST", "/v1/status/fit", StatusFitRequest, StatusFit)
 
 REFIT: Route[RefitRequest, Refit] = Route(
     "refit", "POST", "/v1/refit", RefitRequest, Refit)
