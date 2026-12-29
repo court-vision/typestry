@@ -47693,7 +47693,7 @@
     },
     "/v1/internal/teams/{team_id}/roster/transactions": {
       "post": {
-        "description": "Pick up and/or release one player as a single ESPN transaction, then return\nthe re-read board.\n\nFailures keep the lineup editor's statuses — 403 ROSTER_WRITE_DISABLED, 409\nROSTER_WRITE_BLOCKED / ROSTER_STALE (with the fresh board) /\nROSTER_WRITE_REJECTED (ESPN's own sentence), 503 ROSTER_WRITE_UNAVAILABLE —\nplus 422 ROSTER_TRANSACTION_INVALID with `data.reason` when the board or the\nplayer pool refuses the request before ESPN is asked (a locked drop, a player\non waivers, one already rostered, ...). Roster limits are ESPN's call.",
+        "description": "Pick up and/or release one player as a single ESPN transaction, then return\nthe re-read board.\n\nFailures keep the lineup editor's statuses — 403 ROSTER_WRITE_DISABLED, 409\nROSTER_WRITE_BLOCKED / ROSTER_STALE (with the fresh board) /\nROSTER_WRITE_REJECTED (ESPN's own sentence), 503 ROSTER_WRITE_UNAVAILABLE or\nROSTER_WRITE_UNKNOWN (no answer, and ESPN can't be read to see) —\nplus 422 ROSTER_TRANSACTION_INVALID with `data.reason` when the board or the\nplayer pool refuses the request before ESPN is asked (a locked drop, a player\non waivers, one already rostered, ...). Roster limits are ESPN's call.",
         "operationId": "apply_roster_transaction",
         "parameters": [
           {
