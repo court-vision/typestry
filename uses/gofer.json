@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2026-12-29T20:26:16Z",
+ "at": "2026-12-29T21:01:01Z",
  "searched": [
   "backend",
   "data-platform",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
+     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
      "names": [
       "ApiStatus",
       "GamePlay",
@@ -126,7 +126,7 @@
     },
     {
      "document": "features",
-     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
+     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
      "names": [
       "RerunAnswer"
      ],
@@ -145,7 +145,7 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
+     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
      "names": [
       "Account/save",
       "Ask/cancel",
@@ -347,7 +347,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
+     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
      "names": [
       "ApiStatus",
       "Engine/poke",
@@ -496,7 +496,7 @@
     },
     {
      "document": "features",
-     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
+     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
      "names": [
       "RerunAnswer",
       "RerunRequest",
@@ -517,7 +517,7 @@
     },
     {
      "document": "metrics",
-     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
+     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
      "names": [
       "Job",
       "JobDone",
@@ -556,7 +556,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
+     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
      "names": [
       "GamePlay",
       "LivePlaysData",
