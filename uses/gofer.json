@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2026-12-28T19:32:28Z",
+ "at": "2026-12-29T20:26:16Z",
  "searched": [
   "backend",
   "data-platform",
@@ -16,7 +16,6 @@
      "pinned": "99430592c48adefd7bf7420a9651cd1b62420530",
      "names": [
       "ApiStatus",
-      "Engine/poke",
       "GamePlay",
       "LivePlaysData",
       "LivePlaysRequest",
@@ -31,7 +30,6 @@
       "Night/state",
       "NightState",
       "PlaysChange",
-      "Poke",
       "Source/tick",
       "Tick",
       "read_live_plays",
@@ -117,11 +115,6 @@
         "game_id",
         "plays",
         "rev"
-       ]
-      },
-      "Poke": {
-       "sent": [
-        "why"
        ]
       },
       "Tick": {
