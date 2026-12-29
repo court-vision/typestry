@@ -438,9 +438,6 @@ type AskPoints struct {
 	// Only the newest of each subject.
 	Each *bool `json:"each,omitzero"`
 
-	// Only those whose detail has an entry of this name.
-	Has *string `json:"has,omitzero"`
-
 	// Only those with these labels.
 	Labels map[string]string `json:"labels,omitzero"`
 
@@ -513,9 +510,6 @@ type AskTotals struct {
 
 	// Count how many different ones of this label there are.
 	Different *string `json:"different,omitzero"`
-
-	// Only those whose detail has an entry of this name.
-	Has *string `json:"has,omitzero"`
 
 	// Only those with these labels.
 	Labels map[string]string `json:"labels,omitzero"`

@@ -311,8 +311,6 @@ class Lately(TypedDict):
 class AskPoints(TypedDict):
     # Only the newest of each subject.
     each: NotRequired[bool]
-    # Only those whose detail has an entry of this name.
-    has: NotRequired[str]
     # Only those with these labels.
     labels: NotRequired[dict[str, str]]
     limit: int
@@ -363,8 +361,6 @@ class AskTotals(TypedDict):
     by_labels: NotRequired[list[str]]
     # Count how many different ones of this label there are.
     different: NotRequired[str]
-    # Only those whose detail has an entry of this name.
-    has: NotRequired[str]
     # Only those with these labels.
     labels: NotRequired[dict[str, str]]
     # The maps of numbers in their detail to add up.

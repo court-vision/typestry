@@ -162,11 +162,6 @@
             "description": "Only the newest of each subject.",
             "type": "boolean"
           },
-          "has": {
-            "description": "Only those whose detail has an entry of this name.",
-            "maxLength": 64,
-            "type": "string"
-          },
           "labels": {
             "additionalProperties": {
               "type": "string"
@@ -251,11 +246,6 @@
           "different": {
             "description": "Count how many different ones of this label there are.",
             "maxLength": 200,
-            "type": "string"
-          },
-          "has": {
-            "description": "Only those whose detail has an entry of this name.",
-            "maxLength": 64,
             "type": "string"
           },
           "labels": {
