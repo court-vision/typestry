@@ -3417,6 +3417,8 @@ export interface Trial {
  * in the log.
  */
 export interface RerunRequest {
+  /** Whose prices: each sport has its own tables and its own state. Left out, it reads as "nba". */
+  sport?: Sport;
   trigger?: string | null;
   events?: RerunEvent[];
 }

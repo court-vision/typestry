@@ -4579,6 +4579,9 @@ type Trial struct {
 // built and compared, anything else reruns on the day as it stands), so what is sent is only counted
 // and named in the log.
 type RerunRequest struct {
+	// Whose prices: each sport has its own tables and its own state. Left out, it reads as "nba".
+	Sport *Sport `json:"sport,omitzero"`
+
 	Trigger *string `json:"trigger,omitzero"`
 
 	Events []RerunEvent `json:"events,omitzero"`

@@ -3525,6 +3525,8 @@ class RerunRequest(TypedDict):
     in the log.
     """
 
+    # Whose prices: each sport has its own tables and its own state. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
     trigger: NotRequired[str | None]
     events: NotRequired[list[RerunEvent]]
 
