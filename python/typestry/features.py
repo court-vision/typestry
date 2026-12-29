@@ -7,6 +7,13 @@ from typing import Any, Literal, NotRequired, TypedDict
 
 from typestry import Route
 
+# The sports a league can play. A request that names none is basketball's, as every request was before there
+# was a second one.
+type Sport = Literal[
+    "nba",
+    "nfl",
+]
+
 # Where a matchup stands.
 type MatchupStatus = Literal[
     "final",
@@ -445,10 +452,16 @@ class PlanSwitch(TypedDict):
 class LeagueRequest(TypedDict):
     """One league, as the backend read it."""
 
+    # The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
     # The fantasy day (ESPN's, from 3 AM Eastern): the first day projected. (YYYY-MM-DD)
     today: str
-    # The league's points per stat, by the engine's stat keys (and `min`, `dd`, `td`).
+    # The league's points per stat, by the sport's stat keys (basketball's are the engine's, and `min`, `dd`
+    # and `td`).
     weights: dict[str, float]
+    # Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left out, it
+    # reads as {}.
+    position_weights: NotRequired[dict[str, dict[str, float]]]
     # Every week of the season calendar.
     weeks: list[WeekSpan]
     # Matchup period -> the calendar weeks it is played over (a two-week playoff round is two). Its keys are
@@ -1509,8 +1522,13 @@ class DayRequest(TypedDict):
 
     # The board's fantasy day. (YYYY-MM-DD)
     day: str
-    # A points league's weights on the engine's stat keys (and `min`, `dd`, `td`); none for a category league.
+    # The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
+    # A points league's weights, by the sport's stat keys; none for a category league.
     weights: NotRequired[dict[str, float] | None]
+    # Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left out, it
+    # reads as {}.
+    position_weights: NotRequired[dict[str, dict[str, float]]]
     # A category league's categories. With neither, every player keeps the backend's value.
     categories: NotRequired[list[Category] | None]
     rules: BoardRules
@@ -2330,8 +2348,13 @@ class StreamRequest(TypedDict):
     on_day: str
     # A day's list: its day index (the next one counts on a back-to-back).
     target_day: NotRequired[int | None]
+    # The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
     # A points league's weights (empty for a category league).
     weights: dict[str, float]
+    # Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left out, it
+    # reads as {}.
+    position_weights: NotRequired[dict[str, dict[str, float]]]
     # A category league's categories.
     categories: NotRequired[list[Category] | None]
     players: list[StreamFreeAgent]
@@ -2343,7 +2366,8 @@ class StreamFreeAgent(TypedDict):
 
     espn_id: int
     nba_id: NotRequired[int | None]
-    # His team's game days left in the matchup, as day indexes from the matchup's first day.
+    # His team's game days left in the matchup, as day indexes from the matchup's first day (in football a day
+    # is a lineup week).
     game_days: list[int]
     # Our stored average under the league's scoring; None when we have none.
     value: NotRequired[float | None]
@@ -2436,8 +2460,13 @@ class SeasonRequest(TypedDict):
 
     # The fantasy day: the season runs from it. (YYYY-MM-DD)
     today: str
+    # The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
     # A points league's weights (empty for a category league).
     weights: dict[str, float]
+    # Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left out, it
+    # reads as {}.
+    position_weights: NotRequired[dict[str, dict[str, float]]]
     # A category league's categories.
     categories: NotRequired[list[Category] | None]
     # NBA ids.
@@ -2480,8 +2509,13 @@ class MatchupRequest(TypedDict):
     today: str
     # The matchup's last day, as a day index.
     last_day: int
+    # The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
     # A points league's weights (empty for a category league).
     weights: dict[str, float]
+    # Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left out, it
+    # reads as {}.
+    position_weights: NotRequired[dict[str, dict[str, float]]]
     # A category league's categories.
     categories: NotRequired[list[Category] | None]
     # A category league: each side's totals so far, yours and the opponent's.
@@ -2513,7 +2547,7 @@ class SidePlayer(TypedDict):
     name: str
     # Our stored average per game under the league's scoring.
     value: float
-    # The matchup days (0-based from `start`), today on, that his team plays.
+    # The matchup days (0-based from `start`, each a week in football), today on, that his team plays.
     game_days: list[int]
     # Off IR and not injured: counts toward the projection. Left out, it reads as true.
     counts: NotRequired[bool]
@@ -3725,8 +3759,8 @@ class PreseasonLine(TypedDict):
 class WeekRequest(TypedDict):
     """One team's week: its facts and the what-ifs asked of them."""
 
-    # Left out, it reads as {"week": {"matchup_period": 0, "days": [], "final": null}, "live": null,
-    # "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
+    # Left out, it reads as {"sport": "nba", "week": {"matchup_period": 0, "days": [], "final": null}, "live":
+    # null, "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
     facts: NotRequired[WeekFacts]
     # Left out, it reads as {"view_day": null, "mode": "espn", "staged": {}, "dropping": [], "incoming": [],
     # "held": []}.
@@ -3744,6 +3778,9 @@ class WeekFacts(TypedDict):
     live could not answer), ESPN's board for today and for each later day, and our verdicts.
     """
 
+    # The sport the league plays; basketball when it isn't said. Read for a week with no board: a board says
+    # its own. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
     # `GET /matchups/week/{team}`: every day of the period for both sides. Left out, it reads as
     # {"matchup_period": 0, "days": [], "final": null}.
     week: NotRequired[WeeklyMatchup]
@@ -3804,6 +3841,7 @@ class DayEntry(TypedDict):
     """
 
     player_id: NotRequired[int]
+    # The id our own tables know him by: his NBA id, or in football his ESPN one.
     nba_player_id: NotRequired[int | None]
     name: NotRequired[str]
     team: NotRequired[str]
@@ -3825,10 +3863,14 @@ class DayEntry(TypedDict):
     fg3m: NotRequired[float | None]
     ftm: NotRequired[float | None]
     fta: NotRequired[float | None]
+    # His box score in a sport other than basketball: "pass_yds", "rush_td".
+    stats: NotRequired[dict[str, float]]
     # Set on a later day's entry only.
     has_game: NotRequired[bool | None]
     opponent: NotRequired[str | None]
     game_time_et: NotRequired[str | None]
+    # YYYY-MM-DD: the date his game is on, where a day covers more than one. None: the day's own.
+    game_date: NotRequired[str | None]
 
 
 class WeekFinal(TypedDict):
@@ -3868,7 +3910,7 @@ class Matchup(TypedDict):
     your_team: NotRequired[MatchupTeam]
     # Left out, it reads as {"team_name": "", "current_score": null, "roster": []}.
     opponent_team: NotRequired[MatchupTeam]
-    # Live only: the one day its box scores are from.
+    # Live only: the one day its box scores are from, or in football any date of their week.
     game_date: NotRequired[str | None]
     scoring_format: NotRequired[str | None]
     category_comparison: NotRequired[CategoryComparison | None]
@@ -3913,6 +3955,8 @@ class LiveStats(TypedDict):
     live_fg3m: NotRequired[float]
     live_ftm: NotRequired[float]
     live_fta: NotRequired[float]
+    # His box score in a sport other than basketball, as `DayEntry` has it.
+    stats: NotRequired[dict[str, float]]
     # 1 scheduled, 2 in progress, 3 final.
     game_status: NotRequired[int]
     period: NotRequired[int | None]
@@ -3922,11 +3966,15 @@ class LiveStats(TypedDict):
 class LineupState(TypedDict):
     """ESPN's lineup for one day."""
 
+    # The sport whose slot ids it is in; basketball when it isn't said. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
     # The ESPN day this board is for.
     nba_date: NotRequired[str | None]
     scoring_period_id: NotRequired[int | None]
     # The first tip on the whole slate that day ("19:00", Eastern).
     first_game_time_et: NotRequired[str | None]
+    # YYYY-MM-DD: the date that tip is on, where a day covers more than one. None: the board's own.
+    first_game_date: NotRequired[str | None]
     # Whether ESPN takes changes for this team now, and why it doesn't.
     can_write: NotRequired[bool]
     write_blocked_reason: NotRequired[str | None]
@@ -3964,6 +4012,8 @@ class LineupPlayer(TypedDict):
     has_game_today: NotRequired[bool]
     opponent: NotRequired[str | None]
     game_time_et: NotRequired[str | None]
+    # YYYY-MM-DD: the date his game is on, where a day covers more than one. None: the board's own.
+    game_date: NotRequired[str | None]
     game_started: NotRequired[bool]
     # He can't be moved: his game has started, or ESPN locked him.
     locked: NotRequired[bool]
@@ -3976,6 +4026,7 @@ class Verdict(TypedDict):
     """Our verdict on one player's game (`schemas/availability.py`)."""
 
     nba_player_id: NotRequired[int]
+    # YYYY-MM-DD: the game's own date, or the lineup day it falls in.
     game_date: NotRequired[str]
     # out, doubtful, questionable, day_to_day, probable or available.
     verdict: NotRequired[str]
@@ -4055,6 +4106,8 @@ class DayGameIn(TypedDict):
     opp: NotRequired[str | None]
     # "19:30" ET, when known.
     time: NotRequired[str | None]
+    # YYYY-MM-DD: the date it is on, where a lineup day covers more than one. None: the day's own.
+    date: NotRequired[str | None]
     status: GameStatus
     # Final or in-progress fantasy points; None before tip.
     fpts: NotRequired[float | None]
@@ -4069,7 +4122,9 @@ class DayGameIn(TypedDict):
 
 
 class BoxScoreIn(TypedDict):
-    """One game's box score (final or so far)."""
+    """One game's box score (final or so far). The columns are basketball's: in any other sport they are 0
+    and the score is in `stats`.
+    """
 
     min: NotRequired[float | None]
     pts: float
@@ -4083,6 +4138,8 @@ class BoxScoreIn(TypedDict):
     ftm: float
     fta: float
     fg3m: float
+    # By the sport's stat keys: "pass_yds", "rush_td".
+    stats: NotRequired[dict[str, float]]
 
 
 class RulingIn(TypedDict):
@@ -4138,6 +4195,8 @@ class WeekAnswer(TypedDict):
 class WeekSource(TypedDict):
     """The week's players and days: who is on each roster each day, and each player's game each day."""
 
+    # The sport whose slot ids it is in; left out when it is basketball's.
+    sport: NotRequired[Sport]
     period: int
     days: list[WeekDay]
     todayIndex: int | None
@@ -4213,6 +4272,8 @@ class DayGame(TypedDict):
     opp: str | None
     # "19:30" ET, when known.
     time: str | None
+    # YYYY-MM-DD: the date it is on, where a lineup day covers more than one. None: the day's own.
+    date: NotRequired[str | None]
     status: GameStatus
     # Final or in-progress fantasy points; None before tip.
     fpts: float | None
@@ -4227,7 +4288,9 @@ class DayGame(TypedDict):
 
 
 class BoxScore(TypedDict):
-    """One game's box score (final or so far)."""
+    """One game's box score (final or so far). The columns are basketball's: in any other sport they are 0
+    and the score is in `stats`.
+    """
 
     min: float | None
     pts: float
@@ -4241,6 +4304,8 @@ class BoxScore(TypedDict):
     ftm: float
     fta: float
     fg3m: float
+    # By the sport's stat keys: "pass_yds", "rush_td".
+    stats: NotRequired[dict[str, float]]
 
 
 class Ruling(TypedDict):
@@ -4348,7 +4413,7 @@ class GridCell(TypedDict):
     opp: str | None
     # Tip time ("19:30" ET) or the game clock.
     note: str | None
-    # The day's NBA date, which the tip is on.
+    # The day the tip is on: the game's own date where it says one, else the lineup day's.
     date: NotRequired[str | None]
     counts: bool
     tag: CellTag | None
@@ -4517,8 +4582,8 @@ class TerminalTonight(TypedDict):
 class DeskRequest(TypedDict):
     """One press on the Week desk: what the backend read, what is staged so far, and what to change."""
 
-    # Left out, it reads as {"week": {"matchup_period": 0, "days": [], "final": null}, "live": null,
-    # "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
+    # Left out, it reads as {"sport": "nba", "week": {"matchup_period": 0, "days": [], "final": null}, "live":
+    # null, "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
     week: NotRequired[WeekFacts]
     desk: NotRequired[DeskFacts]
     # Left out, it reads as {"staged": {}, "held": [], "drops": [], "add": null, "mode": "espn", "view_day":
@@ -5280,8 +5345,8 @@ class WeekScorer(TypedDict):
 class PoolRequest(TypedDict):
     """Free agents to weigh against what is staged on the Week desk."""
 
-    # Left out, it reads as {"week": {"matchup_period": 0, "days": [], "final": null}, "live": null,
-    # "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
+    # Left out, it reads as {"sport": "nba", "week": {"matchup_period": 0, "days": [], "final": null}, "live":
+    # null, "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
     week: NotRequired[WeekFacts]
     desk: NotRequired[DeskFacts]
     # Left out, it reads as {"staged": {}, "held": [], "drops": [], "add": null, "mode": "espn", "view_day":
@@ -5421,9 +5486,9 @@ class MacroPick(TypedDict):
 class TerminalReadRequest(TypedDict):
     """One ask, with the facts the backend read for it: only those the ask needs."""
 
-    # The team's week. No days for the night's games asked outside a team. Left out, it reads as {"week":
-    # {"matchup_period": 0, "days": [], "final": null}, "live": null, "matchup": null, "boards": null,
-    # "today_day": null, "verdicts": []}.
+    # The team's week. No days for the night's games asked outside a team. Left out, it reads as {"sport":
+    # "nba", "week": {"matchup_period": 0, "days": [], "final": null}, "live": null, "matchup": null,
+    # "boards": null, "today_day": null, "verdicts": []}.
     week: NotRequired[WeekFacts]
     # The stream lanes, pickups still to be made, protections and add limits, and the pool's teams' games.
     desk: NotRequired[DeskFacts]
@@ -5454,6 +5519,8 @@ class NbaGame(TypedDict):
     game_clock: NotRequired[str | None]
     # "19:30"
     start_time_et: NotRequired[str | None]
+    # YYYY-MM-DD: the date it is on, where the asked one stands for a week of games.
+    game_date: NotRequired[str | None]
 
 
 class StoredPickup(TypedDict):
