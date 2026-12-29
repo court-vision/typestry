@@ -2,6 +2,14 @@
 
 /** The contract of the features service. The league math, the optimizers and the pricing engine. */
 
+/**
+ * The sports a league can play. A request that names none is basketball's, as every request was before
+ * there was a second one.
+ */
+export type Sport =
+  | "nba"
+  | "nfl";
+
 /** Where a matchup stands. */
 export type MatchupStatus =
   | "final"
@@ -411,10 +419,20 @@ export interface PlanSwitch {
 
 /** One league, as the backend read it. */
 export interface LeagueRequest {
+  /** The sport the league plays; basketball when it isn't said. Left out, it reads as "nba". */
+  sport?: Sport;
   /** The fantasy day (ESPN's, from 3 AM Eastern): the first day projected. (YYYY-MM-DD) */
   today: string;
-  /** The league's points per stat, by the engine's stat keys (and `min`, `dd`, `td`). */
+  /**
+   * The league's points per stat, by the sport's stat keys (basketball's are the engine's, and `min`,
+   * `dd` and `td`).
+   */
   weights: { [key: string]: number };
+  /**
+   * Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left
+   * out, it reads as {}.
+   */
+  position_weights?: { [key: string]: { [key: string]: number } };
   /** Every week of the season calendar. */
   weeks: WeekSpan[];
   /**
@@ -734,8 +752,10 @@ export interface PlayerPrice {
 
 /** One place a team's points come from: your team's number among every roster's. */
 export interface PointsTrack {
-  /** `lineup`, `guards`, `forwards`, `centers`, `bench`, `depth` or `missed`. */
+  /** `lineup`, `guards`, `forwards`, `centers`, `position`, `bench`, `depth` or `missed`. */
   id: string;
+  /** The position a `position` track is about ("QB"), left out of every other one. */
+  position?: string | null;
   /** More is better; false for the bench and missed games, where fewer is. */
   higher: boolean;
   you: number;
@@ -1432,11 +1452,15 @@ export interface LedgerEdge {
 export interface DayRequest {
   /** The board's fantasy day. (YYYY-MM-DD) */
   day: string;
-  /**
-   * A points league's weights on the engine's stat keys (and `min`, `dd`, `td`); none for a category
-   * league.
-   */
+  /** The sport the league plays; basketball when it isn't said. Left out, it reads as "nba". */
+  sport?: Sport;
+  /** A points league's weights, by the sport's stat keys; none for a category league. */
   weights?: { [key: string]: number } | null;
+  /**
+   * Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left
+   * out, it reads as {}.
+   */
+  position_weights?: { [key: string]: { [key: string]: number } };
   /** A category league's categories. With neither, every player keeps the backend's value. */
   categories?: Category[] | null;
   rules: BoardRules;
@@ -2226,8 +2250,15 @@ export interface StreamRequest {
   on_day: string;
   /** A day's list: its day index (the next one counts on a back-to-back). */
   target_day?: number | null;
+  /** The sport the league plays; basketball when it isn't said. Left out, it reads as "nba". */
+  sport?: Sport;
   /** A points league's weights (empty for a category league). */
   weights: { [key: string]: number };
+  /**
+   * Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left
+   * out, it reads as {}.
+   */
+  position_weights?: { [key: string]: { [key: string]: number } };
   /** A category league's categories. */
   categories?: Category[] | null;
   players: StreamFreeAgent[];
@@ -2238,7 +2269,10 @@ export interface StreamRequest {
 export interface StreamFreeAgent {
   espn_id: number;
   nba_id?: number | null;
-  /** His team's game days left in the matchup, as day indexes from the matchup's first day. */
+  /**
+   * His team's game days left in the matchup, as day indexes from the matchup's first day (in football
+   * a day is a lineup week).
+   */
   game_days: number[];
   /** Our stored average under the league's scoring; None when we have none. */
   value?: number | null;
@@ -2328,8 +2362,15 @@ export interface Swap {
 export interface SeasonRequest {
   /** The fantasy day: the season runs from it. (YYYY-MM-DD) */
   today: string;
+  /** The sport the league plays; basketball when it isn't said. Left out, it reads as "nba". */
+  sport?: Sport;
   /** A points league's weights (empty for a category league). */
   weights: { [key: string]: number };
+  /**
+   * Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left
+   * out, it reads as {}.
+   */
+  position_weights?: { [key: string]: { [key: string]: number } };
   /** A category league's categories. */
   categories?: Category[] | null;
   /** NBA ids. */
@@ -2373,8 +2414,15 @@ export interface MatchupRequest {
   today: string;
   /** The matchup's last day, as a day index. */
   last_day: number;
+  /** The sport the league plays; basketball when it isn't said. Left out, it reads as "nba". */
+  sport?: Sport;
   /** A points league's weights (empty for a category league). */
   weights: { [key: string]: number };
+  /**
+   * Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left
+   * out, it reads as {}.
+   */
+  position_weights?: { [key: string]: { [key: string]: number } };
   /** A category league's categories. */
   categories?: Category[] | null;
   /** A category league: each side's totals so far, yours and the opponent's. */
@@ -2404,7 +2452,7 @@ export interface SidePlayer {
   name: string;
   /** Our stored average per game under the league's scoring. */
   value: number;
-  /** The matchup days (0-based from `start`), today on, that his team plays. */
+  /** The matchup days (0-based from `start`, each a week in football), today on, that his team plays. */
   game_days: number[];
   /** Off IR and not injured: counts toward the projection. Left out, it reads as true. */
   counts?: boolean;
@@ -3371,6 +3419,8 @@ export interface Trial {
  * in the log.
  */
 export interface RerunRequest {
+  /** Whose prices: each sport has its own tables and its own state. Left out, it reads as "nba". */
+  sport?: Sport;
   trigger?: string | null;
   events?: RerunEvent[];
 }
@@ -3594,8 +3644,8 @@ export interface PreseasonLine {
 /** One team's week: its facts and the what-ifs asked of them. */
 export interface WeekRequest {
   /**
-   * Left out, it reads as {"week": {"matchup_period": 0, "days": [], "final": null}, "live": null,
-   * "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
+   * Left out, it reads as {"sport": "nba", "week": {"matchup_period": 0, "days": [], "final": null},
+   * "live": null, "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
    */
   facts?: WeekFacts;
   /**
@@ -3618,6 +3668,11 @@ export interface WeekRequest {
  * live could not answer), ESPN's board for today and for each later day, and our verdicts.
  */
 export interface WeekFacts {
+  /**
+   * The sport the league plays; basketball when it isn't said. Read for a week with no board: a board
+   * says its own. Left out, it reads as "nba".
+   */
+  sport?: Sport;
   /**
    * `GET /matchups/week/{team}`: every day of the period for both sides. Left out, it reads as
    * {"matchup_period": 0, "days": [], "final": null}.
@@ -3684,6 +3739,7 @@ export interface DailyTeam {
  */
 export interface DayEntry {
   player_id?: number;
+  /** The id our own tables know him by: his NBA id, or in football his ESPN one. */
   nba_player_id?: number | null;
   name?: string;
   team?: string;
@@ -3705,10 +3761,14 @@ export interface DayEntry {
   fg3m?: number | null;
   ftm?: number | null;
   fta?: number | null;
+  /** His box score in a sport other than basketball: "pass_yds", "rush_td". */
+  stats?: { [key: string]: number };
   /** Set on a later day's entry only. */
   has_game?: boolean | null;
   opponent?: string | null;
   game_time_et?: string | null;
+  /** YYYY-MM-DD: the date his game is on, where a day covers more than one. None: the day's own. */
+  game_date?: string | null;
 }
 
 /** A finished week's result. */
@@ -3744,7 +3804,7 @@ export interface Matchup {
   your_team?: MatchupTeam;
   /** Left out, it reads as {"team_name": "", "current_score": null, "roster": []}. */
   opponent_team?: MatchupTeam;
-  /** Live only: the one day its box scores are from. */
+  /** Live only: the one day its box scores are from, or in football any date of their week. */
   game_date?: string | null;
   scoring_format?: string | null;
   category_comparison?: CategoryComparison | null;
@@ -3786,6 +3846,8 @@ export interface LiveStats {
   live_fg3m?: number;
   live_ftm?: number;
   live_fta?: number;
+  /** His box score in a sport other than basketball, as `DayEntry` has it. */
+  stats?: { [key: string]: number };
   /** 1 scheduled, 2 in progress, 3 final. */
   game_status?: number;
   period?: number | null;
@@ -3794,11 +3856,15 @@ export interface LiveStats {
 
 /** ESPN's lineup for one day. */
 export interface LineupState {
+  /** The sport whose slot ids it is in; basketball when it isn't said. Left out, it reads as "nba". */
+  sport?: Sport;
   /** The ESPN day this board is for. */
   nba_date?: string | null;
   scoring_period_id?: number | null;
   /** The first tip on the whole slate that day ("19:00", Eastern). */
   first_game_time_et?: string | null;
+  /** YYYY-MM-DD: the date that tip is on, where a day covers more than one. None: the board's own. */
+  first_game_date?: string | null;
   /** Whether ESPN takes changes for this team now, and why it doesn't. */
   can_write?: boolean;
   write_blocked_reason?: string | null;
@@ -3836,6 +3902,8 @@ export interface LineupPlayer {
   has_game_today?: boolean;
   opponent?: string | null;
   game_time_et?: string | null;
+  /** YYYY-MM-DD: the date his game is on, where a day covers more than one. None: the board's own. */
+  game_date?: string | null;
   game_started?: boolean;
   /** He can't be moved: his game has started, or ESPN locked him. */
   locked?: boolean;
@@ -3847,6 +3915,7 @@ export interface LineupPlayer {
 /** Our verdict on one player's game (`schemas/availability.py`). */
 export interface Verdict {
   nba_player_id?: number;
+  /** YYYY-MM-DD: the game's own date, or the lineup day it falls in. */
   game_date?: string;
   /** out, doubtful, questionable, day_to_day, probable or available. */
   verdict?: string;
@@ -3928,6 +3997,8 @@ export interface DayGameIn {
   opp?: string | null;
   /** "19:30" ET, when known. */
   time?: string | null;
+  /** YYYY-MM-DD: the date it is on, where a lineup day covers more than one. None: the day's own. */
+  date?: string | null;
   status: GameStatus;
   /** Final or in-progress fantasy points; None before tip. */
   fpts?: number | null;
@@ -3941,7 +4012,10 @@ export interface DayGameIn {
   ruling?: RulingIn | null;
 }
 
-/** One game's box score (final or so far). */
+/**
+ * One game's box score (final or so far). The columns are basketball's: in any other sport they are 0
+ * and the score is in `stats`.
+ */
 export interface BoxScoreIn {
   min?: number | null;
   pts: number;
@@ -3955,6 +4029,8 @@ export interface BoxScoreIn {
   ftm: number;
   fta: number;
   fg3m: number;
+  /** By the sport's stat keys: "pass_yds", "rush_td". */
+  stats?: { [key: string]: number };
 }
 
 /** Our verdict on a player's game, with what decided it. */
@@ -4005,6 +4081,8 @@ export interface WeekAnswer {
 
 /** The week's players and days: who is on each roster each day, and each player's game each day. */
 export interface WeekSource {
+  /** The sport whose slot ids it is in; left out when it is basketball's. */
+  sport?: Sport;
   period: number;
   days: WeekDay[];
   todayIndex: number | null;
@@ -4080,6 +4158,8 @@ export interface DayGame {
   opp: string | null;
   /** "19:30" ET, when known. */
   time: string | null;
+  /** YYYY-MM-DD: the date it is on, where a lineup day covers more than one. None: the day's own. */
+  date?: string | null;
   status: GameStatus;
   /** Final or in-progress fantasy points; None before tip. */
   fpts: number | null;
@@ -4093,7 +4173,10 @@ export interface DayGame {
   ruling?: Ruling | null;
 }
 
-/** One game's box score (final or so far). */
+/**
+ * One game's box score (final or so far). The columns are basketball's: in any other sport they are 0
+ * and the score is in `stats`.
+ */
 export interface BoxScore {
   min: number | null;
   pts: number;
@@ -4107,6 +4190,8 @@ export interface BoxScore {
   ftm: number;
   fta: number;
   fg3m: number;
+  /** By the sport's stat keys: "pass_yds", "rush_td". */
+  stats?: { [key: string]: number };
 }
 
 /** Our verdict on a player's game, with what decided it. */
@@ -4204,7 +4289,7 @@ export interface GridCell {
   opp: string | null;
   /** Tip time ("19:30" ET) or the game clock. */
   note: string | null;
-  /** The day's NBA date, which the tip is on. */
+  /** The day the tip is on: the game's own date where it says one, else the lineup day's. */
   date?: string | null;
   counts: boolean;
   tag: CellTag | null;
@@ -4357,8 +4442,8 @@ export interface TerminalTonight {
 /** One press on the Week desk: what the backend read, what is staged so far, and what to change. */
 export interface DeskRequest {
   /**
-   * Left out, it reads as {"week": {"matchup_period": 0, "days": [], "final": null}, "live": null,
-   * "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
+   * Left out, it reads as {"sport": "nba", "week": {"matchup_period": 0, "days": [], "final": null},
+   * "live": null, "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
    */
   week?: WeekFacts;
   desk?: DeskFacts;
@@ -5079,8 +5164,8 @@ export interface WeekScorer {
 /** Free agents to weigh against what is staged on the Week desk. */
 export interface PoolRequest {
   /**
-   * Left out, it reads as {"week": {"matchup_period": 0, "days": [], "final": null}, "live": null,
-   * "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
+   * Left out, it reads as {"sport": "nba", "week": {"matchup_period": 0, "days": [], "final": null},
+   * "live": null, "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
    */
   week?: WeekFacts;
   desk?: DeskFacts;
@@ -5217,8 +5302,8 @@ export interface MacroPick {
 export interface TerminalReadRequest {
   /**
    * The team's week. No days for the night's games asked outside a team. Left out, it reads as
-   * {"week": {"matchup_period": 0, "days": [], "final": null}, "live": null, "matchup": null,
-   * "boards": null, "today_day": null, "verdicts": []}.
+   * {"sport": "nba", "week": {"matchup_period": 0, "days": [], "final": null}, "live": null,
+   * "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
    */
   week?: WeekFacts;
   /**
@@ -5255,6 +5340,8 @@ export interface NbaGame {
   game_clock?: string | null;
   /** "19:30" */
   start_time_et?: string | null;
+  /** YYYY-MM-DD: the date it is on, where the asked one stands for a week of games. */
+  game_date?: string | null;
 }
 
 /** One pickup as the backend stores it (`ScheduledPickup`). */
