@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2026-12-29T21:00:54Z",
+ "at": "2026-12-29T21:02:25Z",
  "searched": [
   "fantasy-writer",
   "features",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "fantasy-writer",
-     "pinned": "a25d25db563e1106c25a1daa18c8d84221b2a814",
+     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
      "names": [
       "EspnCredentials",
       "LineupMoveIn",
@@ -89,7 +89,7 @@
     },
     {
      "document": "features",
-     "pinned": "a25d25db563e1106c25a1daa18c8d84221b2a814",
+     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
      "names": [
       "AppliedMove",
       "Benchmark",
@@ -1988,7 +1988,7 @@
     },
     {
      "document": "notifier",
-     "pinned": "a25d25db563e1106c25a1daa18c8d84221b2a814",
+     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
      "names": [
       "Notification",
       "PushKey",
@@ -2028,7 +2028,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "a25d25db563e1106c25a1daa18c8d84221b2a814",
+     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
      "names": [
       "DeleteTableRequest",
       "DeleteTableResponse",
