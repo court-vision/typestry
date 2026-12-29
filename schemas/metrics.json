@@ -74,12 +74,17 @@
         "description": "Work that comes round by the calendar.",
         "enum": [
           "metrics-morning",
-          "metrics-clean-up"
+          "metrics-clean-up",
+          "metrics-silence"
         ],
         "type": "string",
         "x-enum-descriptions": [
           "One email with the warnings that nobody has heard of yet. None when there are none.",
-          "The points of the days that are too long ago go. The daily totals stay."
+          "The points of the days that are too long ago go. The daily totals stay.",
+          "Something may have been silent for too long: it is due when the first one can be. Not among the timers while no metric has a rule for that."
+        ],
+        "x-readers-first": [
+          "metrics-silence"
         ]
       },
       "JobDone": {
@@ -198,8 +203,8 @@
         "type": "string",
         "x-enum-descriptions": [
           "It went as it should.",
-          "A normal no. It is kept and counted, and no rule looks at it.",
-          "It went wrong. Only this can open an alert."
+          "A normal no. It is kept and counted, and no rule takes it for a failure.",
+          "It went wrong. The rules count these."
         ]
       },
       "Pace": {
@@ -361,12 +366,12 @@
         "additionalProperties": true,
         "properties": {
           "across": {
-            "description": "A label. The failures then have to come from so many different ones of it, whatever their subject. Left out, each subject is looked at by itself.",
+            "description": "For in_a_row: a label. The failures then have to come from so many different ones of it, whatever their subject. Left out, each subject is looked at by itself.",
             "maxLength": 64,
             "type": "string"
           },
           "count": {
-            "description": "How many in a row.",
+            "description": "How many make a problem: in a row, or for often and over among the last ones. 1 for silent.",
             "format": "int64",
             "maximum": 100,
             "minimum": 1,
@@ -378,14 +383,33 @@
             "minLength": 1,
             "type": "string"
           },
+          "hours": {
+            "description": "For silent: how long nothing may come.",
+            "format": "int64",
+            "maximum": 336,
+            "minimum": 1,
+            "type": "integer"
+          },
           "kind": {
             "$ref": "#/components/schemas/RuleKind"
           },
           "level": {
             "$ref": "#/components/schemas/Level"
           },
+          "limit": {
+            "description": "For over: the most that a value should be, in the metric's unit.",
+            "format": "double",
+            "type": "number"
+          },
+          "of": {
+            "description": "For often and over: how many of the last ones are looked at, a week back at most. One that was refused isn't among them.",
+            "format": "int64",
+            "maximum": 500,
+            "minimum": 1,
+            "type": "integer"
+          },
           "subjects": {
-            "description": "Which subjects it is for. A rule that names none is for every subject that no other rule of the metric names. A metric with a rule that goes across a label names none.",
+            "description": "Which subjects it is for. A rule that names none is for every subject that no other rule of its kind names, and one for silence that names none is for all of them together. A metric with a rule that goes across a label has no other in_a_row that names any.",
             "items": {
               "type": "string"
             },
@@ -411,11 +435,17 @@
       "RuleKind": {
         "description": "What a rule looks for.",
         "enum": [
-          "in_a_row"
+          "in_a_row",
+          "often",
+          "over",
+          "silent"
         ],
         "type": "string",
         "x-enum-descriptions": [
-          "So many failures one after another, with nothing that went well in between."
+          "So many failures one after another, with nothing that went well in between.",
+          "So many failures among the last ones, whatever went well in between. It is over once there are half as many.",
+          "So many of the last ones that went well had a value over a limit: it works, and it is slow. It is over once there are half as many.",
+          "Nothing for so many hours, not even a failure: it no longer runs. The next one ends it."
         ]
       },
       "Timer": {
