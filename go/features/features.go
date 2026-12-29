@@ -3951,9 +3951,9 @@ type TryRequest struct {
 	Note *TriedNote `json:"note,omitzero"`
 }
 
-// TriedNote: A season note as the projections editor would save it.
+// TriedNote: A season note as the data platform stores it, or as the projections editor would save it.
 type TriedNote struct {
-	// When it would be saved, Eastern wall-clock time.
+	// When it was saved, or would be, Eastern wall-clock time.
 	Written string `json:"written"`
 
 	// (YYYY-MM-DD)
@@ -4044,7 +4044,7 @@ type StoredLine struct {
 	Min float64 `json:"min"`
 }
 
-// NoteStanding: How a note stands on the morning, as the editor shows it.
+// NoteStanding: How a note stands on a morning, as the editor shows it.
 type NoteStanding struct {
 	// `in_force`, `review_due` or `ended`.
 	State string `json:"state"`
@@ -4270,6 +4270,77 @@ type ScoredNight struct {
 
 	// The line after each of the answer's `steps`. Null: not asked for, or the morning has none for him.
 	Steps [][]float64 `json:"steps"`
+}
+
+// StandingRequest: How some season notes stand on a morning. The data platform stores the notes and
+// sends the ones it asks about; when each player last played is read here.
+type StandingRequest struct {
+	Season string `json:"season"`
+
+	// The morning they are read on: a game of that day counts as played once it is over. (YYYY-MM-DD)
+	AsOf string `json:"as_of"`
+
+	Notes []AskedNote `json:"notes"`
+}
+
+// AskedNote: A stored note to be told how it stands.
+type AskedNote struct {
+	PlayerID int `json:"player_id"`
+
+	Note TriedNote `json:"note"`
+}
+
+// StandingAnswer: How the notes asked about stand, in the order they were asked about.
+type StandingAnswer struct {
+	// (YYYY-MM-DD)
+	AsOf string `json:"as_of"`
+
+	Standings []NoteStanding `json:"standings"`
+}
+
+// StatusFitRequest: The samples of the last weeks to fit the chance behind each injury status on.
+type StatusFitRequest struct {
+	Samples []StatusSample `json:"samples"`
+}
+
+// StatusSample: One player on one game date: the status he had that morning, and whether he played.
+type StatusSample struct {
+	PlayerID int `json:"player_id"`
+
+	// (YYYY-MM-DD)
+	GameDate string `json:"game_date"`
+
+	Status string `json:"status"`
+
+	Played bool `json:"played"`
+}
+
+// StatusFit: The chance behind each status, by role (`regular` and `other`), and how it did against
+// the hand-set ones.
+type StatusFit struct {
+	// Role, then status, to the chance he plays. A status that too few had is not in it.
+	Chances map[string]map[string]float64 `json:"chances"`
+
+	// Role, then every status seen.
+	Samples map[string]map[string]StatusSeen `json:"samples"`
+
+	// The players it was scored on, and both scores on them: how far off the hand-set chances were, and
+	// these. None: there was nobody to score it on.
+	TestPlayers int `json:"test_players"`
+
+	BrierFixed *float64 `json:"brier_fixed"`
+
+	BrierFitted *float64 `json:"brier_fitted"`
+
+	// It beat the hand-set chances, and there is a number in it: mornings may price on it.
+	Adopted bool `json:"adopted"`
+}
+
+// StatusSeen: How many players had a status, and how many of them played.
+type StatusSeen struct {
+	Players int `json:"players"`
+
+	Played int `json:"played"`
 }
 
 // RefitRequest: What a refit is asked with (`POST /v1/refit`): the facts of the seasons are in the
@@ -7849,6 +7920,17 @@ func MorningTryPath() string {
 // ScoreAnswer.
 func MorningScorePath() string {
 	return "/v1/morning/score"
+}
+
+// NotesStandingPath is where NotesStanding is served (POST).  Takes a StandingRequest, answers a
+// StandingAnswer.
+func NotesStandingPath() string {
+	return "/v1/notes/standing"
+}
+
+// StatusFitPath is where StatusFit is served (POST).  Takes a StatusFitRequest, answers a StatusFit.
+func StatusFitPath() string {
+	return "/v1/status/fit"
 }
 
 // RefitPath is where Refit is served (POST).  Takes a RefitRequest, answers a Refit.

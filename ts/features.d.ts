@@ -2912,9 +2912,9 @@ export interface TryRequest {
   note?: TriedNote | null;
 }
 
-/** A season note as the projections editor would save it. */
+/** A season note as the data platform stores it, or as the projections editor would save it. */
 export interface TriedNote {
-  /** When it would be saved, Eastern wall-clock time. */
+  /** When it was saved, or would be, Eastern wall-clock time. */
   written: string;
   /** (YYYY-MM-DD) */
   review_date: string;
@@ -2982,7 +2982,7 @@ export interface StoredLine {
   min: number;
 }
 
-/** How a note stands on the morning, as the editor shows it. */
+/** How a note stands on a morning, as the editor shows it. */
 export interface NoteStanding {
   /** `in_force`, `review_due` or `ended`. */
   state: string;
@@ -3156,6 +3156,70 @@ export interface ScoredNight {
   had: number[] | null;
   /** The line after each of the answer's `steps`. Null: not asked for, or the morning has none for him. */
   steps: number[][] | null;
+}
+
+/**
+ * How some season notes stand on a morning. The data platform stores the notes and sends the ones it
+ * asks about; when each player last played is read here.
+ */
+export interface StandingRequest {
+  season: string;
+  /** The morning they are read on: a game of that day counts as played once it is over. (YYYY-MM-DD) */
+  as_of: string;
+  notes: AskedNote[];
+}
+
+/** A stored note to be told how it stands. */
+export interface AskedNote {
+  player_id: number;
+  note: TriedNote;
+}
+
+/** How the notes asked about stand, in the order they were asked about. */
+export interface StandingAnswer {
+  /** (YYYY-MM-DD) */
+  as_of: string;
+  standings: NoteStanding[];
+}
+
+/** The samples of the last weeks to fit the chance behind each injury status on. */
+export interface StatusFitRequest {
+  samples: StatusSample[];
+}
+
+/** One player on one game date: the status he had that morning, and whether he played. */
+export interface StatusSample {
+  player_id: number;
+  /** (YYYY-MM-DD) */
+  game_date: string;
+  status: string;
+  played: boolean;
+}
+
+/**
+ * The chance behind each status, by role (`regular` and `other`), and how it did against the hand-set
+ * ones.
+ */
+export interface StatusFit {
+  /** Role, then status, to the chance he plays. A status that too few had is not in it. */
+  chances: { [key: string]: { [key: string]: number } };
+  /** Role, then every status seen. */
+  samples: { [key: string]: { [key: string]: StatusSeen } };
+  /**
+   * The players it was scored on, and both scores on them: how far off the hand-set chances were, and
+   * these. None: there was nobody to score it on.
+   */
+  test_players: number;
+  brier_fixed: number | null;
+  brier_fitted: number | null;
+  /** It beat the hand-set chances, and there is a number in it: mornings may price on it. */
+  adopted: boolean;
+}
+
+/** How many players had a status, and how many of them played. */
+export interface StatusSeen {
+  players: number;
+  played: number;
 }
 
 /** What a refit is asked with (`POST /v1/refit`): the facts of the seasons are in the tables. */
