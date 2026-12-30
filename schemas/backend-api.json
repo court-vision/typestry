@@ -8887,6 +8887,19 @@
             "title": "Queued Ms",
             "type": "number"
           },
+          "route": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "what the `route` entry of that header says, as it is; left out when there is none",
+            "title": "Route"
+          },
           "setup_ms": {
             "description": "DNS, TCP and TLS for a new connection; 0 on a reused one",
             "maximum": 120000.0,
