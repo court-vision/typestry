@@ -192,6 +192,7 @@ class LineupEvaluationData(TypedDict):
     scoring_period_id: int | None
     nba_date: str | None
     first_game_time_et: str | None
+    first_game_date: str | None
     team_name: str
     audit_id: int | None
 

@@ -9,6 +9,16 @@ import (
 	"time"
 )
 
+// Sport: The sports a league can play. A request that names none is basketball's, as every request was
+// before there was a second one.
+type Sport string
+
+const (
+	SportNBA Sport = "nba"
+
+	SportNfl Sport = "nfl"
+)
+
 // MatchupStatus: Where a matchup stands.
 type MatchupStatus string
 
@@ -659,11 +669,20 @@ type PlanSwitch struct {
 
 // LeagueRequest: One league, as the backend read it.
 type LeagueRequest struct {
-	// The fantasy day (ESPN's, from 3 AM Eastern): the first day projected. (YYYY-MM-DD)
+	// The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+	Sport *Sport `json:"sport,omitzero"`
+
+	// The lineup day we are in (ESPN's, from 3 AM Eastern; in football the Tuesday the week opened on):
+	// the first day projected. (YYYY-MM-DD)
 	Today string `json:"today"`
 
-	// The league's points per stat, by the engine's stat keys (and `min`, `dd`, `td`).
+	// The league's points per stat, by the sport's stat keys (basketball's are the engine's, and `min`,
+	// `dd` and `td`).
 	Weights map[string]float64 `json:"weights"`
+
+	// Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left out,
+	// it reads as {}.
+	PositionWeights map[string]map[string]float64 `json:"position_weights,omitzero"`
 
 	// Every week of the season calendar.
 	Weeks []WeekSpan `json:"weeks"`
@@ -709,8 +728,9 @@ type LeagueRequest struct {
 	Runs *int `json:"runs,omitzero"`
 }
 
-// WeekSpan: One week of the season calendar: its number, first day and length in days (the All-Star
-// week is longer). Which NBA teams play each day comes from the engine's schedule, not the calendar.
+// WeekSpan: One week of the season calendar: its number, first day and length in lineup days
+// (basketball's All-Star week is longer; a football week is one, its Tuesday). Which teams play each
+// day comes from the model's schedule, not the calendar.
 type WeekSpan struct {
 	Number int `json:"number"`
 
@@ -1103,8 +1123,11 @@ type PlayerPrice struct {
 
 // PointsTrack: One place a team's points come from: your team's number among every roster's.
 type PointsTrack struct {
-	// `lineup`, `guards`, `forwards`, `centers`, `bench`, `depth` or `missed`.
+	// `lineup`, `guards`, `forwards`, `centers`, `position`, `bench`, `depth` or `missed`.
 	ID string `json:"id"`
+
+	// The position a `position` track is about ("QB"), left out of every other one.
+	Position *string `json:"position,omitzero"`
 
 	// More is better; false for the bench and missed games, where fewer is.
 	Higher bool `json:"higher"`
@@ -2027,9 +2050,15 @@ type DayRequest struct {
 	// The board's fantasy day. (YYYY-MM-DD)
 	Day string `json:"day"`
 
-	// A points league's weights on the engine's stat keys (and `min`, `dd`, `td`); none for a category
-	// league.
+	// The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+	Sport *Sport `json:"sport,omitzero"`
+
+	// A points league's weights, by the sport's stat keys; none for a category league.
 	Weights map[string]float64 `json:"weights,omitzero"`
+
+	// Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left out,
+	// it reads as {}.
+	PositionWeights map[string]map[string]float64 `json:"position_weights,omitzero"`
 
 	// A category league's categories. With neither, every player keeps the backend's value.
 	Categories []Category `json:"categories,omitzero"`
@@ -3089,8 +3118,15 @@ type StreamRequest struct {
 	// A day's list: its day index (the next one counts on a back-to-back).
 	TargetDay *int `json:"target_day,omitzero"`
 
+	// The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+	Sport *Sport `json:"sport,omitzero"`
+
 	// A points league's weights (empty for a category league).
 	Weights map[string]float64 `json:"weights"`
+
+	// Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left out,
+	// it reads as {}.
+	PositionWeights map[string]map[string]float64 `json:"position_weights,omitzero"`
 
 	// A category league's categories.
 	Categories []Category `json:"categories,omitzero"`
@@ -3106,7 +3142,8 @@ type StreamFreeAgent struct {
 
 	NBAID *int `json:"nba_id,omitzero"`
 
-	// His team's game days left in the matchup, as day indexes from the matchup's first day.
+	// His team's game days left in the matchup, as day indexes from the matchup's first day (in football
+	// a day is a lineup week).
 	GameDays []int `json:"game_days"`
 
 	// Our stored average under the league's scoring; None when we have none.
@@ -3222,8 +3259,15 @@ type SeasonRequest struct {
 	// The fantasy day: the season runs from it. (YYYY-MM-DD)
 	Today string `json:"today"`
 
+	// The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+	Sport *Sport `json:"sport,omitzero"`
+
 	// A points league's weights (empty for a category league).
 	Weights map[string]float64 `json:"weights"`
+
+	// Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left out,
+	// it reads as {}.
+	PositionWeights map[string]map[string]float64 `json:"position_weights,omitzero"`
 
 	// A category league's categories.
 	Categories []Category `json:"categories,omitzero"`
@@ -3274,8 +3318,15 @@ type MatchupRequest struct {
 	// The matchup's last day, as a day index.
 	LastDay int `json:"last_day"`
 
+	// The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+	Sport *Sport `json:"sport,omitzero"`
+
 	// A points league's weights (empty for a category league).
 	Weights map[string]float64 `json:"weights"`
+
+	// Points per stat for one position only, in place of `weights`' own; empty in most leagues. Left out,
+	// it reads as {}.
+	PositionWeights map[string]map[string]float64 `json:"position_weights,omitzero"`
 
 	// A category league's categories.
 	Categories []Category `json:"categories,omitzero"`
@@ -3316,7 +3367,7 @@ type SidePlayer struct {
 	// Our stored average per game under the league's scoring.
 	Value float64 `json:"value"`
 
-	// The matchup days (0-based from `start`), today on, that his team plays.
+	// The matchup days (0-based from `start`, each a week in football), today on, that his team plays.
 	GameDays []int `json:"game_days"`
 
 	// Off IR and not injured: counts toward the projection. Left out, it reads as true.
@@ -4533,6 +4584,9 @@ type Trial struct {
 // built and compared, anything else reruns on the day as it stands), so what is sent is only counted
 // and named in the log.
 type RerunRequest struct {
+	// Whose prices: each sport has its own tables and its own state. Left out, it reads as "nba".
+	Sport *Sport `json:"sport,omitzero"`
+
 	Trigger *string `json:"trigger,omitzero"`
 
 	Events []RerunEvent `json:"events,omitzero"`
@@ -4824,8 +4878,8 @@ type PreseasonLine struct {
 
 // WeekRequest: One team's week: its facts and the what-ifs asked of them.
 type WeekRequest struct {
-	// Left out, it reads as {"week": {"matchup_period": 0, "days": [], "final": null}, "live": null,
-	// "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
+	// Left out, it reads as {"sport": "nba", "week": {"matchup_period": 0, "days": [], "final": null},
+	// "live": null, "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
 	Facts *WeekFacts `json:"facts,omitzero"`
 
 	// Left out, it reads as {"view_day": null, "mode": "espn", "staged": {}, "dropping": [], "incoming":
@@ -4846,6 +4900,10 @@ type WeekRequest struct {
 // matchup when live could not answer), ESPN's board for today and for each later day, and our
 // verdicts.
 type WeekFacts struct {
+	// The sport the league plays; basketball when it isn't said. Read for a week with no board: a board
+	// says its own. Left out, it reads as "nba".
+	Sport *Sport `json:"sport,omitzero"`
+
 	// `GET /matchups/week/{team}`: every day of the period for both sides. Left out, it reads as
 	// {"matchup_period": 0, "days": [], "final": null}.
 	Week *WeeklyMatchup `json:"week,omitzero"`
@@ -4918,6 +4976,7 @@ type DailyTeam struct {
 type DayEntry struct {
 	PlayerID int `json:"player_id"`
 
+	// The id our own tables know him by: his NBA id, or in football his ESPN one.
 	NBAPlayerID *int `json:"nba_player_id,omitzero"`
 
 	Name string `json:"name"`
@@ -4959,12 +5018,18 @@ type DayEntry struct {
 
 	Fta *float64 `json:"fta,omitzero"`
 
+	// His box score in a sport other than basketball: "pass_yds", "rush_td".
+	Stats map[string]float64 `json:"stats,omitzero"`
+
 	// Set on a later day's entry only.
 	HasGame *bool `json:"has_game,omitzero"`
 
 	Opponent *string `json:"opponent,omitzero"`
 
 	GameTimeEt *string `json:"game_time_et,omitzero"`
+
+	// YYYY-MM-DD: the date his game is on, where a day covers more than one. None: the day's own.
+	GameDate *string `json:"game_date,omitzero"`
 }
 
 // WeekFinal: A finished week's result.
@@ -5013,7 +5078,7 @@ type Matchup struct {
 	// Left out, it reads as {"team_name": "", "current_score": null, "roster": []}.
 	OpponentTeam *MatchupTeam `json:"opponent_team,omitzero"`
 
-	// Live only: the one day its box scores are from.
+	// Live only: the one day its box scores are from, or in football any date of their week.
 	GameDate *string `json:"game_date,omitzero"`
 
 	ScoringFormat *string `json:"scoring_format,omitzero"`
@@ -5080,6 +5145,9 @@ type LiveStats struct {
 
 	LiveFta float64 `json:"live_fta"`
 
+	// His box score in a sport other than basketball, as `DayEntry` has it.
+	Stats map[string]float64 `json:"stats,omitzero"`
+
 	// 1 scheduled, 2 in progress, 3 final.
 	GameStatus int `json:"game_status"`
 
@@ -5090,6 +5158,9 @@ type LiveStats struct {
 
 // LineupState: ESPN's lineup for one day.
 type LineupState struct {
+	// The sport whose slot ids it is in; basketball when it isn't said. Left out, it reads as "nba".
+	Sport *Sport `json:"sport,omitzero"`
+
 	// The ESPN day this board is for.
 	NBADate *string `json:"nba_date,omitzero"`
 
@@ -5097,6 +5168,9 @@ type LineupState struct {
 
 	// The first tip on the whole slate that day ("19:00", Eastern).
 	FirstGameTimeEt *string `json:"first_game_time_et,omitzero"`
+
+	// YYYY-MM-DD: the date that tip is on, where a day covers more than one. None: the board's own.
+	FirstGameDate *string `json:"first_game_date,omitzero"`
 
 	// Whether ESPN takes changes for this team now, and why it doesn't.
 	CanWrite bool `json:"can_write"`
@@ -5151,6 +5225,9 @@ type LineupPlayer struct {
 
 	GameTimeEt *string `json:"game_time_et,omitzero"`
 
+	// YYYY-MM-DD: the date his game is on, where a day covers more than one. None: the board's own.
+	GameDate *string `json:"game_date,omitzero"`
+
 	GameStarted bool `json:"game_started"`
 
 	// He can't be moved: his game has started, or ESPN locked him.
@@ -5167,6 +5244,7 @@ type LineupPlayer struct {
 type Verdict struct {
 	NBAPlayerID int `json:"nba_player_id"`
 
+	// YYYY-MM-DD: the game's own date, or the lineup day it falls in.
 	GameDate string `json:"game_date"`
 
 	// out, doubtful, questionable, day_to_day, probable or available.
@@ -5266,6 +5344,9 @@ type DayGameIn struct {
 	// "19:30" ET, when known.
 	Time *string `json:"time,omitzero"`
 
+	// YYYY-MM-DD: the date it is on, where a lineup day covers more than one. None: the day's own.
+	Date *string `json:"date,omitzero"`
+
 	Status GameStatus `json:"status"`
 
 	// Final or in-progress fantasy points; None before tip.
@@ -5285,7 +5366,8 @@ type DayGameIn struct {
 	Ruling *RulingIn `json:"ruling,omitzero"`
 }
 
-// BoxScoreIn: One game's box score (final or so far).
+// BoxScoreIn: One game's box score (final or so far). The columns are basketball's: in any other sport
+// they are 0 and the score is in `stats`.
 type BoxScoreIn struct {
 	Min *float64 `json:"min,omitzero"`
 
@@ -5310,6 +5392,9 @@ type BoxScoreIn struct {
 	Fta float64 `json:"fta"`
 
 	Fg3M float64 `json:"fg3m"`
+
+	// By the sport's stat keys: "pass_yds", "rush_td".
+	Stats map[string]float64 `json:"stats,omitzero"`
 }
 
 // RulingIn: Our verdict on a player's game, with what decided it.
@@ -5381,6 +5466,9 @@ type WeekAnswer struct {
 // WeekSource: The week's players and days: who is on each roster each day, and each player's game each
 // day.
 type WeekSource struct {
+	// The sport whose slot ids it is in; left out when it is basketball's.
+	Sport *Sport `json:"sport,omitzero"`
+
 	Period int `json:"period"`
 
 	Days []WeekDay `json:"days"`
@@ -5482,6 +5570,9 @@ type DayGame struct {
 	// "19:30" ET, when known.
 	Time *string `json:"time"`
 
+	// YYYY-MM-DD: the date it is on, where a lineup day covers more than one. None: the day's own.
+	Date *string `json:"date,omitzero"`
+
 	Status GameStatus `json:"status"`
 
 	// Final or in-progress fantasy points; None before tip.
@@ -5501,7 +5592,8 @@ type DayGame struct {
 	Ruling *Ruling `json:"ruling,omitzero"`
 }
 
-// BoxScore: One game's box score (final or so far).
+// BoxScore: One game's box score (final or so far). The columns are basketball's: in any other sport
+// they are 0 and the score is in `stats`.
 type BoxScore struct {
 	Min *float64 `json:"min"`
 
@@ -5526,6 +5618,9 @@ type BoxScore struct {
 	Fta float64 `json:"fta"`
 
 	Fg3M float64 `json:"fg3m"`
+
+	// By the sport's stat keys: "pass_yds", "rush_td".
+	Stats map[string]float64 `json:"stats,omitzero"`
 }
 
 // Ruling: Our verdict on a player's game, with what decided it.
@@ -5666,7 +5761,7 @@ type GridCell struct {
 	// Tip time ("19:30" ET) or the game clock.
 	Note *string `json:"note"`
 
-	// The day's NBA date, which the tip is on.
+	// The day the tip is on: the game's own date where it says one, else the lineup day's.
 	Date *string `json:"date,omitzero"`
 
 	Counts bool `json:"counts"`
@@ -5882,8 +5977,8 @@ type TerminalTonight struct {
 // DeskRequest: One press on the Week desk: what the backend read, what is staged so far, and what to
 // change.
 type DeskRequest struct {
-	// Left out, it reads as {"week": {"matchup_period": 0, "days": [], "final": null}, "live": null,
-	// "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
+	// Left out, it reads as {"sport": "nba", "week": {"matchup_period": 0, "days": [], "final": null},
+	// "live": null, "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
 	Week *WeekFacts `json:"week,omitzero"`
 
 	Desk *DeskFacts `json:"desk,omitzero"`
@@ -6838,8 +6933,8 @@ type WeekScorer struct {
 
 // PoolRequest: Free agents to weigh against what is staged on the Week desk.
 type PoolRequest struct {
-	// Left out, it reads as {"week": {"matchup_period": 0, "days": [], "final": null}, "live": null,
-	// "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
+	// Left out, it reads as {"sport": "nba", "week": {"matchup_period": 0, "days": [], "final": null},
+	// "live": null, "matchup": null, "boards": null, "today_day": null, "verdicts": []}.
 	Week *WeekFacts `json:"week,omitzero"`
 
 	Desk *DeskFacts `json:"desk,omitzero"`
@@ -7004,9 +7099,9 @@ type MacroPick struct {
 
 // TerminalReadRequest: One ask, with the facts the backend read for it: only those the ask needs.
 type TerminalReadRequest struct {
-	// The team's week. No days for the night's games asked outside a team. Left out, it reads as {"week":
-	// {"matchup_period": 0, "days": [], "final": null}, "live": null, "matchup": null, "boards": null,
-	// "today_day": null, "verdicts": []}.
+	// The team's week. No days for the night's games asked outside a team. Left out, it reads as
+	// {"sport": "nba", "week": {"matchup_period": 0, "days": [], "final": null}, "live": null, "matchup":
+	// null, "boards": null, "today_day": null, "verdicts": []}.
 	Week *WeekFacts `json:"week,omitzero"`
 
 	// The stream lanes, pickups still to be made, protections and add limits, and the pool's teams'
@@ -7052,6 +7147,9 @@ type NBAGame struct {
 
 	// "19:30"
 	StartTimeEt *string `json:"start_time_et,omitzero"`
+
+	// YYYY-MM-DD: the date it is on, where the asked one stands for a week of games.
+	GameDate *string `json:"game_date,omitzero"`
 }
 
 // StoredPickup: One pickup as the backend stores it (`ScheduledPickup`).
