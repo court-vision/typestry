@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-30T20:02:40Z",
+ "at": "2026-12-30T20:06:12Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -1995,6 +1995,7 @@
         "key",
         "protocol",
         "queued_ms",
+        "route",
         "setup_ms",
         "transit_ms"
        ]
