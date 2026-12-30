@@ -6976,7 +6976,8 @@ type PoolAskDrops struct {
 	From *int `json:"from,omitzero"`
 }
 
-// PoolAskReplace: Everyone who could take a roster player's place from a day on.
+// PoolAskReplace: Everyone who could take a roster player's place from a day on. No row has a `best`
+// while he can't leave.
 type PoolAskReplace struct {
 	// Always "replace".
 	Ask string `json:"ask"`

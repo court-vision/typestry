@@ -5202,7 +5202,10 @@ export interface PoolAskDrops {
   from?: number | null;
 }
 
-/** Everyone who could take a roster player's place from a day on. */
+/**
+ * Everyone who could take a roster player's place from a day on. No row has a `best` while he can't
+ * leave.
+ */
 export interface PoolAskReplace {
   ask: "replace";
   player: number;

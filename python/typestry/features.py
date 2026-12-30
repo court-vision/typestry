@@ -5385,7 +5385,7 @@ PoolAskDrops = TypedDict("PoolAskDrops", {
 })
 
 
-# Everyone who could take a roster player's place from a day on.
+# Everyone who could take a roster player's place from a day on. No row has a `best` while he can't leave.
 PoolAskReplace = TypedDict("PoolAskReplace", {
     "ask": "Literal[\"replace\"]",
     "player": "int",
