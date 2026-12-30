@@ -1,6 +1,6 @@
 {
  "reader": "data-platform",
- "at": "2026-12-30T20:04:39Z",
+ "at": "2026-12-30T20:09:56Z",
  "searched": [
   "backend-jobs",
   "features",
@@ -1073,6 +1073,28 @@
        ]
       }
      }
+    },
+    {
+     "document": "metrics",
+     "pinned": "a3aa06a4d7a6e582f5f2b62d23864c190b0eeda9",
+     "names": [
+      "Added",
+      "Alert",
+      "AskMetrics",
+      "AskPoints",
+      "AskTotals",
+      "Day",
+      "Kept",
+      "Lately",
+      "Measured",
+      "MetricsMeasured",
+      "Now",
+      "Outcome",
+      "PointsKept",
+      "Rule",
+      "Total",
+      "Totals"
+     ]
     },
     {
      "document": "notifier",
