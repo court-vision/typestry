@@ -12,6 +12,8 @@ from typestry import Route
 type Sport = Literal[
     "nba",
     "nfl",
+    # An answer names it only to a caller that asked about baseball, so nobody meets the word first.
+    "mlb",
 ]
 
 # Where a matchup stands.
@@ -1260,6 +1262,18 @@ class Category(TypedDict):
     higher_is_better: NotRequired[bool]
     numerator: NotRequired[str | None]
     denominator: NotRequired[str | None]
+    # What a rate is counted per: 27 for an ERA, which is the earned runs of 27 outs. 1 when it isn't said.
+    per: NotRequired[float]
+    # A second rate that is added to it: slugging, where the first is on-base and the category OPS.
+    plus: NotRequired[Ratio | None]
+
+
+class Ratio(TypedDict):
+    """One stat over another, `per` times."""
+
+    numerator: str
+    denominator: str
+    per: NotRequired[float]
 
 
 class ProjectionIn(TypedDict):
