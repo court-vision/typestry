@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-29T23:32:10Z",
+ "at": "2026-12-30T07:24:30Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -107,6 +107,11 @@
       "ApiKeyListItem",
       "ApiKeyListResp",
       "ApiStatus",
+      "AppPhone",
+      "AppPhonesResp",
+      "AppSignInAllowed",
+      "AppSignInAllowedResp",
+      "AppSignInReq",
       "ApplyHoldsReq",
       "ApplyLineupMovesData",
       "ApplyLineupMovesReq",
@@ -136,6 +141,7 @@
       "DELETE /v1/internal/ai/conversations/{conversation_id}",
       "DELETE /v1/internal/ai/notes/{note_id}",
       "DELETE /v1/internal/api-keys/{key_id}",
+      "DELETE /v1/internal/app/phones/{phone_id}",
       "DELETE /v1/internal/connections/{connection_id}",
       "DELETE /v1/internal/cv/terminals/{terminal_id}",
       "DELETE /v1/internal/drafts/{session_id}",
@@ -226,6 +232,7 @@
       "GET /v1/internal/ai/timeline",
       "GET /v1/internal/ai/usage",
       "GET /v1/internal/api-keys/",
+      "GET /v1/internal/app/phones",
       "GET /v1/internal/connections/",
       "GET /v1/internal/connections/{connection_id}/espn/teams",
       "GET /v1/internal/cv/logins/{code}",
@@ -437,6 +444,7 @@
       "POST /v1/internal/ai/turns/{turn_id}/feedback",
       "POST /v1/internal/api-keys/",
       "POST /v1/internal/app-map/sign-in-token",
+      "POST /v1/internal/app/sign-ins",
       "POST /v1/internal/connections/espn",
       "POST /v1/internal/connections/{connection_id}/verify",
       "POST /v1/internal/cv/logins/{code}/approve",
@@ -1824,6 +1832,41 @@
       "ApiKeyListResp": {
        "read": [
         "data"
+       ]
+      },
+      "AppPhone": {
+       "read": [
+        "id",
+        "last_used_at",
+        "name",
+        "signed_in_at"
+       ],
+       "sent": [
+        "id",
+        "last_used_at",
+        "name",
+        "signed_in_at"
+       ]
+      },
+      "AppPhonesResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "AppSignInAllowed": {
+       "read": [
+        "return_to"
+       ]
+      },
+      "AppSignInAllowedResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "AppSignInReq": {
+       "sent": [
+        "challenge",
+        "name"
        ]
       },
       "ApplyHoldsReq": {
