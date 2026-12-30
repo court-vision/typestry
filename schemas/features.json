@@ -8876,10 +8876,20 @@
         "description": "The week's players and days: who is on each roster each day, and each player's game each day."
       },
       "Sport": {
-        "type": "string",
-        "enum": [
-          "nba",
-          "nfl"
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "nba",
+              "nfl"
+            ]
+          },
+          {
+            "type": "string",
+            "const": "mlb",
+            "description": "An answer names it only to a caller that asked about baseball, so nobody meets the word first.",
+            "x-readers-first": true
+          }
         ],
         "description": "The sports a league can play. A request that names none is basketball's, as every request was\nbefore there was a second one."
       },
@@ -14850,12 +14860,48 @@
               "null"
             ],
             "default": null
+          },
+          "per": {
+            "type": "number",
+            "format": "double",
+            "description": "What a rate is counted per: 27 for an ERA, which is the earned runs of 27 outs. 1 when it isn't\nsaid."
+          },
+          "plus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ratio"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A second rate that is added to it: slugging, where the first is on-base and the category OPS."
           }
         },
         "required": [
           "key"
         ],
         "description": "One of a league's categories as the request names it: a counting stat, or a rate with the makes\nand attempts it is made of."
+      },
+      "Ratio": {
+        "type": "object",
+        "properties": {
+          "numerator": {
+            "type": "string"
+          },
+          "denominator": {
+            "type": "string"
+          },
+          "per": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "numerator",
+          "denominator"
+        ],
+        "description": "One stat over another, `per` times."
       },
       "ProjectionIn": {
         "type": "object",

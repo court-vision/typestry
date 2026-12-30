@@ -17,6 +17,9 @@ const (
 	SportNBA Sport = "nba"
 
 	SportNfl Sport = "nfl"
+
+	// An answer names it only to a caller that asked about baseball, so nobody meets the word first.
+	SportMlb Sport = "mlb"
 )
 
 // MatchupStatus: Where a matchup stands.
@@ -1727,6 +1730,22 @@ type Category struct {
 	Numerator *string `json:"numerator,omitzero"`
 
 	Denominator *string `json:"denominator,omitzero"`
+
+	// What a rate is counted per: 27 for an ERA, which is the earned runs of 27 outs. 1 when it isn't
+	// said.
+	Per *float64 `json:"per,omitzero"`
+
+	// A second rate that is added to it: slugging, where the first is on-base and the category OPS.
+	Plus *Ratio `json:"plus,omitzero"`
+}
+
+// Ratio: One stat over another, `per` times.
+type Ratio struct {
+	Numerator string `json:"numerator"`
+
+	Denominator string `json:"denominator"`
+
+	Per *float64 `json:"per,omitzero"`
 }
 
 // ProjectionIn: One player's preseason projection (`nba.player_projections`, source `cv`).
