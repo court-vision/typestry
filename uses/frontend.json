@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-30T20:06:12Z",
+ "at": "2026-12-30T23:45:00Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -6609,9 +6609,10 @@
     },
     {
      "document": "data-platform",
-     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
+     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
      "names": [
       "GamePlay",
+      "LeagueAt",
       "LiveSheet",
       "LiveSheetGame",
       "LiveSheetLine",
@@ -6636,6 +6637,12 @@
         "position",
         "team",
         "words"
+       ]
+      },
+      "LeagueAt": {
+       "read": [
+        "league_id",
+        "version"
        ]
       },
       "LiveSheet": {
@@ -6704,7 +6711,7 @@
     },
     {
      "document": "features",
-     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
+     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
      "names": [
       "AddPick",
       "AddTiming",
@@ -7501,7 +7508,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
+     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
      "names": [
       "DeleteTableResponse",
       "GetTableDataResponse",
