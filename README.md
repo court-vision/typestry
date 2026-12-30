@@ -296,6 +296,9 @@ TypeScript's or rustc. That takes up to a minute or two, and what the reader's o
 the reader's dependencies are installed. When it can't be found, the report has the messages alone and the log says why. A
 reader's CI never fails for it.
 
+A TypeScript repo may hold more than one program, such as a page and its app for a phone. Each package under its
+`package.json`'s `workspaces` that has a `tsconfig.json` is looked through too, by that. Code in `tests`, `__tests__` and `e2e` counts nowhere.
+
 ## Changing a contract
 
 1. Change the model or the route in the service that owns it. That is the only place it is written.

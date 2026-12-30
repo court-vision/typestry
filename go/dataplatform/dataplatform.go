@@ -8,6 +8,9 @@ import (
 	"time"
 )
 
+// LiveGameID is a game in its sport's own numbering: the NBA's for basketball (nba.games.game_id).
+type LiveGameID string
+
 // NBAGameID is a game in the NBA's numbering (nba.games.game_id).
 type NBAGameID string
 
@@ -51,6 +54,23 @@ const (
 	APIStatusRateLimited APIStatus = "rate_limited"
 
 	APIStatusServerError APIStatus = "server_error"
+)
+
+// GameStands: How far a game is, for whoever decides when it is read.
+type GameStands string
+
+const (
+	// it hasn't begun
+	GameStandsAhead GameStands = "ahead"
+
+	// it is being played
+	GameStandsOn GameStands = "on"
+
+	// it is over, and its numbers can still be corrected: it is read some minutes more
+	GameStandsFinal GameStands = "final"
+
+	// it is over and stored for good: there is nothing left to read
+	GameStandsStored GameStands = "stored"
 )
 
 // TimedObject: An object of the flows service that this service gives a time.
@@ -138,6 +158,41 @@ type Poke struct {
 	Why string `json:"why"`
 }
 
+// LiveGamesResponse: The envelope around the games.
+type LiveGamesResponse struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data LiveGames `json:"data"`
+}
+
+// LiveGames: The games of tonight and of the next two days.
+type LiveGames struct {
+	Games []LiveGame `json:"games"`
+
+	// Where tonight stands, once a game of it has begun: a clock that starts after the last game has
+	// nothing left to read, and still tells the night's flow. Basketball only.
+	Night *NightState `json:"night,omitzero"`
+}
+
+// LiveGame: One game, by when it starts and how far it is.
+type LiveGame struct {
+	GameID LiveGameID `json:"game_id"`
+
+	// When it is to start. A read's answer says it again, so a game that was moved is waited for at its
+	// new time; null there when nothing stored says (a preseason game), and what the list said stands. In
+	// the list it is always given: noon in New York on its day while the league hasn't set a time.
+	StartsAt *time.Time `json:"starts_at,omitzero"`
+
+	Stands GameStands `json:"stands"`
+}
+
+// LiveGamesAsk: Which games to read.
+type LiveGamesAsk struct {
+	Games []LiveGameID `json:"games"`
+}
+
 // LiveStatsResponse: The answer of a live-stats call.
 type LiveStatsResponse struct {
 	Status APIStatus `json:"status"`
@@ -163,9 +218,13 @@ type LiveStatsData struct {
 
 	DurationSeconds *float64 `json:"duration_seconds,omitzero"`
 
-	// No game is on: no games today, more than 15 minutes before the first tip, or every game final and
-	// stored. Nothing was read, and gofer asks every 15 s instead of every 5 until an answer isn't quiet.
-	// A run that read box scores, or lost the run lock to one that is reading them, is not quiet.
+	// How each game of tonight stands now, and any other that was asked for. One that was asked for and
+	// isn't here is no game of tonight's or of a day to come: it isn't asked for again. Null when that,
+	// or the night they make up, could not be read: ask again.
+	Games []LiveGame `json:"games,omitzero"`
+
+	// Nothing was read: for a clock from before it named its games, which then asks every 15 s instead of
+	// every 5. Deprecated: it is going away.
 	Quiet bool `json:"quiet"`
 
 	// the night as this run left it; null when nothing ran, or when it could not be read back
@@ -178,8 +237,8 @@ type LiveStatsData struct {
 	// no stat line. Null when there are none.
 	PlaysDue []NBAGameID `json:"plays_due,omitzero"`
 
-	// where the night stands, for the flow that runs it; null before the games start, on a day without
-	// any, and when it could not be read
+	// where the night stands, for the flow that runs it; null on a night without games in nba.games (the
+	// preseason, which no flow runs), and when it could not be read
 	Night *NightState `json:"night,omitzero"`
 }
 
@@ -614,17 +673,34 @@ const (
 // EngineCommands is every one of them, for the service that serves Engine to check itself against.
 var EngineCommands = []string{EnginePokeCommand}
 
-// TriggerLiveStatsPath is where TriggerLiveStats is served (POST). Read the live box scores into
-// nba.live_player_stats, and answer with the night as the run left it. Called every 5 seconds by
-// gofer's live-stats job while a game is on. Self-gates against the game schedule: returns at once,
-// without a run, if no games are scheduled today, if it is more than 15 minutes before tip-off, or
-// once every game is final and stored. Those answers say `quiet`, and gofer then asks every 15 seconds
-// until one isn't. After a run the answer carries the night's `sheet` (services/live_sheet.py), which
-// gofer hands to the live wire for the open screens, and names the games whose plays are due
-// (`plays_due`), which gofer then asks for on their own. It also says where the night stands
-// (`night`), once the games start and until the next day: gofer hands that to the night's durable
-// flow, whose post-game work starts when every game is final and stored. The answer is part of this
-// service's contract (schemas/live_stats.py). Answers a LiveStatsResponse.
+// ListLiveGamesPath is where ListLiveGames is served (GET). The games of a sport to read live, tonight
+// and in the next two days: when each starts and how it stands. gofer's clock asks when it starts and
+// once a day, and times its reads by the answer. A day without games in nba.games is looked up in the
+// NBA's schedule file, which has the preseason. Answers a LiveGamesResponse.
+func ListLiveGamesPath(sport string) string {
+	return "/v1/internal/live-games/" + sport
+}
+
+// ReadNBAGamesPath is where ReadNBAGames is served (POST). Read the box scores of these NBA games into
+// nba.live_player_stats, and answer with the night as the read left it. Called every 5 seconds by
+// gofer's clock with the games that are on or about to be. A game that is stored for good isn't read
+// again, and one that was moved to another day isn't read today; the answer's `games` says so. After a
+// read the answer carries the night's `sheet` (services/live_sheet.py), which gofer hands to the live
+// wire for the open screens, and names the games whose plays are due (`plays_due`), which gofer then
+// asks for on their own. It also says where the night stands (`night`): gofer hands that to the
+// night's durable flow, whose post-game work starts when every game is final and stored. The answer is
+// part of this service's contract (schemas/live_stats.py). Takes a LiveGamesAsk, answers a
+// LiveStatsResponse.
+func ReadNBAGamesPath() string {
+	return "/v1/internal/live-games/nba"
+}
+
+// TriggerLiveStatsPath is where TriggerLiveStats is served (POST). Read tonight's NBA games that have
+// begun or are about to: a read by hand. The live loop is gofer's clock, which names its games
+// (api/v1/live_games.py). A clock from before it did calls this one, every 5 seconds and every 15
+// after an answer that says `quiet`. Answers a LiveStatsResponse.
+//
+// Deprecated: it is going away.
 func TriggerLiveStatsPath() string {
 	return "/v1/internal/pipelines/live-stats"
 }

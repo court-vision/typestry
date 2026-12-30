@@ -5,6 +5,9 @@
  * call it, and what the live wire sends the browser.
  */
 
+/** a game in its sport's own numbering: the NBA's for basketball (nba.games.game_id) */
+export type LiveGameId = string & { readonly __is?: "LiveGameId" };
+
 /** a game in the NBA's numbering (nba.games.game_id) */
 export type NbaGameId = string & { readonly __is?: "NbaGameId" };
 
@@ -36,6 +39,17 @@ export type ApiStatus =
   | "conflict"
   | "rate_limited"
   | "server_error";
+
+/** How far a game is, for whoever decides when it is read. */
+export type GameStands =
+  /** it hasn't begun */
+  | "ahead"
+  /** it is being played */
+  | "on"
+  /** it is over, and its numbers can still be corrected: it is read some minutes more */
+  | "final"
+  /** it is over and stored for good: there is nothing left to read */
+  | "stored";
 
 /** An object of the flows service that this service gives a time. */
 export type TimedObject =
@@ -111,6 +125,41 @@ export interface Poke {
   why: string;
 }
 
+/** The envelope around the games. */
+export interface LiveGamesResponse {
+  status: ApiStatus;
+  message: string;
+  data: LiveGames;
+}
+
+/** The games of tonight and of the next two days. */
+export interface LiveGames {
+  games: LiveGame[];
+  /**
+   * Where tonight stands, once a game of it has begun: a clock that starts after the last game has
+   * nothing left to read, and still tells the night's flow. Basketball only.
+   */
+  night?: NightState | null;
+}
+
+/** One game, by when it starts and how far it is. */
+export interface LiveGame {
+  game_id: LiveGameId;
+  /**
+   * When it is to start. A read's answer says it again, so a game that was moved is waited for at its
+   * new time; null there when nothing stored says (a preseason game), and what the list said stands.
+   * In the list it is always given: noon in New York on its day while the league hasn't set a time.
+   * (RFC 3339)
+   */
+  starts_at?: string | null;
+  stands: GameStands;
+}
+
+/** Which games to read. */
+export interface LiveGamesAsk {
+  games: LiveGameId[];
+}
+
 /** The answer of a live-stats call. */
 export interface LiveStatsResponse {
   status: ApiStatus;
@@ -129,9 +178,14 @@ export interface LiveStatsData {
   all_games_complete?: boolean;
   duration_seconds?: number | null;
   /**
-   * No game is on: no games today, more than 15 minutes before the first tip, or every game final and
-   * stored. Nothing was read, and gofer asks every 15 s instead of every 5 until an answer isn't
-   * quiet. A run that read box scores, or lost the run lock to one that is reading them, is not quiet.
+   * How each game of tonight stands now, and any other that was asked for. One that was asked for and
+   * isn't here is no game of tonight's or of a day to come: it isn't asked for again. Null when that,
+   * or the night they make up, could not be read: ask again.
+   */
+  games?: LiveGame[] | null;
+  /**
+   * Nothing was read: for a clock from before it named its games, which then asks every 15 s instead
+   * of every 5. @deprecated It is going away.
    */
   quiet?: boolean;
   /** the night as this run left it; null when nothing ran, or when it could not be read back */
@@ -145,8 +199,8 @@ export interface LiveStatsData {
    */
   plays_due?: NbaGameId[] | null;
   /**
-   * where the night stands, for the flow that runs it; null before the games start, on a day without
-   * any, and when it could not be read
+   * where the night stands, for the flow that runs it; null on a night without games in nba.games (the
+   * preseason, which no flow runs), and when it could not be read
    */
   night?: NightState | null;
 }
