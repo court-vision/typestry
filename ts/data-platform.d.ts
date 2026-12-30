@@ -26,6 +26,9 @@ export type TeamId = number & { readonly __is?: "TeamId" };
 /** a stored news item (nba.news_items.id) */
 export type NewsItemId = number & { readonly __is?: "NewsItemId" };
 
+/** a fantasy league as Court Vision keeps it (usr.leagues.id), not ESPN's number for it */
+export type LeagueId = number & { readonly __is?: "LeagueId" };
+
 /** Standard API response statuses */
 export type ApiStatus =
   | "success"
@@ -429,6 +432,12 @@ export interface LookAnswer {
   heard?: Heard[];
   /** what the backend is told, for the teams it is about; none: nothing of that kind */
   came_in?: CameIn | null;
+  /**
+   * a League's: where our copy of it stands now, whether or not this look changed it, so that a
+   * version that didn't get through to the open pages goes with the next look; none: there is no copy,
+   * or ESPN didn't answer
+   */
+  league?: LeagueAt | null;
 }
 
 /** When an object has to look next. */
@@ -485,6 +494,16 @@ export interface CameIn {
   news: NewsItemId[];
   /** a game was added, dropped or moved to another day or time */
   schedule_moved?: boolean;
+}
+
+/**
+ * Where our copy of a league stands: its version goes up with every change to what we keep of the
+ * league. The live wire passes it on to the open pages, which read the league again. Anybody can
+ * listen to the wire, so it never says more about a league than this.
+ */
+export interface LeagueAt {
+  league_id: LeagueId;
+  version: number;
 }
 
 /** The envelope around the timers. */
