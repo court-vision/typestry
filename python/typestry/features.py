@@ -454,7 +454,8 @@ class LeagueRequest(TypedDict):
 
     # The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
     sport: NotRequired[Sport]
-    # The fantasy day (ESPN's, from 3 AM Eastern): the first day projected. (YYYY-MM-DD)
+    # The lineup day we are in (ESPN's, from 3 AM Eastern; in football the Tuesday the week opened on): the
+    # first day projected. (YYYY-MM-DD)
     today: str
     # The league's points per stat, by the sport's stat keys (basketball's are the engine's, and `min`, `dd`
     # and `td`).
@@ -493,8 +494,9 @@ class LeagueRequest(TypedDict):
 
 
 class WeekSpan(TypedDict):
-    """One week of the season calendar: its number, first day and length in days (the All-Star week is
-    longer). Which NBA teams play each day comes from the engine's schedule, not the calendar.
+    """One week of the season calendar: its number, first day and length in lineup days (basketball's
+    All-Star week is longer; a football week is one, its Tuesday). Which teams play each day comes from
+    the model's schedule, not the calendar.
     """
 
     number: int
@@ -788,8 +790,10 @@ class PlayerPrice(TypedDict):
 class PointsTrack(TypedDict):
     """One place a team's points come from: your team's number among every roster's."""
 
-    # `lineup`, `guards`, `forwards`, `centers`, `bench`, `depth` or `missed`.
+    # `lineup`, `guards`, `forwards`, `centers`, `position`, `bench`, `depth` or `missed`.
     id: str
+    # The position a `position` track is about ("QB"), left out of every other one.
+    position: NotRequired[str | None]
     # More is better; false for the bench and missed games, where fewer is.
     higher: bool
     you: float
