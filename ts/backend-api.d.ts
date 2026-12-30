@@ -214,6 +214,26 @@ export interface BreakoutSignals {
   projected_min_boost: number;
 }
 
+export interface AppKeyReq {
+  /** The code the page came back with. */
+  code: string;
+  /** What the app made before it opened the page. */
+  secret: string;
+}
+
+export interface AppKeyResp {
+  data: AppKey | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface AppKey {
+  /** The app's key, once. It goes in the phone's Keychain. */
+  key: string;
+}
+
 export interface CvLoginStartReq {
   /** What the terminal calls its computer. The approve page shows it. */
   name?: string;
@@ -1720,6 +1740,62 @@ export interface AppMapSignInResp {
 export interface AppMapSignInData {
   expires_in_seconds: number;
   ticket: string;
+}
+
+export interface AppMeResp {
+  data: AppMe | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+/** The account a phone is signed in to. */
+export interface AppMe {
+  email: string;
+  /** What this phone is called in the account's list. */
+  name: string;
+  /** (RFC 3339) */
+  signed_in_at: string;
+  user_id: number;
+}
+
+export interface AppPhonesResp {
+  data: AppPhone[] | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+/** A phone signed in to the account. Never its key, which nobody can read back. */
+export interface AppPhone {
+  id: number;
+  /** (RFC 3339) */
+  last_used_at: string;
+  name: string;
+  /** (RFC 3339) */
+  signed_in_at: string;
+}
+
+export interface AppSignInReq {
+  /** The app's secret as RFC 7636 hashes it (S256). */
+  challenge: string;
+  /** What the app calls its phone. The page and the account's list show it. */
+  name?: string;
+}
+
+export interface AppSignInAllowedResp {
+  data: AppSignInAllowed | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface AppSignInAllowed {
+  /** The app's own address with the code in it, for the page to go to at once. */
+  return_to: string;
 }
 
 export interface ProviderConnectionListResp {
@@ -6729,7 +6805,7 @@ export interface PagesSeen {
   country: string | null;
   device: "phone" | "tablet" | "computer";
   /** null in a beacon that only has speeds */
-  opened: "/" | "/home" | "/week" | "/draft" | "/draft/room" | "/draft/recap" | "/scout" | "/team" | "/ai" | "/developer" | "/account" | "/sign-in" | "/sign-up" | "/cv" | "/privacy" | "not found" | "/home?demo" | "/week?demo" | "/draft?demo" | "/draft/room?demo" | "/draft/recap?demo" | "/scout?demo" | "/team?demo" | "/ai?demo" | "/developer?demo" | "/account?demo" | null;
+  opened: "/" | "/home" | "/week" | "/draft" | "/draft/room" | "/draft/recap" | "/scout" | "/team" | "/ai" | "/developer" | "/account" | "/sign-in" | "/sign-up" | "/cv" | "/app/sign-in" | "/privacy" | "not found" | "/home?demo" | "/week?demo" | "/draft?demo" | "/draft/room?demo" | "/draft/recap?demo" | "/scout?demo" | "/team?demo" | "/ai?demo" | "/developer?demo" | "/account?demo" | null;
   /** at most 10: any more are dropped */
   speeds: PageSpeed[];
   /** signed out, looking at a league without an account, or signed in */
@@ -6738,7 +6814,7 @@ export interface PagesSeen {
 
 /** One of the web vitals (https://web.dev/articles/vitals) of one page. */
 export interface PageSpeed {
-  page: "/" | "/home" | "/week" | "/draft" | "/draft/room" | "/draft/recap" | "/scout" | "/team" | "/ai" | "/developer" | "/account" | "/sign-in" | "/sign-up" | "/cv" | "/privacy" | "not found" | "/home?demo" | "/week?demo" | "/draft?demo" | "/draft/room?demo" | "/draft/recap?demo" | "/scout?demo" | "/team?demo" | "/ai?demo" | "/developer?demo" | "/account?demo";
+  page: "/" | "/home" | "/week" | "/draft" | "/draft/room" | "/draft/recap" | "/scout" | "/team" | "/ai" | "/developer" | "/account" | "/sign-in" | "/sign-up" | "/cv" | "/app/sign-in" | "/privacy" | "not found" | "/home?demo" | "/week?demo" | "/draft?demo" | "/draft/room?demo" | "/draft/recap?demo" | "/scout?demo" | "/team?demo" | "/ai?demo" | "/developer?demo" | "/account?demo";
   /** in milliseconds; for `cls`, the share of the screen that moved times how far it did */
   value: number;
   vital: "ttfb" | "fcp" | "lcp" | "inp" | "cls";

@@ -7635,6 +7635,96 @@
         "title": "ApiStatus",
         "type": "string"
       },
+      "AppKey": {
+        "properties": {
+          "key": {
+            "description": "The app's key, once. It goes in the phone's Keychain.",
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "AppKey",
+        "type": "object"
+      },
+      "AppKeyReq": {
+        "properties": {
+          "code": {
+            "description": "The code the page came back with.",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "secret": {
+            "description": "What the app made before it opened the page.",
+            "maxLength": 128,
+            "minLength": 43,
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "secret"
+        ],
+        "title": "AppKeyReq",
+        "type": "object"
+      },
+      "AppKeyResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "AppKeyResp",
+        "type": "object"
+      },
       "AppMapSignInData": {
         "description": "A one-time Clerk sign-in ticket for the app map's account.",
         "properties": {
@@ -7829,6 +7919,264 @@
           "timestamp"
         ],
         "title": "AppMapUploadResp",
+        "type": "object"
+      },
+      "AppMe": {
+        "description": "The account a phone is signed in to.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "description": "What this phone is called in the account's list.",
+            "title": "Name",
+            "type": "string"
+          },
+          "signed_in_at": {
+            "format": "date-time",
+            "title": "Signed In At",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "email",
+          "name",
+          "signed_in_at"
+        ],
+        "title": "AppMe",
+        "type": "object"
+      },
+      "AppMeResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppMe"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "AppMeResp",
+        "type": "object"
+      },
+      "AppPhone": {
+        "description": "A phone signed in to the account. Never its key, which nobody can read back.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_used_at": {
+            "format": "date-time",
+            "title": "Last Used At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "signed_in_at": {
+            "format": "date-time",
+            "title": "Signed In At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "signed_in_at",
+          "last_used_at"
+        ],
+        "title": "AppPhone",
+        "type": "object"
+      },
+      "AppPhonesResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AppPhone"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "AppPhonesResp",
+        "type": "object"
+      },
+      "AppSignInAllowed": {
+        "properties": {
+          "return_to": {
+            "description": "The app's own address with the code in it, for the page to go to at once.",
+            "title": "Return To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "return_to"
+        ],
+        "title": "AppSignInAllowed",
+        "type": "object"
+      },
+      "AppSignInAllowedResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppSignInAllowed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "AppSignInAllowedResp",
+        "type": "object"
+      },
+      "AppSignInReq": {
+        "properties": {
+          "challenge": {
+            "description": "The app's secret as RFC 7636 hashes it (S256).",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Challenge",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "description": "What the app calls its phone. The page and the account's list show it.",
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge"
+        ],
+        "title": "AppSignInReq",
         "type": "object"
       },
       "ApplyHoldsReq": {
@@ -26167,6 +26515,7 @@
               "/sign-in",
               "/sign-up",
               "/cv",
+              "/app/sign-in",
               "/privacy",
               "not found",
               "/home?demo",
@@ -26266,6 +26615,7 @@
                   "/sign-in",
                   "/sign-up",
                   "/cv",
+                  "/app/sign-in",
                   "/privacy",
                   "not found",
                   "/home?demo",
@@ -40323,6 +40673,51 @@
         ]
       }
     },
+    "/v1/app/key": {
+      "post": {
+        "description": "The app's key, once. The code is spent by this call whatever the answer.",
+        "operationId": "trade_app_code",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppKeyReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppKeyResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "The code is spent or expired, or the secret isn't its own (APP_SIGN_IN_EXPIRED)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trade a sign-in's code for the app's key",
+        "tags": [
+          "app"
+        ]
+      }
+    },
     "/v1/cv/login": {
       "post": {
         "description": "A code to show the person, the page where they approve it, and the terminal's own secret.",
@@ -42350,6 +42745,184 @@
         "summary": "Create App Map Sign In Token",
         "tags": [
           "app map"
+        ]
+      }
+    },
+    "/v1/internal/app/me": {
+      "delete": {
+        "description": "Sign this phone out.",
+        "operationId": "sign_out_app",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sign Out App",
+        "tags": [
+          "app"
+        ]
+      },
+      "get": {
+        "description": "The account this phone is signed in to.",
+        "operationId": "who_is_signed_in",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppMeResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Who Is Signed In",
+        "tags": [
+          "app"
+        ]
+      }
+    },
+    "/v1/internal/app/phones": {
+      "get": {
+        "description": "The phones signed in to the caller's account, the newest first.",
+        "operationId": "list_phones",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppPhonesResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Phones",
+        "tags": [
+          "app"
+        ]
+      }
+    },
+    "/v1/internal/app/phones/{phone_id}": {
+      "delete": {
+        "description": "Sign a phone out. Its next call is refused.",
+        "operationId": "revoke_phone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "phone_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "title": "Phone Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not one of the caller's phones (CV_TOKEN_NOT_FOUND)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Phone",
+        "tags": [
+          "app"
+        ]
+      }
+    },
+    "/v1/internal/app/sign-ins": {
+      "post": {
+        "description": "Let the app that made this challenge in to the caller's account.",
+        "operationId": "allow_app",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppSignInReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSignInAllowedResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Allow App",
+        "tags": [
+          "app"
         ]
       }
     },
