@@ -249,12 +249,22 @@ def _own(paths: Iterable[Path]) -> dict[Path, str]:
 
 
 def _is(file: Path, source: str, importer: Path, root: Path) -> bool:
-    """Whether an import is of a file: by its path from the importer, or from a root that tsconfig calls @ or @its/name."""
-    file = file.with_name(re.sub(r"(\.d)?\.tsx?$", "", file.name))
+    """Whether an import is of a file: by its path from the importer, from a root that tsconfig calls @, or from the package
+    that has it, by the name in its package.json (@its/name)."""
+    path = file.with_name(re.sub(r"(\.d)?\.tsx?$", "", file.name))
     if source.startswith("."):
-        return (importer.parent / source).resolve() == file.resolve()
-    inside = re.fullmatch(r"@(?:[\w.-]+/[\w.-]+)?(/.+)", source)
-    return bool(inside) and f"/{file.relative_to(root).as_posix()}".endswith(inside[1])
+        return (importer.parent / source).resolve() == path.resolve()
+    if not (inside := re.fullmatch(r"(@(?:[\w.-]+/[\w.-]+)?)(/.+)", source)):
+        return False
+    package, name = _package(file, root) if inside[1] != "@" else (root, "@")
+    return name == inside[1] and f"/{path.relative_to(package).as_posix()}".endswith(inside[2])
+
+
+def _package(file: Path, root: Path) -> tuple[Path, Optional[str]]:
+    """The package of the reader's that a file is in: its folder, and what it is called."""
+    folder = next((f for f in file.parents if f == root or (f / "package.json").exists()), root)
+    about = folder / "package.json"
+    return folder, json.loads(about.read_text(encoding="utf-8")).get("name") if about.exists() else None
 
 
 def _index(code: str) -> dict[str, list[str]]:

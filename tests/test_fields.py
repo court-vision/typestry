@@ -289,6 +289,26 @@ def test_typescript_in_packages_of_its_own(repo, workspaces):
 
 
 @pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
+def test_typescript_in_a_package_that_is_linked(repo):
+    """A package that the page has only from node_modules, as an installer links it there, is the page's own code. What was
+    installed for good isn't, though it reads a field."""
+    more = {"compilerOptions": {**APP["compilerOptions"], "skipLibCheck": True}, "include": ["src"]}
+    root = repo({
+        "package.json": "{}", "tsconfig.json": json.dumps(more),
+        "packages/shared/package.json": json.dumps({"name": "@page/shared", "exports": {"./*": "./src/*.ts"}}),
+        "packages/shared/src/api.ts": typescript.drop_in(read("weeks", WEEK)),
+        "packages/shared/src/said.ts": 'import type { Week } from "./api";\nexport const said = (week: Week) => week.label;\n',
+        "node_modules/bought/index.ts": 'import type { Week } from "@page/shared/api";\nexport const bought = (week: Week) => week.unread;\n',
+        "src/page.ts": 'import { said } from "@page/shared/said";\nimport { bought } from "bought";\nexport const page = [said, bought];\n',
+    })
+    (root / "node_modules" / "typescript").symlink_to(REPO / "node_modules" / "typescript")
+    (root / "node_modules" / "@page").mkdir()
+    (root / "node_modules" / "@page" / "shared").symlink_to(root / "packages" / "shared")
+    api = root / "packages" / "shared" / "src" / "api.ts"
+    assert plain(in_typescript(root, [api])[api]["fields"]) == {"Week": {"read": ["label"]}}
+
+
+@pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
 def test_a_route_that_is_called_where_nothing_imports_the_types(repo):
     root = repo({
         "package.json": "{}", "tsconfig.json": json.dumps({**APP, "include": ["src/app.ts"]}),
