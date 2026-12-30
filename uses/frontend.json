@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-30T19:05:11Z",
+ "at": "2026-12-30T19:59:28Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -586,6 +586,9 @@
       "SentPickup",
       "SentProtect",
       "SentRoster",
+      "SportSlot",
+      "SportStat",
+      "SportTable",
       "StreamLane",
       "StreamLaneEvent",
       "StreamLaneListData",
@@ -2122,6 +2125,7 @@
         "blocked_reason",
         "counterpart",
         "detail",
+        "game_date",
         "game_time_et",
         "id",
         "kind",
@@ -2134,6 +2138,7 @@
         "blocked_reason",
         "counterpart",
         "detail",
+        "game_date",
         "game_time_et",
         "id",
         "kind",
@@ -2886,6 +2891,7 @@
         "previous_season_team_id",
         "scoring_type",
         "season",
+        "sport",
         "team_abbrev",
         "team_name",
         "tracked_team_id"
@@ -2898,6 +2904,7 @@
         "previous_season_team_id",
         "scoring_type",
         "season",
+        "sport",
         "team_abbrev",
         "team_name",
         "tracked_team_id"
@@ -3244,6 +3251,7 @@
         "name",
         "point_weights",
         "position_limits",
+        "position_weights",
         "provider",
         "provider_league_id",
         "roster_slots",
@@ -3252,6 +3260,7 @@
         "season",
         "settings_synced",
         "settings_synced_at",
+        "sport",
         "unsupported",
         "warnings"
        ],
@@ -3264,6 +3273,7 @@
         "name",
         "point_weights",
         "position_limits",
+        "position_weights",
         "provider",
         "provider_league_id",
         "roster_slots",
@@ -3272,6 +3282,7 @@
         "season",
         "settings_synced",
         "settings_synced_at",
+        "sport",
         "unsupported",
         "warnings"
        ]
@@ -3297,6 +3308,7 @@
         "league_name",
         "provider",
         "scoring_preview",
+        "sport",
         "team_name",
         "yahoo_team_key",
         "year"
@@ -3309,6 +3321,7 @@
         "league_name",
         "provider",
         "scoring_preview",
+        "sport",
         "team_name",
         "yahoo_team_key",
         "year"
@@ -3322,6 +3335,7 @@
         "league_name",
         "provider",
         "scoring_preview",
+        "sport",
         "swid",
         "team_name",
         "yahoo_connection_id",
@@ -3335,6 +3349,7 @@
         "league_name",
         "provider",
         "scoring_preview",
+        "sport",
         "swid",
         "team_name",
         "yahoo_connection_id",
@@ -3392,13 +3407,15 @@
         "id",
         "name",
         "point_weights",
+        "position_weights",
         "provider",
         "provider_league_id",
         "scoring_preview",
         "scoring_type",
         "season",
         "settings_synced",
-        "settings_synced_at"
+        "settings_synced_at",
+        "sport"
        ],
        "sent": [
         "categories",
@@ -3406,13 +3423,15 @@
         "id",
         "name",
         "point_weights",
+        "position_weights",
         "provider",
         "provider_league_id",
         "scoring_preview",
         "scoring_type",
         "season",
         "settings_synced",
-        "settings_synced_at"
+        "settings_synced_at",
+        "sport"
        ]
       },
       "LeagueSyncResp": {
@@ -3611,6 +3630,7 @@
         "default_position_id",
         "eligible_slot_ids",
         "eligible_slots",
+        "game_date",
         "game_started",
         "game_time_et",
         "has_game_today",
@@ -3636,6 +3656,7 @@
         "default_position_id",
         "eligible_slot_ids",
         "eligible_slots",
+        "game_date",
         "game_started",
         "game_time_et",
         "has_game_today",
@@ -3673,6 +3694,7 @@
         "players",
         "roster_version",
         "scoring_period_id",
+        "sport",
         "write_blocked_reason"
        ],
        "sent": [
@@ -3682,6 +3704,7 @@
         "espn_team_id",
         "fetched_at",
         "final_scoring_period_id",
+        "first_game_date",
         "first_game_time_et",
         "lock_type",
         "nba_date",
@@ -3693,6 +3716,7 @@
         "scoring_period_source",
         "slot_counts",
         "slots",
+        "sport",
         "team_name",
         "write_blocked_reason"
        ]
@@ -3734,22 +3758,28 @@
         "provider_read_ms",
         "scoring_format",
         "settings_synced",
+        "sport",
         "your_team"
        ]
       },
       "LiveMatchupPlayer": {
        "read": [
+        "game_date",
+        "game_time_et",
         "injured",
         "injury_status",
         "lineup_slot",
         "live",
         "name",
         "nba_player_id",
+        "opponent",
         "player_id",
         "team"
        ],
        "sent": [
         "avg_points",
+        "game_date",
+        "game_time_et",
         "games_remaining",
         "injured",
         "injury_status",
@@ -3757,6 +3787,7 @@
         "live",
         "name",
         "nba_player_id",
+        "opponent",
         "player_id",
         "position",
         "projected_points",
@@ -4549,6 +4580,7 @@
       },
       "OverviewSeat": {
        "read": [
+        "game_date",
         "game_time_et",
         "injury_status",
         "mark",
@@ -4562,6 +4594,7 @@
         "team"
        ],
        "sent": [
+        "game_date",
         "game_time_et",
         "injury_status",
         "mark",
@@ -5377,7 +5410,8 @@
         "period",
         "read",
         "rows",
-        "sent"
+        "sent",
+        "sport"
        ]
       },
       "SampleDeskResp": {
@@ -5691,6 +5725,51 @@
         "drop"
        ]
       },
+      "SportSlot": {
+       "read": [
+        "id",
+        "kind",
+        "name"
+       ],
+       "sent": [
+        "id",
+        "kind",
+        "name"
+       ]
+      },
+      "SportStat": {
+       "read": [
+        "key",
+        "label"
+       ],
+       "sent": [
+        "higher_is_better",
+        "is_rate",
+        "key",
+        "label"
+       ]
+      },
+      "SportTable": {
+       "read": [
+        "key",
+        "league",
+        "lineup_period",
+        "name",
+        "positions",
+        "slots",
+        "stats"
+       ],
+       "sent": [
+        "flex_slot",
+        "key",
+        "league",
+        "lineup_period",
+        "name",
+        "positions",
+        "slots",
+        "stats"
+       ]
+      },
       "StreamLane": {
        "read": [
         "events",
@@ -5962,6 +6041,7 @@
         "scoring_format",
         "season",
         "season_state",
+        "sport",
         "state",
         "team_id",
         "team_name",
@@ -5984,6 +6064,7 @@
         "scoring_period_id",
         "season",
         "season_state",
+        "sport",
         "state",
         "team_id",
         "team_name",
@@ -6076,6 +6157,7 @@
       "TeamsOverviewData": {
        "read": [
         "as_of",
+        "counts",
         "next_deadline_at",
         "teams"
        ],
@@ -6526,7 +6608,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "e7d3f05b4842ee51520f1809ca387e4a1614ba45",
+     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
      "names": [
       "GamePlay",
       "LiveSheet",
@@ -6621,7 +6703,7 @@
     },
     {
      "document": "features",
-     "pinned": "e7d3f05b4842ee51520f1809ca387e4a1614ba45",
+     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
      "names": [
       "AddPick",
       "AddTiming",
@@ -6727,6 +6809,7 @@
         "min",
         "pts",
         "reb",
+        "stats",
         "stl",
         "tov"
        ]
@@ -6791,6 +6874,7 @@
       "DayGame": {
        "read": [
         "clock",
+        "date",
         "fpts",
         "line",
         "opp",
@@ -7364,6 +7448,7 @@
         "opp",
         "opponents",
         "period",
+        "sport",
         "todayIndex",
         "you"
        ],
@@ -7415,7 +7500,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "e7d3f05b4842ee51520f1809ca387e4a1614ba45",
+     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
      "names": [
       "DeleteTableResponse",
       "GetTableDataResponse",
