@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2026-12-30T19:05:45Z",
+ "at": "2026-12-30T23:43:48Z",
  "searched": [
   "backend",
   "data-platform",
@@ -13,11 +13,13 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "857306bc163d1afe3f61a184038476ecf9e38466",
+     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
      "names": [
       "ApiStatus",
       "GamePlay",
       "GameStands",
+      "LeagueAt",
+      "LeagueId",
       "LiveGame",
       "LiveGameId",
       "LiveGames",
@@ -46,6 +48,16 @@
       "GamePlay": {
        "read": [
         "happened_at"
+       ]
+      },
+      "LeagueAt": {
+       "read": [
+        "league_id",
+        "version"
+       ],
+       "sent": [
+        "league_id",
+        "version"
        ]
       },
       "LiveGame": {
@@ -156,7 +168,7 @@
     },
     {
      "document": "features",
-     "pinned": "857306bc163d1afe3f61a184038476ecf9e38466",
+     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
      "names": [
       "RerunAnswer"
      ],
@@ -175,7 +187,7 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "857306bc163d1afe3f61a184038476ecf9e38466",
+     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
      "names": [
       "Account/save",
       "Ask/cancel",
@@ -377,20 +389,31 @@
     },
     {
      "document": "data-platform",
-     "pinned": "857306bc163d1afe3f61a184038476ecf9e38466",
+     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
      "names": [
       "ApiStatus",
       "Engine/poke",
+      "GamePlay",
       "Heard",
       "LateScratch",
+      "LeagueAt",
+      "LeagueId",
+      "LivePlaysData",
+      "LivePlaysResponse",
+      "LiveSheet",
+      "LiveSheetGame",
+      "LiveSheetLine",
       "LiveStatsData",
       "LiveStatsResponse",
       "Look",
       "LookAnswer",
+      "NbaGameId",
+      "NbaPlayerId",
       "Night/state",
       "NightMemory",
       "NightPricesKept",
       "NightState",
+      "PlaysChange",
       "Poke",
       "Source/tick",
       "Taken",
@@ -409,6 +432,11 @@
       "read_timers"
      ],
      "fields": {
+      "GamePlay": {
+       "read": [
+        "happened_at"
+       ]
+      },
       "Heard": {
        "read": [
         "news",
@@ -427,9 +455,62 @@
         "verdict"
        ]
       },
+      "LeagueAt": {
+       "read": [
+        "league_id",
+        "version"
+       ],
+       "sent": [
+        "league_id",
+        "version"
+       ]
+      },
+      "LivePlaysData": {
+       "read": [
+        "changes"
+       ]
+      },
+      "LivePlaysResponse": {
+       "read": [
+        "data"
+       ]
+      },
+      "LiveSheet": {
+       "read": [
+        "game_date",
+        "games",
+        "lines",
+        "written_at"
+       ],
+       "sent": [
+        "game_date",
+        "games",
+        "lines",
+        "written_at"
+       ]
+      },
+      "LiveSheetGame": {
+       "read": [
+        "game_id",
+        "game_status"
+       ],
+       "sent": [
+        "captured_at"
+       ]
+      },
+      "LiveSheetLine": {
+       "read": [
+        "game_id",
+        "player_id"
+       ],
+       "sent": [
+        "last_updated"
+       ]
+      },
       "LiveStatsData": {
        "read": [
-        "night"
+        "night",
+        "sheet"
        ]
       },
       "LiveStatsResponse": {
@@ -455,6 +536,7 @@
         "due_at",
         "heard",
         "late_scratches",
+        "league",
         "mark",
         "night",
         "reprice",
@@ -483,6 +565,14 @@
         "final",
         "lines_at",
         "night"
+       ]
+      },
+      "PlaysChange": {
+       "read": [
+        "final",
+        "game_id",
+        "plays",
+        "rev"
        ]
       },
       "Poke": {
@@ -525,7 +615,7 @@
     },
     {
      "document": "features",
-     "pinned": "857306bc163d1afe3f61a184038476ecf9e38466",
+     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
      "names": [
       "RerunAnswer",
       "RerunRequest",
@@ -546,7 +636,7 @@
     },
     {
      "document": "metrics",
-     "pinned": "857306bc163d1afe3f61a184038476ecf9e38466",
+     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
      "names": [
       "Job",
       "JobDone",
@@ -585,9 +675,11 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "857306bc163d1afe3f61a184038476ecf9e38466",
+     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
      "names": [
       "GamePlay",
+      "LeagueAt",
+      "LeagueId",
       "LivePlaysData",
       "LivePlaysResponse",
       "LiveSheet",
@@ -603,6 +695,16 @@
       "GamePlay": {
        "read": [
         "happened_at"
+       ]
+      },
+      "LeagueAt": {
+       "read": [
+        "league_id",
+        "version"
+       ],
+       "sent": [
+        "league_id",
+        "version"
        ]
       },
       "LivePlaysData": {
