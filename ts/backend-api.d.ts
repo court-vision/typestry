@@ -3358,18 +3358,6 @@ export interface AiCapData {
   user_id: number | null;
 }
 
-export interface QuestionRetentionResp {
-  data: QuestionRetentionData | null;
-  error_code: string | null;
-  message: string;
-  status: ApiStatus;
-  timestamp: string | null;
-}
-
-export interface QuestionRetentionData {
-  redacted: number;
-}
-
 export interface AiSpendResp {
   data: AiSpendReport | null;
   error_code: string | null;
@@ -3624,49 +3612,6 @@ export interface AnalystSpendData {
   read_max_micros: number;
 }
 
-export interface EventsReq {
-  events?: EventIn[];
-  /** Left out, it reads as "event". */
-  trigger?: "event" | "clock";
-}
-
-export interface EventIn {
-  /** (RFC 3339) */
-  at?: string | null;
-  /** (RFC 3339) */
-  due_at?: string | null;
-  id: number;
-  keys?: { [key: string]: unknown };
-  kind: string;
-}
-
-export interface CheckinRunResp {
-  data: CheckinRunData | null;
-  error_code: string | null;
-  message: string;
-  status: ApiStatus;
-  timestamp: string | null;
-}
-
-export interface CheckinRunData {
-  events: number;
-  missed: number;
-  off: boolean;
-  requeued: number;
-  skipped: number;
-  stale: number;
-  started: CheckinStarted[];
-  teams: number;
-}
-
-export interface CheckinStarted {
-  checkin_id: number;
-  /** (YYYY-MM-DD) */
-  date: string;
-  kind: string;
-  team_id: number;
-}
-
 /** One team's pass, from data-platform's daily_actions pipeline (once a day before the first tip). */
 export interface DailyActionsRunReq {
   /** (YYYY-MM-DD) */
@@ -3723,53 +3668,6 @@ export interface LineupMoveResult {
   role: MoveRole;
   to_slot: string;
   to_slot_id: number;
-}
-
-export interface DimeEventsResp {
-  data: DimeEventsData | null;
-  error_code: string | null;
-  message: string;
-  status: ApiStatus;
-  timestamp: string | null;
-}
-
-export interface DimeEventsData {
-  facts: number;
-  news: number;
-  off: boolean;
-  recorded: number;
-  started: CheckinStarted[];
-  teams: number;
-  verdicts: number;
-}
-
-export interface LateScratchEventsResp {
-  data: LateScratchEventsData | null;
-  error_code: string | null;
-  message: string;
-  status: ApiStatus;
-  timestamp: string | null;
-}
-
-export interface LateScratchEventsData {
-  already_answered: number;
-  answered: LateScratchAnswer[];
-  busy: number;
-  changes: number;
-  superseded: number;
-  unreadable: number;
-}
-
-export interface LateScratchAnswer {
-  applied: number;
-  emailed: number;
-  error: string | null;
-  event_id: number;
-  /** (YYYY-MM-DD) */
-  game_date: string;
-  player_id: number;
-  teams: number;
-  verdict: string;
 }
 
 export interface LineupEvaluateReq {
