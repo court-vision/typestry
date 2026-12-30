@@ -8,7 +8,9 @@
  */
 export type Sport =
   | "nba"
-  | "nfl";
+  | "nfl"
+  /** An answer names it only to a caller that asked about baseball, so nobody meets the word first. */
+  | "mlb";
 
 /** Where a matchup stands. */
 export type MatchupStatus =
@@ -1208,6 +1210,20 @@ export interface Category {
   higher_is_better?: boolean;
   numerator?: string | null;
   denominator?: string | null;
+  /**
+   * What a rate is counted per: 27 for an ERA, which is the earned runs of 27 outs. 1 when it isn't
+   * said.
+   */
+  per?: number;
+  /** A second rate that is added to it: slugging, where the first is on-base and the category OPS. */
+  plus?: Ratio | null;
+}
+
+/** One stat over another, `per` times. */
+export interface Ratio {
+  numerator: string;
+  denominator: string;
+  per?: number;
 }
 
 /** One player's preseason projection (`nba.player_projections`, source `cv`). */
