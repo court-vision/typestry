@@ -1,6 +1,6 @@
 # Generated from schemas/metrics.json by python -m gen. Do not edit.
-"""The contract of the metrics proxy. Takes what every service measures, keeps it, and says when something
-is wrong.
+"""The contract of the metrics proxy. Takes what every service measures, keeps it, answers what it holds,
+and says when something is wrong.
 """
 
 from __future__ import annotations
@@ -50,6 +50,38 @@ type Outcome = Literal[
     "refused",
     # It went wrong. The rules count these.
     "failed",
+]
+
+# Which points come first.
+type Order = Literal[
+    # The last ones that happened.
+    "newest",
+    # The ones with the largest value.
+    "slowest",
+]
+
+# Something that totals can be told apart by.
+type Apart = Literal[
+    # Who sent them.
+    "service",
+    # What was measured.
+    "metric",
+    # Which one of them: the job, the route, the check.
+    "subject",
+    # How they went.
+    "outcome",
+    # Why they were refused or failed.
+    "why",
+]
+
+# Where an answer comes from.
+type Read = Literal[
+    # Every point was read.
+    "points",
+    # There are too many of them to read, or some are gone, so these are the daily totals. A size is within 5%
+    # then, the window is whole UTC days, a slice of time is a day at least, and what the totals don't know
+    # (first, last, different, maps) is left out.
+    "days",
 ]
 
 
@@ -129,7 +161,8 @@ class Points(TypedDict):
 class Point(TypedDict):
     # When it happened, not when it was sent. (RFC 3339)
     at: str
-    # Anything that helps to look into it. It is kept as it came, and nothing here reads it.
+    # Anything that helps to look into it. It is kept as it came. Nothing here goes by it. Whoever reads the
+    # totals can have an entry that is a map of numbers added up, by its name.
     detail: NotRequired[Any]
     # The sender makes it up, so a batch that is sent twice is kept once.
     id: str
@@ -159,6 +192,246 @@ class PointsTaken(TypedDict):
     unsaid: NotRequired[list[str]]
 
 
+class AskMetrics(TypedDict):
+    # How many UTC days, today's included.
+    days: int
+    # Only these.
+    metrics: NotRequired[list[str]]
+    # Only what these measure.
+    services: NotRequired[list[str]]
+
+
+class MetricsMeasured(TypedDict):
+    # The open ones, then those that closed in the window, each the newest first.
+    alerts: list[Alert]
+    # How many closed in the window, which can be more than are here.
+    closed: int
+    # By service and name, the ones that nobody measures any more last.
+    metrics: list[Measured]
+    # (YYYY-MM-DD)
+    since: str
+    # (YYYY-MM-DD)
+    until: str
+
+
+class Alert(TypedDict):
+    # (RFC 3339)
+    closed_at: NotRequired[str]
+    # well: it went well again. rule gone: nothing measures it now.
+    closed_by: NotRequired[str]
+    do: str
+    failures: int
+    id: int
+    # Of the rule that opened it.
+    kind: RuleKind
+    # When it last happened. (RFC 3339)
+    last_at: str
+    level: Level
+    metric: str
+    # (RFC 3339)
+    opened_at: str
+    # A warning that came back within a day, so nobody is told again.
+    quiet: bool
+    service: str
+    # Empty when the rule goes across subjects.
+    subject: str
+    title: str
+    # When somebody was told. (RFC 3339)
+    told_open_at: NotRequired[str]
+    # Of the last failure.
+    why: NotRequired[str]
+
+
+class Measured(TypedDict):
+    # What one point of it is.
+    about: str
+    # Every day of the window, the oldest first, also one without a point.
+    days: list[Day]
+    failed: int
+    # Its service no longer measures it since then. (RFC 3339)
+    gone_at: NotRequired[str]
+    # The last day that it had a point, however long ago. (YYYY-MM-DD)
+    last_day: NotRequired[str]
+    longest: NotRequired[float]
+    name: str
+    ok: int
+    # Within 5%, as it is read from the daily totals.
+    p50: NotRequired[float]
+    # Within 5%, as it is read from the daily totals.
+    p95: NotRequired[float]
+    refused: int
+    rules: NotRequired[list[Rule]]
+    service: str
+    # What its subjects are: job, route, check.
+    subject: NotRequired[str]
+    # What its value is in: ms, rows, usd.
+    unit: NotRequired[str]
+
+
+class Day(TypedDict):
+    # (YYYY-MM-DD)
+    day: str
+    failed: int
+    ok: int
+    refused: int
+
+
+class Now(TypedDict):
+    # The open ones, the newest first.
+    alerts: list[Alert]
+    # The ones that had a point, by service and name.
+    metrics: list[Lately]
+    # Every service that measures something, also one that said nothing lately.
+    services: list[str]
+    # (RFC 3339)
+    since: str
+    # (RFC 3339)
+    until: str
+
+
+class Lately(TypedDict):
+    failed: int
+    # How many of those failed.
+    failed_hours: list[int]
+    # How many in each hour, the oldest first.
+    hours: list[int]
+    # (RFC 3339)
+    last_at: str
+    longest: NotRequired[float]
+    # The metric's.
+    name: str
+    ok: int
+    p50: NotRequired[float]
+    p95: NotRequired[float]
+    refused: int
+    service: str
+    unit: NotRequired[str]
+
+
+class AskPoints(TypedDict):
+    # Only the newest of each subject.
+    each: NotRequired[bool]
+    # Only those with these labels.
+    labels: NotRequired[dict[str, str]]
+    limit: int
+    # Only these. All of them, when it is left out.
+    metrics: NotRequired[list[str]]
+    # The newest first, when it is left out.
+    order: NotRequired[Order]
+    # Only those that went like this.
+    outcomes: NotRequired[list[Outcome]]
+    # Only what these sent. Everybody's, when it is left out.
+    services: NotRequired[list[str]]
+    # (RFC 3339)
+    since: str
+    # Only of this one.
+    subject: NotRequired[str]
+    # Up to here and not including it. Now, when it is left out. (RFC 3339)
+    until: NotRequired[str]
+
+
+class PointsKept(TypedDict):
+    points: list[Kept]
+    # How far back they were looked for: later than was asked when reading further back would have been too
+    # much. (RFC 3339)
+    since: str
+    # (RFC 3339)
+    until: str
+
+
+class Kept(TypedDict):
+    # (RFC 3339)
+    at: str
+    detail: NotRequired[Any]
+    id: str
+    labels: NotRequired[dict[str, str]]
+    metric: str
+    outcome: Outcome
+    service: str
+    stands_for: int
+    subject: str
+    value: NotRequired[float]
+    why: NotRequired[str]
+
+
+class AskTotals(TypedDict):
+    # What to tell them apart by. With nothing named here or below it is one total for all of them.
+    by: NotRequired[list[Apart]]
+    # And by these labels.
+    by_labels: NotRequired[list[str]]
+    # Count how many different ones of this label there are.
+    different: NotRequired[str]
+    # Only those with these labels.
+    labels: NotRequired[dict[str, str]]
+    # The maps of numbers in their detail to add up.
+    maps: NotRequired[list[str]]
+    # Only these. All of them, when it is left out.
+    metrics: NotRequired[list[str]]
+    # The number in their detail that the sizes are of. Their value, when it is left out.
+    of: NotRequired[str]
+    # Only those that went like this.
+    outcomes: NotRequired[list[Outcome]]
+    # Only what these sent. Everybody's, when it is left out.
+    services: NotRequired[list[str]]
+    # (RFC 3339)
+    since: str
+    # And by slices of time, so many seconds each.
+    slice: NotRequired[int]
+    # Only of this one.
+    subject: NotRequired[str]
+    # Up to here and not including it. Now, when it is left out. (RFC 3339)
+    until: NotRequired[str]
+
+
+class Totals(TypedDict):
+    read: Read
+    # (RFC 3339)
+    since: str
+    # How many seconds a slice of time is, when there are any.
+    slice: NotRequired[int]
+    # The ones with the most points first, or by time when there are slices.
+    totals: list[Total]
+    # (RFC 3339)
+    until: str
+
+
+class Total(TypedDict):
+    # The start of its slice of time. (RFC 3339)
+    at: NotRequired[str]
+    # How many different ones of the label that was asked about.
+    different: NotRequired[int]
+    failed: int
+    # The first of the points. Not from daily totals. (RFC 3339)
+    first: NotRequired[str]
+    labels: NotRequired[dict[str, str]]
+    # The last of the points. Not from daily totals. (RFC 3339)
+    last: NotRequired[str]
+    # (YYYY-MM-DD)
+    last_day: str
+    longest: NotRequired[float]
+    # The maps that were asked for, by name.
+    maps: NotRequired[dict[str, Added]]
+    mean: NotRequired[float]
+    metric: NotRequired[str]
+    ok: int
+    outcome: NotRequired[Outcome]
+    p50: NotRequired[float]
+    p75: NotRequired[float]
+    p95: NotRequired[float]
+    p99: NotRequired[float]
+    refused: int
+    service: NotRequired[str]
+    subject: NotRequired[str]
+    why: NotRequired[str]
+
+
+class Added(TypedDict):
+    # How many of the points had the map.
+    points: int
+    # Each of its entries, added up over them.
+    sums: dict[str, float]
+
+
 class Timers(TypedDict):
     timers: list[Timer]
 
@@ -177,6 +450,18 @@ KNOW_METRICS: Route[Metrics, MetricsKnown] = Route(
 
 TAKE_POINTS: Route[Points, PointsTaken] = Route(
     "take_points", "POST", "/v1/points", Points, PointsTaken)
+
+READ_METRICS: Route[AskMetrics, MetricsMeasured] = Route(
+    "read_metrics", "POST", "/v1/read/metrics", AskMetrics, MetricsMeasured)
+
+READ_NOW: Route[None, Now] = Route(
+    "read_now", "POST", "/v1/read/now", None, Now)
+
+READ_POINTS: Route[AskPoints, PointsKept] = Route(
+    "read_points", "POST", "/v1/read/points", AskPoints, PointsKept)
+
+READ_TOTALS: Route[AskTotals, Totals] = Route(
+    "read_totals", "POST", "/v1/read/totals", AskTotals, Totals)
 
 READ_TIMERS: Route[None, Timers] = Route(
     "read_timers", "POST", "/v1/timers", None, Timers)
