@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2026-12-30T19:06:41Z",
+ "at": "2026-12-30T19:35:46Z",
  "searched": [
   "fantasy-writer",
   "features",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "fantasy-writer",
-     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
+     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
      "names": [
       "EspnCredentials",
       "LineupMoveIn",
@@ -89,7 +89,7 @@
     },
     {
      "document": "features",
-     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
+     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
      "names": [
       "AppliedMove",
       "Benchmark",
@@ -232,6 +232,7 @@
       "SourcePlayer",
       "SourcePlayerIn",
       "SourceSide",
+      "Sport",
       "StackOut",
       "Standing",
       "StateRef",
@@ -491,10 +492,12 @@
         "ir",
         "pinned",
         "players",
+        "position_weights",
         "reaction",
         "rules",
         "sitting",
         "slot_counts",
+        "sport",
         "weights"
        ]
       },
@@ -773,6 +776,7 @@
         "mine",
         "periods",
         "playoff_teams",
+        "position_weights",
         "regular_season_matchups",
         "reseed",
         "roster_slots",
@@ -780,6 +784,7 @@
         "runs",
         "schedule",
         "seed",
+        "sport",
         "standings",
         "today",
         "today_left",
@@ -1519,6 +1524,8 @@
         "categories",
         "days",
         "players",
+        "position_weights",
+        "sport",
         "today",
         "weights"
        ]
@@ -1679,6 +1686,8 @@
         "mode",
         "on_day",
         "players",
+        "position_weights",
+        "sport",
         "start",
         "swap",
         "target_day",
@@ -1988,7 +1997,7 @@
     },
     {
      "document": "notifier",
-     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
+     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
      "names": [
       "Notification",
       "PushKey",
@@ -2028,7 +2037,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
+     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
      "names": [
       "DeleteTableRequest",
       "DeleteTableResponse",
