@@ -41,7 +41,7 @@ service = "gofer"
 why = "A notification is asked for and sent there and then; a caller that gets no answer asks again itself."
 
 [documents.metrics]
-readers = { moxie = "python", gofer = "go" }
+readers = { moxie = "python", gofer = "go", data-platform = "typescript" }
 kept = false
 service = "moxie"
 why = "A service says what it measured and is told how to send the next ones. One that gets no answer sends the same again."
