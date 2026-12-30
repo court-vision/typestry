@@ -1012,6 +1012,29 @@
         "title": "LateScratch",
         "description": "A player's verdict for a game not yet tipped has changed, and teams that have him may want a swap."
       },
+      "LeagueAt": {
+        "properties": {
+          "league_id": {
+            "$ref": "#/components/schemas/LeagueId"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "league_id",
+          "version"
+        ],
+        "title": "LeagueAt",
+        "description": "Where our copy of a league stands: its version goes up with every change to what we keep of the league.\n\nThe live wire passes it on to the open pages, which read the league again. Anybody can listen to the wire, so\nit never says more about a league than this."
+      },
+      "LeagueId": {
+        "type": "integer",
+        "exclusiveMinimum": 0.0,
+        "description": "a fantasy league as Court Vision keeps it (usr.leagues.id), not ESPN's number for it"
+      },
       "LiveGame": {
         "properties": {
           "game_id": {
@@ -1731,6 +1754,17 @@
             "title": "Heard",
             "description": "what Dime hears, by team: each goes to its Team object",
             "default": []
+          },
+          "league": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LeagueAt"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a League's: where our copy of it stands now, whether or not this look changed it, so that a version that\ndidn't get through to the open pages goes with the next look; none: there is no copy, or ESPN didn't answer"
           }
         },
         "type": "object",

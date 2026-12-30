@@ -29,6 +29,9 @@ type TeamID int
 // NewsItemID is a stored news item (nba.news_items.id).
 type NewsItemID int
 
+// LeagueID is a fantasy league as Court Vision keeps it (usr.leagues.id), not ESPN's number for it.
+type LeagueID int
+
 // APIStatus: Standard API response statuses.
 type APIStatus string
 
@@ -510,6 +513,11 @@ type LookAnswer struct {
 
 	// what Dime hears, by team: each goes to its Team object. Left out, it reads as [].
 	Heard []Heard `json:"heard,omitzero"`
+
+	// a League's: where our copy of it stands now, whether or not this look changed it, so that a version
+	// that didn't get through to the open pages goes with the next look; none: there is no copy, or ESPN
+	// didn't answer
+	League *LeagueAt `json:"league,omitzero"`
 }
 
 // Timer: When an object has to look next.
@@ -569,6 +577,15 @@ type VerdictKey struct {
 
 	// the night, an Eastern date (YYYY-MM-DD)
 	GameDate string `json:"game_date"`
+}
+
+// LeagueAt: Where our copy of a league stands: its version goes up with every change to what we keep
+// of the league. The live wire passes it on to the open pages, which read the league again. Anybody
+// can listen to the wire, so it never says more about a league than this.
+type LeagueAt struct {
+	LeagueID LeagueID `json:"league_id"`
+
+	Version int `json:"version"`
 }
 
 // TimersStepResp: The envelope around the timers.
