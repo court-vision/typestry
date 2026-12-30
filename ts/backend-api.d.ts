@@ -28,7 +28,7 @@ export type MoveRole =
   /** an active player moves between active slots to make a chain work */
   | "shift";
 
-/** Supported fantasy basketball providers. */
+/** Supported fantasy providers. */
 export type FantasyProvider =
   | "espn"
   | "yahoo";
@@ -1873,6 +1873,7 @@ export interface EspnAccountTeam {
   previous_season_team_id: number | null;
   scoring_type: string | null;
   season: number;
+  sport: "nba" | "nfl";
   team_abbrev: string | null;
   team_name: string;
   tracked_team_id: number | null;
@@ -3688,6 +3689,7 @@ export interface LineupEvaluationResp {
 
 export interface LineupEvaluationData {
   audit_id: number | null;
+  first_game_date: string | null;
   first_game_time_et: string | null;
   moves: LineupMoveResult[];
   nba_date: string | null;
@@ -3732,6 +3734,7 @@ export interface MatchupData {
   scoring_period_id: number | null;
   scoring_period_source: "provider" | "calendar" | "unknown";
   settings_synced: boolean;
+  sport: "nba" | "nfl";
   your_team: MatchupTeamResp;
 }
 
@@ -3840,6 +3843,7 @@ export interface LiveMatchupData {
   provider_read_ms: number | null;
   scoring_format: "points" | "categories";
   settings_synced: boolean;
+  sport: "nba" | "nfl";
   your_team: LiveMatchupTeam;
 }
 
@@ -3855,6 +3859,8 @@ export interface LiveMatchupTeam {
 /** MatchupPlayerResp extended with live game stats (None if no game today). */
 export interface LiveMatchupPlayer {
   avg_points: number;
+  game_date: string | null;
+  game_time_et: string | null;
   games_remaining: number;
   injured: boolean;
   injury_status: string | null;
@@ -3862,6 +3868,7 @@ export interface LiveMatchupPlayer {
   live: PlayerLiveStats | null;
   name: string;
   nba_player_id: number | null;
+  opponent: string | null;
   player_id: number;
   position: string;
   projected_points: number;
@@ -3889,6 +3896,7 @@ export interface PlayerLiveStats {
   live_tov: number;
   nba_player_id: number;
   period: number | null;
+  stats: { [key: string]: number } | null;
 }
 
 export interface PastWeeksResp {
@@ -4004,6 +4012,7 @@ export interface WeeklyMatchupData {
   days: DailyMatchupData[];
   final: WeekFinal | null;
   matchup_period: number;
+  sport: "nba" | "nfl";
 }
 
 /** Response data for daily matchup drill-down. */
@@ -4047,6 +4056,7 @@ export interface DailyMatchupPlayerStats {
   fpts: number | null;
   fta: number | null;
   ftm: number | null;
+  game_date: string | null;
   game_time_et: string | null;
   had_game: boolean;
   injury_status: string | null;
@@ -4060,6 +4070,7 @@ export interface DailyMatchupPlayerStats {
   position: string;
   pts: number | null;
   reb: number | null;
+  stats: { [key: string]: number } | null;
   stl: number | null;
   team: string;
   tov: number | null;
@@ -4067,6 +4078,7 @@ export interface DailyMatchupPlayerStats {
 
 /** Player info for a future day. Shows whether they have a game. */
 export interface DailyMatchupFuturePlayer {
+  game_date: string | null;
   game_time_et: string | null;
   has_game: boolean;
   injured: boolean;
@@ -4340,6 +4352,7 @@ export interface LeagueSummary {
   id: number;
   name: string | null;
   point_weights: { [key: string]: number };
+  position_weights: { [key: string]: { [key: string]: number } };
   provider: FantasyProvider;
   provider_league_id: string;
   scoring_preview: "points" | "categories" | null;
@@ -4347,6 +4360,7 @@ export interface LeagueSummary {
   season: number;
   settings_synced: boolean;
   settings_synced_at: string | null;
+  sport: "nba" | "nfl";
 }
 
 /**
@@ -4364,6 +4378,7 @@ export interface LeagueInfoPublic {
   league_name: string | null;
   provider: FantasyProvider;
   scoring_preview: "points" | "categories" | null;
+  sport: "nba" | "nfl";
   team_name: string;
   yahoo_team_key: string | null;
   year: number;
@@ -4395,13 +4410,18 @@ export interface LeagueInfoWrite {
   provider?: FantasyProvider;
   /** Override the rendered scoring format for this team only; None uses the league's synced format */
   scoring_preview?: "points" | "categories" | null;
+  /**
+   * What the league plays: ESPN numbers each sport's leagues on their own. Left out, it reads as
+   * "nba".
+   */
+  sport?: "nba" | "nfl";
   /** Left out, it reads as "". */
   swid?: string | null;
   /** Team name cannot be empty */
   team_name: string;
   yahoo_connection_id?: number | null;
   yahoo_team_key?: string | null;
-  /** Year must be between 2020 and 2030 */
+  /** ESPN's season: the year a football season starts in, and the one a basketball season ends in */
   year: number;
 }
 
@@ -4450,12 +4470,13 @@ export interface TeamOverview {
   scoring_period_id: number | null;
   season: OverviewSeason | null;
   season_state: "ready" | "pending" | "unavailable";
+  sport: "nba" | "nfl";
   state: "needs_you" | "your_call" | "set" | "autopilot" | "cant_read";
   team_id: number;
   team_name: string;
   tonight: OverviewTonight | null;
   week: OverviewDay[] | null;
-  write_blocked_reason: "provider_not_supported" | "provider_read_only" | "no_credentials" | "writes_disabled" | "no_scoring_period" | "not_team_owner" | "team_id_unresolved" | null;
+  write_blocked_reason: "provider_not_supported" | "provider_read_only" | "no_credentials" | "writes_disabled" | "no_scoring_period" | "not_team_owner" | "team_id_unresolved" | "sport_not_supported" | null;
 }
 
 export interface OverviewAutomation {
@@ -4485,6 +4506,7 @@ export interface DailyAction {
   blocked_reason: "roster_full" | null;
   counterpart: DailyActionPlayer | null;
   detail: string | null;
+  game_date: string | null;
   game_time_et: string | null;
   id: string;
   kind: "start" | "scratch" | "ir_in" | "ir_out" | "add" | "add_drop";
@@ -4577,6 +4599,7 @@ export interface OverviewTonight {
 }
 
 export interface OverviewSeat {
+  game_date: string | null;
   game_time_et: string | null;
   injury_status: string | null;
   mark: "live" | "later" | "final" | "questionable" | "out" | "idle" | "empty";
@@ -4643,7 +4666,7 @@ export interface DailyActionsData {
   streamers_error: string | null;
   unfilled: LineupUnfilled[];
   value_kind: "fpts" | "cat_value";
-  write_blocked_reason: "provider_not_supported" | "provider_read_only" | "no_credentials" | "writes_disabled" | "no_scoring_period" | "not_team_owner" | "team_id_unresolved" | null;
+  write_blocked_reason: "provider_not_supported" | "provider_read_only" | "no_credentials" | "writes_disabled" | "no_scoring_period" | "not_team_owner" | "team_id_unresolved" | "sport_not_supported" | null;
 }
 
 export interface LineupState {
@@ -4653,6 +4676,7 @@ export interface LineupState {
   espn_team_id: number | null;
   fetched_at: string;
   final_scoring_period_id: number | null;
+  first_game_date: string | null;
   first_game_time_et: string | null;
   lock_type: string | null;
   nba_date: string | null;
@@ -4664,8 +4688,9 @@ export interface LineupState {
   scoring_period_source: "provider" | "calendar" | "none";
   slot_counts: { [key: string]: number };
   slots: LineupSlotDef[];
+  sport: "nba" | "nfl";
   team_name: string;
-  write_blocked_reason: "provider_not_supported" | "provider_read_only" | "no_credentials" | "writes_disabled" | "no_scoring_period" | "not_team_owner" | "team_id_unresolved" | null;
+  write_blocked_reason: "provider_not_supported" | "provider_read_only" | "no_credentials" | "writes_disabled" | "no_scoring_period" | "not_team_owner" | "team_id_unresolved" | "sport_not_supported" | null;
 }
 
 /**
@@ -4694,6 +4719,7 @@ export interface LineupPlayer {
   default_position_id: number | null;
   eligible_slot_ids: number[];
   eligible_slots: string[];
+  game_date: string | null;
   game_started: boolean;
   game_time_et: string | null;
   has_game_today: boolean;
@@ -5195,6 +5221,7 @@ export interface LeagueDetail {
   name: string | null;
   point_weights: { [key: string]: number };
   position_limits: { [key: string]: number };
+  position_weights: { [key: string]: { [key: string]: number } };
   provider: FantasyProvider;
   provider_league_id: string;
   roster_slots: { [key: string]: number };
@@ -5203,6 +5230,7 @@ export interface LeagueDetail {
   season: number;
   settings_synced: boolean;
   settings_synced_at: string | null;
+  sport: "nba" | "nfl";
   unsupported: string[];
   warnings: string[];
 }
@@ -7426,6 +7454,38 @@ export interface ScheduleWeek {
   game_span: number;
   start_date: string;
   week: number;
+}
+
+export interface SportsResp {
+  data: SportTable[];
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface SportTable {
+  flex_slot: string;
+  key: "nba" | "nfl";
+  league: string;
+  lineup_period: "day" | "week";
+  name: string;
+  positions: string[];
+  slots: SportSlot[];
+  stats: SportStat[];
+}
+
+export interface SportSlot {
+  id: number;
+  kind: "start" | "bench" | "ir" | "other";
+  name: string;
+}
+
+export interface SportStat {
+  higher_is_better: boolean;
+  is_rate: boolean;
+  key: string;
+  label: string;
 }
 
 /** Response for GET /v1/teams/{abbrev}/live-game. */

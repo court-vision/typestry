@@ -9820,6 +9820,17 @@
             ],
             "title": "Detail"
           },
+          "game_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Date"
+          },
           "game_time_et": {
             "anyOf": [
               {
@@ -9883,7 +9894,8 @@
           "moves",
           "transaction",
           "blocked_reason",
-          "game_time_et"
+          "game_time_et",
+          "game_date"
         ],
         "title": "DailyAction",
         "type": "object"
@@ -10145,7 +10157,8 @@
                   "writes_disabled",
                   "no_scoring_period",
                   "not_team_owner",
-                  "team_id_unresolved"
+                  "team_id_unresolved",
+                  "sport_not_supported"
                 ],
                 "type": "string"
               },
@@ -10492,6 +10505,17 @@
       "DailyMatchupFuturePlayer": {
         "description": "Player info for a future day. Shows whether they have a game.",
         "properties": {
+          "game_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Date"
+          },
           "game_time_et": {
             "anyOf": [
               {
@@ -10570,6 +10594,7 @@
           "has_game",
           "opponent",
           "game_time_et",
+          "game_date",
           "injured",
           "injury_status"
         ],
@@ -10677,6 +10702,17 @@
               }
             ],
             "title": "Ftm"
+          },
+          "game_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Date"
           },
           "game_time_et": {
             "anyOf": [
@@ -10793,6 +10829,20 @@
             ],
             "title": "Reb"
           },
+          "stats": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stats"
+          },
           "stl": {
             "anyOf": [
               {
@@ -10829,6 +10879,7 @@
           "had_game",
           "opponent",
           "game_time_et",
+          "game_date",
           "lineup_slot",
           "lineup_slot_id",
           "injury_status",
@@ -10845,7 +10896,8 @@
           "fg3m",
           "fg3a",
           "ftm",
-          "fta"
+          "fta",
+          "stats"
         ],
         "title": "DailyMatchupPlayerStats",
         "type": "object"
@@ -15568,6 +15620,15 @@
             "title": "Season",
             "type": "integer"
           },
+          "sport": {
+            "default": "nba",
+            "enum": [
+              "nba",
+              "nfl"
+            ],
+            "title": "Sport",
+            "type": "string"
+          },
           "team_abbrev": {
             "anyOf": [
               {
@@ -15596,6 +15657,7 @@
           }
         },
         "required": [
+          "sport",
           "league_id",
           "season",
           "espn_team_id",
@@ -15728,7 +15790,7 @@
         ]
       },
       "FantasyProvider": {
-        "description": "Supported fantasy basketball providers.",
+        "description": "Supported fantasy providers.",
         "enum": [
           "espn",
           "yahoo"
@@ -17440,6 +17502,17 @@
             "title": "Position Limits",
             "type": "object"
           },
+          "position_weights": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "default": {},
+            "title": "Position Weights",
+            "type": "object"
+          },
           "provider": {
             "$ref": "#/components/schemas/FantasyProvider"
           },
@@ -17499,6 +17572,15 @@
             ],
             "title": "Settings Synced At"
           },
+          "sport": {
+            "default": "nba",
+            "enum": [
+              "nba",
+              "nfl"
+            ],
+            "title": "Sport",
+            "type": "string"
+          },
           "unsupported": {
             "default": [],
             "items": {
@@ -17519,6 +17601,7 @@
         "required": [
           "id",
           "provider",
+          "sport",
           "provider_league_id",
           "season",
           "name",
@@ -17526,6 +17609,7 @@
           "category_win_mode",
           "categories",
           "point_weights",
+          "position_weights",
           "settings_synced",
           "settings_synced_at",
           "scoring_preview",
@@ -17722,6 +17806,15 @@
             ],
             "title": "Scoring Preview"
           },
+          "sport": {
+            "default": "nba",
+            "enum": [
+              "nba",
+              "nfl"
+            ],
+            "title": "Sport",
+            "type": "string"
+          },
           "team_name": {
             "title": "Team Name",
             "type": "string"
@@ -17744,6 +17837,7 @@
         },
         "required": [
           "provider",
+          "sport",
           "league_id",
           "team_name",
           "league_name",
@@ -17821,6 +17915,16 @@
             "description": "Override the rendered scoring format for this team only; None uses the league's synced format",
             "title": "Scoring Preview"
           },
+          "sport": {
+            "default": "nba",
+            "description": "What the league plays: ESPN numbers each sport's leagues on their own",
+            "enum": [
+              "nba",
+              "nfl"
+            ],
+            "title": "Sport",
+            "type": "string"
+          },
           "swid": {
             "anyOf": [
               {
@@ -17862,7 +17966,7 @@
             "title": "Yahoo Team Key"
           },
           "year": {
-            "description": "Year must be between 2020 and 2030",
+            "description": "ESPN's season: the year a football season starts in, and the one a basketball season ends in",
             "maximum": 2030.0,
             "minimum": 2020.0,
             "title": "Year",
@@ -18340,6 +18444,17 @@
             "title": "Point Weights",
             "type": "object"
           },
+          "position_weights": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "default": {},
+            "title": "Position Weights",
+            "type": "object"
+          },
           "provider": {
             "$ref": "#/components/schemas/FantasyProvider"
           },
@@ -18390,11 +18505,21 @@
               }
             ],
             "title": "Settings Synced At"
+          },
+          "sport": {
+            "default": "nba",
+            "enum": [
+              "nba",
+              "nfl"
+            ],
+            "title": "Sport",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "provider",
+          "sport",
           "provider_league_id",
           "season",
           "name",
@@ -18402,6 +18527,7 @@
           "category_win_mode",
           "categories",
           "point_weights",
+          "position_weights",
           "settings_synced",
           "settings_synced_at",
           "scoring_preview"
@@ -19121,6 +19247,17 @@
             ],
             "title": "Audit Id"
           },
+          "first_game_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Game Date"
+          },
           "first_game_time_et": {
             "anyOf": [
               {
@@ -19210,6 +19347,7 @@
           "scoring_period_id",
           "nba_date",
           "first_game_time_et",
+          "first_game_date",
           "team_name",
           "audit_id"
         ],
@@ -19271,7 +19409,7 @@
       "LineupMoveReq": {
         "properties": {
           "from_slot_id": {
-            "maximum": 15.0,
+            "maximum": 25.0,
             "minimum": 0.0,
             "title": "From Slot Id",
             "type": "integer"
@@ -19282,7 +19420,7 @@
             "type": "integer"
           },
           "to_slot_id": {
-            "maximum": 15.0,
+            "maximum": 25.0,
             "minimum": 0.0,
             "title": "To Slot Id",
             "type": "integer"
@@ -19495,6 +19633,17 @@
             "title": "Eligible Slots",
             "type": "array"
           },
+          "game_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Date"
+          },
           "game_started": {
             "default": false,
             "title": "Game Started",
@@ -19648,6 +19797,7 @@
           "has_game_today",
           "opponent",
           "game_time_et",
+          "game_date",
           "game_started",
           "locked",
           "playable",
@@ -20088,6 +20238,17 @@
             ],
             "title": "Final Scoring Period Id"
           },
+          "first_game_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Game Date"
+          },
           "first_game_time_et": {
             "anyOf": [
               {
@@ -20181,6 +20342,15 @@
             "title": "Slots",
             "type": "array"
           },
+          "sport": {
+            "default": "nba",
+            "enum": [
+              "nba",
+              "nfl"
+            ],
+            "title": "Sport",
+            "type": "string"
+          },
           "team_name": {
             "title": "Team Name",
             "type": "string"
@@ -20195,7 +20365,8 @@
                   "writes_disabled",
                   "no_scoring_period",
                   "not_team_owner",
-                  "team_id_unresolved"
+                  "team_id_unresolved",
+                  "sport_not_supported"
                 ],
                 "type": "string"
               },
@@ -20208,6 +20379,7 @@
         },
         "required": [
           "provider",
+          "sport",
           "team_name",
           "espn_team_id",
           "nba_date",
@@ -20216,6 +20388,7 @@
           "current_scoring_period_id",
           "final_scoring_period_id",
           "first_game_time_et",
+          "first_game_date",
           "slot_counts",
           "slots",
           "position_limits",
@@ -20463,11 +20636,21 @@
             "title": "Settings Synced",
             "type": "boolean"
           },
+          "sport": {
+            "default": "nba",
+            "enum": [
+              "nba",
+              "nfl"
+            ],
+            "title": "Sport",
+            "type": "string"
+          },
           "your_team": {
             "$ref": "#/components/schemas/LiveMatchupTeam"
           }
         },
         "required": [
+          "sport",
           "matchup_period",
           "matchup_period_start",
           "matchup_period_end",
@@ -20493,6 +20676,28 @@
           "avg_points": {
             "title": "Avg Points",
             "type": "number"
+          },
+          "game_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Date"
+          },
+          "game_time_et": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Time Et"
           },
           "games_remaining": {
             "title": "Games Remaining",
@@ -20542,6 +20747,17 @@
             ],
             "title": "Nba Player Id"
           },
+          "opponent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opponent"
+          },
           "player_id": {
             "title": "Player Id",
             "type": "integer"
@@ -20571,7 +20787,10 @@
           "games_remaining",
           "injured",
           "injury_status",
-          "live"
+          "live",
+          "opponent",
+          "game_time_et",
+          "game_date"
         ],
         "title": "LiveMatchupPlayer",
         "type": "object"
@@ -22010,11 +22229,21 @@
             "title": "Settings Synced",
             "type": "boolean"
           },
+          "sport": {
+            "default": "nba",
+            "enum": [
+              "nba",
+              "nfl"
+            ],
+            "title": "Sport",
+            "type": "string"
+          },
           "your_team": {
             "$ref": "#/components/schemas/MatchupTeamResp"
           }
         },
         "required": [
+          "sport",
           "matchup_period",
           "matchup_period_start",
           "matchup_period_end",
@@ -25692,6 +25921,17 @@
       },
       "OverviewSeat": {
         "properties": {
+          "game_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Date"
+          },
           "game_time_et": {
             "anyOf": [
               {
@@ -25813,6 +26053,7 @@
           "injury_status",
           "opponent",
           "game_time_et",
+          "game_date",
           "points"
         ],
         "title": "OverviewSeat",
@@ -26859,10 +27100,12 @@
             "title": "Last Updated"
           },
           "live_ast": {
+            "default": 0,
             "title": "Live Ast",
             "type": "integer"
           },
           "live_blk": {
+            "default": 0,
             "title": "Live Blk",
             "type": "integer"
           },
@@ -26901,22 +27144,27 @@
             "type": "integer"
           },
           "live_min": {
+            "default": 0,
             "title": "Live Min",
             "type": "integer"
           },
           "live_pts": {
+            "default": 0,
             "title": "Live Pts",
             "type": "integer"
           },
           "live_reb": {
+            "default": 0,
             "title": "Live Reb",
             "type": "integer"
           },
           "live_stl": {
+            "default": 0,
             "title": "Live Stl",
             "type": "integer"
           },
           "live_tov": {
+            "default": 0,
             "title": "Live Tov",
             "type": "integer"
           },
@@ -26934,6 +27182,20 @@
               }
             ],
             "title": "Period"
+          },
+          "stats": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stats"
           }
         },
         "required": [
@@ -26952,6 +27214,7 @@
           "live_fg3a",
           "live_ftm",
           "live_fta",
+          "stats",
           "game_status",
           "period",
           "game_clock",
@@ -33631,6 +33894,177 @@
         "title": "SideNumbers",
         "type": "object"
       },
+      "SportSlot": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "start",
+              "bench",
+              "ir",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "SportSlot",
+        "type": "object"
+      },
+      "SportStat": {
+        "properties": {
+          "higher_is_better": {
+            "title": "Higher Is Better",
+            "type": "boolean"
+          },
+          "is_rate": {
+            "title": "Is Rate",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "higher_is_better",
+          "is_rate"
+        ],
+        "title": "SportStat",
+        "type": "object"
+      },
+      "SportTable": {
+        "properties": {
+          "flex_slot": {
+            "title": "Flex Slot",
+            "type": "string"
+          },
+          "key": {
+            "enum": [
+              "nba",
+              "nfl"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "league": {
+            "title": "League",
+            "type": "string"
+          },
+          "lineup_period": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Lineup Period",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "positions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Positions",
+            "type": "array"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/SportSlot"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "stats": {
+            "items": {
+              "$ref": "#/components/schemas/SportStat"
+            },
+            "title": "Stats",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "league",
+          "lineup_period",
+          "flex_slot",
+          "slots",
+          "positions",
+          "stats"
+        ],
+        "title": "SportTable",
+        "type": "object"
+      },
+      "SportsResp": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SportTable"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "SportsResp",
+        "type": "object"
+      },
       "StreamLane": {
         "properties": {
           "created_at": {
@@ -35562,6 +35996,15 @@
             "title": "Season State",
             "type": "string"
           },
+          "sport": {
+            "default": "nba",
+            "enum": [
+              "nba",
+              "nfl"
+            ],
+            "title": "Sport",
+            "type": "string"
+          },
           "state": {
             "enum": [
               "needs_you",
@@ -35616,7 +36059,8 @@
                   "writes_disabled",
                   "no_scoring_period",
                   "not_team_owner",
-                  "team_id_unresolved"
+                  "team_id_unresolved",
+                  "sport_not_supported"
                 ],
                 "type": "string"
               },
@@ -35632,6 +36076,7 @@
           "team_name",
           "league_name",
           "provider",
+          "sport",
           "scoring_format",
           "state",
           "error",
@@ -39676,9 +40121,19 @@
           "matchup_period": {
             "title": "Matchup Period",
             "type": "integer"
+          },
+          "sport": {
+            "default": "nba",
+            "enum": [
+              "nba",
+              "nfl"
+            ],
+            "title": "Sport",
+            "type": "string"
           }
         },
         "required": [
+          "sport",
           "matchup_period",
           "days",
           "final"
@@ -42529,7 +42984,7 @@
     },
     "/v1/internal/connections/{connection_id}/espn/teams": {
       "get": {
-        "description": "The fantasy basketball teams on a connected ESPN account, as ESPN lists\nthem, each marked with the Court Vision team already tracking it.",
+        "description": "The fantasy teams on a connected ESPN account, as ESPN lists them, each\nmarked with the Court Vision team already tracking it.",
         "operationId": "espn_account_teams",
         "parameters": [
           {
@@ -42539,6 +42994,27 @@
             "schema": {
               "title": "Connection Id",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Whose teams to list: a page names the sports it can add a team of",
+            "in": "query",
+            "name": "sports",
+            "required": false,
+            "schema": {
+              "default": [
+                "nba"
+              ],
+              "description": "Whose teams to list: a page names the sports it can add a team of",
+              "items": {
+                "enum": [
+                  "nba",
+                  "nfl"
+                ],
+                "type": "string"
+              },
+              "title": "Sports",
+              "type": "array"
             }
           }
         ],
@@ -51091,6 +51567,28 @@
         "summary": "Get all schedule weeks",
         "tags": [
           "Schedule"
+        ]
+      }
+    },
+    "/v1/sports": {
+      "get": {
+        "description": "Every sport people can add a team of. It changes only with a release, so it may be kept a while.",
+        "operationId": "list_sports",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportsResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Sports",
+        "tags": [
+          "Sports"
         ]
       }
     },
