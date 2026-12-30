@@ -13961,7 +13961,7 @@
           "today": {
             "type": "string",
             "format": "date",
-            "description": "The fantasy day (ESPN's, from 3 AM Eastern): the first day projected."
+            "description": "The lineup day we are in (ESPN's, from 3 AM Eastern; in football the Tuesday the week opened on):\nthe first day projected."
           },
           "weights": {
             "type": "object",
@@ -14127,7 +14127,7 @@
           "start",
           "days"
         ],
-        "description": "One week of the season calendar: its number, first day and length in days (the All-Star week is\nlonger). Which NBA teams play each day comes from the engine's schedule, not the calendar."
+        "description": "One week of the season calendar: its number, first day and length in lineup days (basketball's\nAll-Star week is longer; a football week is one, its Tuesday). Which teams play each day comes from\nthe model's schedule, not the calendar."
       },
       "Standing": {
         "type": "object",

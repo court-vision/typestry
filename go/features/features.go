@@ -672,7 +672,8 @@ type LeagueRequest struct {
 	// The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
 	Sport *Sport `json:"sport,omitzero"`
 
-	// The fantasy day (ESPN's, from 3 AM Eastern): the first day projected. (YYYY-MM-DD)
+	// The lineup day we are in (ESPN's, from 3 AM Eastern; in football the Tuesday the week opened on):
+	// the first day projected. (YYYY-MM-DD)
 	Today string `json:"today"`
 
 	// The league's points per stat, by the sport's stat keys (basketball's are the engine's, and `min`,
@@ -727,8 +728,9 @@ type LeagueRequest struct {
 	Runs *int `json:"runs,omitzero"`
 }
 
-// WeekSpan: One week of the season calendar: its number, first day and length in days (the All-Star
-// week is longer). Which NBA teams play each day comes from the engine's schedule, not the calendar.
+// WeekSpan: One week of the season calendar: its number, first day and length in lineup days
+// (basketball's All-Star week is longer; a football week is one, its Tuesday). Which teams play each
+// day comes from the model's schedule, not the calendar.
 type WeekSpan struct {
 	Number int `json:"number"`
 
