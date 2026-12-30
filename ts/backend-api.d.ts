@@ -1873,7 +1873,7 @@ export interface EspnAccountTeam {
   previous_season_team_id: number | null;
   scoring_type: string | null;
   season: number;
-  sport: "nba" | "nfl";
+  sport: "nba" | "nfl" | "mlb";
   team_abbrev: string | null;
   team_name: string;
   tracked_team_id: number | null;
@@ -3734,7 +3734,7 @@ export interface MatchupData {
   scoring_period_id: number | null;
   scoring_period_source: "provider" | "calendar" | "unknown";
   settings_synced: boolean;
-  sport: "nba" | "nfl";
+  sport: "nba" | "nfl" | "mlb";
   your_team: MatchupTeamResp;
 }
 
@@ -3843,7 +3843,7 @@ export interface LiveMatchupData {
   provider_read_ms: number | null;
   scoring_format: "points" | "categories";
   settings_synced: boolean;
-  sport: "nba" | "nfl";
+  sport: "nba" | "nfl" | "mlb";
   your_team: LiveMatchupTeam;
 }
 
@@ -4012,7 +4012,7 @@ export interface WeeklyMatchupData {
   days: DailyMatchupData[];
   final: WeekFinal | null;
   matchup_period: number;
-  sport: "nba" | "nfl";
+  sport: "nba" | "nfl" | "mlb";
 }
 
 /** Response data for daily matchup drill-down. */
@@ -4360,7 +4360,7 @@ export interface LeagueSummary {
   season: number;
   settings_synced: boolean;
   settings_synced_at: string | null;
-  sport: "nba" | "nfl";
+  sport: "nba" | "nfl" | "mlb";
 }
 
 /**
@@ -4378,7 +4378,7 @@ export interface LeagueInfoPublic {
   league_name: string | null;
   provider: FantasyProvider;
   scoring_preview: "points" | "categories" | null;
-  sport: "nba" | "nfl";
+  sport: "nba" | "nfl" | "mlb";
   team_name: string;
   yahoo_team_key: string | null;
   year: number;
@@ -4414,7 +4414,7 @@ export interface LeagueInfoWrite {
    * What the league plays: ESPN numbers each sport's leagues on their own. Left out, it reads as
    * "nba".
    */
-  sport?: "nba" | "nfl";
+  sport?: "nba" | "nfl" | "mlb";
   /** Left out, it reads as "". */
   swid?: string | null;
   /** Team name cannot be empty */
@@ -4470,7 +4470,7 @@ export interface TeamOverview {
   scoring_period_id: number | null;
   season: OverviewSeason | null;
   season_state: "ready" | "pending" | "unavailable";
-  sport: "nba" | "nfl";
+  sport: "nba" | "nfl" | "mlb";
   state: "needs_you" | "your_call" | "set" | "autopilot" | "cant_read";
   team_id: number;
   team_name: string;
@@ -4688,7 +4688,7 @@ export interface LineupState {
   scoring_period_source: "provider" | "calendar" | "none";
   slot_counts: { [key: string]: number };
   slots: LineupSlotDef[];
-  sport: "nba" | "nfl";
+  sport: "nba" | "nfl" | "mlb";
   team_name: string;
   write_blocked_reason: "provider_not_supported" | "provider_read_only" | "no_credentials" | "writes_disabled" | "no_scoring_period" | "not_team_owner" | "team_id_unresolved" | "sport_not_supported" | null;
 }
@@ -5230,7 +5230,7 @@ export interface LeagueDetail {
   season: number;
   settings_synced: boolean;
   settings_synced_at: string | null;
-  sport: "nba" | "nfl";
+  sport: "nba" | "nfl" | "mlb";
   unsupported: string[];
   warnings: string[];
 }
@@ -7466,7 +7466,7 @@ export interface SportsResp {
 
 export interface SportTable {
   flex_slot: string;
-  key: "nba" | "nfl";
+  key: "nba" | "nfl" | "mlb";
   league: string;
   lineup_period: "day" | "week";
   name: string;
@@ -7804,7 +7804,7 @@ export interface SampleDeskReq {
   /** What was sent in the demo so far, oldest first */
   sent?: (SentCancel | SentLane | SentLineup | SentLineups | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
   /** Whose sample week: football's is the one week, to look at. Left out, it reads as "nba". */
-  sport?: "nba" | "nfl";
+  sport?: "nba" | "nfl" | "mlb";
 }
 
 export interface SampleDeskResp {

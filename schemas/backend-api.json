@@ -15637,7 +15637,8 @@
             "default": "nba",
             "enum": [
               "nba",
-              "nfl"
+              "nfl",
+              "mlb"
             ],
             "title": "Sport",
             "type": "string"
@@ -17589,7 +17590,8 @@
             "default": "nba",
             "enum": [
               "nba",
-              "nfl"
+              "nfl",
+              "mlb"
             ],
             "title": "Sport",
             "type": "string"
@@ -17823,7 +17825,8 @@
             "default": "nba",
             "enum": [
               "nba",
-              "nfl"
+              "nfl",
+              "mlb"
             ],
             "title": "Sport",
             "type": "string"
@@ -17933,7 +17936,8 @@
             "description": "What the league plays: ESPN numbers each sport's leagues on their own",
             "enum": [
               "nba",
-              "nfl"
+              "nfl",
+              "mlb"
             ],
             "title": "Sport",
             "type": "string"
@@ -18523,7 +18527,8 @@
             "default": "nba",
             "enum": [
               "nba",
-              "nfl"
+              "nfl",
+              "mlb"
             ],
             "title": "Sport",
             "type": "string"
@@ -20359,7 +20364,8 @@
             "default": "nba",
             "enum": [
               "nba",
-              "nfl"
+              "nfl",
+              "mlb"
             ],
             "title": "Sport",
             "type": "string"
@@ -20653,7 +20659,8 @@
             "default": "nba",
             "enum": [
               "nba",
-              "nfl"
+              "nfl",
+              "mlb"
             ],
             "title": "Sport",
             "type": "string"
@@ -22246,7 +22253,8 @@
             "default": "nba",
             "enum": [
               "nba",
-              "nfl"
+              "nfl",
+              "mlb"
             ],
             "title": "Sport",
             "type": "string"
@@ -31539,7 +31547,8 @@
             "description": "Whose sample week: football's is the one week, to look at",
             "enum": [
               "nba",
-              "nfl"
+              "nfl",
+              "mlb"
             ],
             "title": "Sport",
             "type": "string"
@@ -33983,7 +33992,8 @@
           "key": {
             "enum": [
               "nba",
-              "nfl"
+              "nfl",
+              "mlb"
             ],
             "title": "Key",
             "type": "string"
@@ -36023,7 +36033,8 @@
             "default": "nba",
             "enum": [
               "nba",
-              "nfl"
+              "nfl",
+              "mlb"
             ],
             "title": "Sport",
             "type": "string"
@@ -40149,7 +40160,8 @@
             "default": "nba",
             "enum": [
               "nba",
-              "nfl"
+              "nfl",
+              "mlb"
             ],
             "title": "Sport",
             "type": "string"
@@ -43032,7 +43044,8 @@
               "items": {
                 "enum": [
                   "nba",
-                  "nfl"
+                  "nfl",
+                  "mlb"
                 ],
                 "type": "string"
               },
