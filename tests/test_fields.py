@@ -268,6 +268,27 @@ export const elsewhere = () => ask(`https://example.com/days/of/our/lives`);
 
 
 @pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
+@pytest.mark.parametrize("workspaces", [["packages/*", "phone"], {"packages": ["packages/*", "phone"]}])
+def test_typescript_in_packages_of_its_own(repo, workspaces):
+    """A page's app for a phone, which its own tsconfig leaves out: what only the app reads is read too."""
+    options = {**APP["compilerOptions"], "allowImportingTsExtensions": True, "noEmit": True}
+    root = repo({
+        "package.json": json.dumps({"workspaces": workspaces}),
+        "tsconfig.json": json.dumps({"compilerOptions": options, "exclude": ["phone"]}),
+        "packages/shared/src/api.ts": typescript.drop_in(read("weeks", WEEK)),
+        "src/page.ts": 'import type { Week } from "../packages/shared/src/api";\nexport const page = (week: Week) => week.label;\n',
+        "phone/tsconfig.json": json.dumps({"compilerOptions": {**options, "paths": {"@page/shared/*": ["../packages/shared/src/*"]}}}),
+        "phone/src/app.ts": 'import type { Week } from "@page/shared/api";\nexport const app = (week: Week) => [week.ends, fetch("/weeks/now")];\n',
+        "phone/e2e/server.ts": 'import type { Week } from "@page/shared/api";\nexport const said = (week: Week) => week.unread;\n',
+        "phone/node_modules/other/tsconfig.json": '{ "extends": "nowhere" }',
+    })
+    (root / "node_modules").symlink_to(REPO / "node_modules")
+    api = root / "packages" / "shared" / "src" / "api.ts"
+    found = in_typescript(root, [api])[api]
+    assert plain(found["fields"]) == {"Week": {"read": ["ends", "label"]}} and found["calls"] == ["GET /weeks/now"]
+
+
+@pytest.mark.skipif(not (REPO / "node_modules" / "typescript").exists(), reason="needs npm install --no-save typescript")
 def test_a_route_that_is_called_where_nothing_imports_the_types(repo):
     root = repo({
         "package.json": "{}", "tsconfig.json": json.dumps({**APP, "include": ["src/app.ts"]}),

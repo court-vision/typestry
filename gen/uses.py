@@ -46,7 +46,7 @@ from gen.generate import WRITERS
 from gen.publish import git, say
 from gen.typescript import CALLER
 
-ELSEWHERE = {".git", ".venv", "venv", "node_modules", "vendor", "testdata", "tests", "__tests__", "dist", ".next", "typings"}
+ELSEWHERE = {".git", ".venv", "venv", "node_modules", "vendor", "testdata", "tests", "__tests__", "e2e", "dist", ".next", "typings"}
 REPO, PACKAGE = f"github.com/{REGISTRY.repo}", REGISTRY.package
 GO, ARCHIVE = re.escape(f"{REPO}/go"), re.escape(f"{REPO}/archive/") + "([0-9a-f]{7,40})"
 OWN = re.compile(r"// Generated from ([a-z][a-z0-9-]*)'s contract by typestry")
@@ -249,11 +249,12 @@ def _own(paths: Iterable[Path]) -> dict[Path, str]:
 
 
 def _is(file: Path, source: str, importer: Path, root: Path) -> bool:
-    """Whether an import is of a file: by its path from the importer, or from a root that tsconfig calls @."""
+    """Whether an import is of a file: by its path from the importer, or from a root that tsconfig calls @ or @its/name."""
     file = file.with_name(re.sub(r"(\.d)?\.tsx?$", "", file.name))
     if source.startswith("."):
         return (importer.parent / source).resolve() == file.resolve()
-    return source.startswith("@/") and file.relative_to(root).as_posix().endswith(source.removeprefix("@"))
+    inside = re.fullmatch(r"@(?:[\w.-]+/[\w.-]+)?(/.+)", source)
+    return bool(inside) and f"/{file.relative_to(root).as_posix()}".endswith(inside[1])
 
 
 def _index(code: str) -> dict[str, list[str]]:

@@ -309,11 +309,17 @@ function look(path) {
   }
   for (const file of program.getSourceFiles()) {
     if (program.isSourceFileFromExternalLibrary(file) || file.isDeclarationFile || generated.has(ts.sys.realpath(file.fileName))) continue;
-    if (/(^|\/)(__tests__|tests)\/|\.(test|spec)\.tsx?$/.test(relative(root, file.fileName))) continue;
+    if (/(^|\/)(__tests__|tests|e2e)\/|\.(test|spec)\.tsx?$/.test(relative(root, file.fileName))) continue;
     visit(file);
   }
 }
 look(resolve(root, "tsconfig.json"));
+
+// A package beside the page's own code may be a program too, such as its app for a phone. Its own tsconfig says how it is
+// read, and the page's leaves it out.
+const { workspaces = [] } = JSON.parse(ts.sys.readFile(resolve(root, "package.json")));
+const packages = (workspaces.packages ?? workspaces).map((folder) => `${folder}/tsconfig.json`);
+if (packages.length) ts.sys.readDirectory(root, [".json"], ["**/node_modules"], packages).sort().forEach(look);
 
 const sorted = (set) => [...(set ?? [])].sort();
 console.log(JSON.stringify(Object.fromEntries([...generated.values()].map(({ file, uses, calls }) => [file, {

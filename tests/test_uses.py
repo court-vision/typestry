@@ -101,6 +101,18 @@ def test_typescript(pinned, repo, document, table, own):
     assert {r["document"]: r["pinned"] for r in found["programs"][0]["reads"]} == {"desk": pinned, "page": None}
 
 
+@pytest.mark.parametrize("source, read_there", [("@page/shared/api", True), ("@page/shared/other/api", False), ("page/api", False), ("@page", False)])
+def test_typescript_in_packages_of_its_own(repo, document, table, source, read_there):
+    table("page", Document({"b": "typescript"}, kept=False, pinned=False, service="desk"))
+    found = uses.uses("b", repo(**{
+        "package.json": json.dumps({"workspaces": ["packages/*"]}),
+        "packages/shared/src/api.ts": typescript.drop_in(read("page", document)),
+        "packages/phone/src/a.ts": f'import type {{ TeamId }} from "{source}";\n',
+        "packages/phone/e2e/server.ts": 'import type { Outcome } from "@page/shared/api";\n',
+    }), inside=False)
+    assert named(found) == ({("b", "page"): ["TeamId"]} if read_there else {})
+
+
 def test_a_reader_the_table_does_not_have(pinned, repo, table):
     root = repo(**{"requirements.txt": f"contracts @ https://github.com/acme/contracts/archive/{pinned}.tar.gz\n",
                    "a.py": "from contracts import desk, scout\nscout.TeamId\ndesk.TeamId\n"})
