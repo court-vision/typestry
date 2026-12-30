@@ -17809,6 +17809,11 @@
       "RerunRequest": {
         "type": "object",
         "properties": {
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "Whose prices: each sport has its own tables and its own state.",
+            "default": "nba"
+          },
           "trigger": {
             "type": [
               "string",
