@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2026-12-30T23:42:55Z",
+ "at": "2026-12-30T23:48:40Z",
  "searched": [
   "fantasy-writer",
   "features",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "fantasy-writer",
-     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
+     "pinned": "7ec982a7fb3c9dae06da7e6a74230d052db353dc",
      "names": [
       "EspnCredentials",
       "LineupMoveIn",
@@ -89,7 +89,7 @@
     },
     {
      "document": "features",
-     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
+     "pinned": "7ec982a7fb3c9dae06da7e6a74230d052db353dc",
      "names": [
       "AppliedMove",
       "Benchmark",
@@ -202,6 +202,7 @@
       "PricedWindow",
       "PriorIn",
       "ProjectedNight",
+      "Ratio",
       "ReactionAsk",
       "ReadAsk",
       "ReadAskFreeAgents",
@@ -371,7 +372,9 @@
         "denominator",
         "higher_is_better",
         "key",
-        "numerator"
+        "numerator",
+        "per",
+        "plus"
        ]
       },
       "CategoryFigures": {
@@ -980,6 +983,8 @@
         "last_day",
         "moves",
         "opponent",
+        "position_weights",
+        "sport",
         "start",
         "today",
         "weights",
@@ -1343,6 +1348,13 @@
         "date",
         "minutes",
         "owed"
+       ]
+      },
+      "Ratio": {
+       "sent": [
+        "denominator",
+        "numerator",
+        "per"
        ]
       },
       "ReactionAsk": {
@@ -1997,7 +2009,7 @@
     },
     {
      "document": "notifier",
-     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
+     "pinned": "7ec982a7fb3c9dae06da7e6a74230d052db353dc",
      "names": [
       "Notification",
       "PushKey",
@@ -2037,7 +2049,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "605d7047264bdd4a6072d3c275df621f842b93ec",
+     "pinned": "7ec982a7fb3c9dae06da7e6a74230d052db353dc",
      "names": [
       "DeleteTableRequest",
       "DeleteTableResponse",
