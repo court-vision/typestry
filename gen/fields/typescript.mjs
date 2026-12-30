@@ -25,6 +25,10 @@ const fail = (diagnostic) => {
 };
 let program, checker;       // of the project that is looked through: a page may be several, each with a tsconfig of its own
 
+/** Whether a file is a library's. By where it is: the compiler also says so of a package of the page's own that is only linked
+ * from node_modules, and has the path it really has. */
+const library = (file) => file.fileName.includes("/node_modules/");
+
 /** The generated fields a property stands for: one, or one of each part of a union. The two indexes at a file's end
  * (typescript.py's drop_in) are no message's. */
 const INDEXES = ["components", "routes"];
@@ -51,7 +55,7 @@ function mine(type) {
   if (!written.has(type)) {
     written.set(type, checker.getPropertiesOfType(type).some((p) => !p.declarations || p.declarations.some((d) => {
       const source = d.getSourceFile();
-      return !program.isSourceFileDefaultLibrary(source) && (!program.isSourceFileFromExternalLibrary(source) || generated.has(source.fileName));
+      return !program.isSourceFileDefaultLibrary(source) && (!library(source) || generated.has(source.fileName));
     })));
   }
   return written.get(type);
@@ -308,12 +312,18 @@ function look(path) {
     one.answers = new Map(index?.members.map((member) => [member.name.text, member.type.members.find((m) => m.name.text === "answers").type]));
   }
   for (const file of program.getSourceFiles()) {
-    if (program.isSourceFileFromExternalLibrary(file) || file.isDeclarationFile || generated.has(ts.sys.realpath(file.fileName))) continue;
-    if (/(^|\/)(__tests__|tests)\/|\.(test|spec)\.tsx?$/.test(relative(root, file.fileName))) continue;
+    if (library(file) || file.isDeclarationFile || generated.has(ts.sys.realpath(file.fileName))) continue;
+    if (/(^|\/)(__tests__|tests|e2e)\/|\.(test|spec)\.tsx?$/.test(relative(root, file.fileName))) continue;
     visit(file);
   }
 }
 look(resolve(root, "tsconfig.json"));
+
+// A package beside the page's own code may be a program too, such as its app for a phone. Its own tsconfig says how it is
+// read, and the page's leaves it out.
+const { workspaces = [] } = JSON.parse(ts.sys.readFile(resolve(root, "package.json")));
+const packages = (workspaces.packages ?? workspaces).map((folder) => `${folder}/tsconfig.json`);
+if (packages.length) ts.sys.readDirectory(root, [".json"], ["**/node_modules"], packages).sort().forEach(look);
 
 const sorted = (set) => [...(set ?? [])].sort();
 console.log(JSON.stringify(Object.fromEntries([...generated.values()].map(({ file, uses, calls }) => [file, {
