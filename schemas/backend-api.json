@@ -31520,6 +31520,16 @@
             "maxItems": 200,
             "title": "Sent",
             "type": "array"
+          },
+          "sport": {
+            "default": "nba",
+            "description": "Whose sample week: football's is the one week, to look at",
+            "enum": [
+              "nba",
+              "nfl"
+            ],
+            "title": "Sport",
+            "type": "string"
           }
         },
         "title": "SampleDeskReq",
