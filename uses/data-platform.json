@@ -1,6 +1,6 @@
 {
  "reader": "data-platform",
- "at": "2026-12-30T19:05:16Z",
+ "at": "2026-12-30T19:06:01Z",
  "searched": [
   "backend-jobs",
   "features",
@@ -12,7 +12,7 @@
    "reads": [
     {
      "document": "backend-jobs",
-     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
+     "pinned": "a3aa06a4d7a6e582f5f2b62d23864c190b0eeda9",
      "names": [
       "AiBill",
       "AiCapData",
@@ -200,10 +200,11 @@
     },
     {
      "document": "features",
-     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
+     "pinned": "a3aa06a4d7a6e582f5f2b62d23864c190b0eeda9",
      "names": [
       "Adjustment",
       "AgainstAverage",
+      "AskedNote",
       "BoardMark",
       "BoardPlace",
       "BoardRow",
@@ -221,6 +222,7 @@
       "GroupMark",
       "HistoryRow",
       "IdeaRun",
+      "KnownPart",
       "LedgerAddIn",
       "LedgerAnswer",
       "LedgerDropIn",
@@ -256,6 +258,7 @@
       "PreviewSide",
       "ProjectedNight",
       "ProjectionIn",
+      "ProjectionParts",
       "ProjectionRaw",
       "ProjectionRow",
       "Refit",
@@ -272,8 +275,14 @@
       "StandardRank",
       "StandardRequest",
       "StandardScoring",
+      "StandingAnswer",
+      "StandingRequest",
       "StatLine",
       "StateRef",
+      "StatusFit",
+      "StatusFitRequest",
+      "StatusSample",
+      "StatusSeen",
       "StepsOf",
       "StoredLine",
       "TeamRegular",
@@ -290,9 +299,11 @@
       "morning",
       "morning_score",
       "morning_try",
+      "notes_standing",
       "preseason",
       "refit",
-      "refit_trial"
+      "refit_trial",
+      "status_fit"
      ],
      "fields": {
       "Adjustment": {
@@ -310,6 +321,12 @@
        "read": [
         "average",
         "said"
+       ]
+      },
+      "AskedNote": {
+       "sent": [
+        "note",
+        "player_id"
        ]
       },
       "BoardMark": {
@@ -475,6 +492,14 @@
         "values",
         "variants",
         "verdict"
+       ]
+      },
+      "KnownPart": {
+       "read": [
+        "note",
+        "out_for_season",
+        "out_next",
+        "return_date"
        ]
       },
       "LedgerAddIn": {
@@ -758,9 +783,15 @@
         "team"
        ]
       },
+      "ProjectionParts": {
+       "read": [
+        "known"
+       ]
+      },
       "ProjectionRaw": {
        "read": [
         "games",
+        "parts",
         "timeline"
        ]
       },
@@ -915,9 +946,51 @@
         "weights"
        ]
       },
+      "StandingAnswer": {
+       "read": [
+        "as_of",
+        "standings"
+       ]
+      },
+      "StandingRequest": {
+       "sent": [
+        "as_of",
+        "notes",
+        "season"
+       ]
+      },
       "StateRef": {
        "read": [
         "version"
+       ]
+      },
+      "StatusFit": {
+       "read": [
+        "adopted",
+        "brier_fitted",
+        "brier_fixed",
+        "chances",
+        "samples",
+        "test_players"
+       ]
+      },
+      "StatusFitRequest": {
+       "sent": [
+        "samples"
+       ]
+      },
+      "StatusSample": {
+       "sent": [
+        "game_date",
+        "played",
+        "player_id",
+        "status"
+       ]
+      },
+      "StatusSeen": {
+       "read": [
+        "played",
+        "players"
        ]
       },
       "StepsOf": {
@@ -1003,7 +1076,7 @@
     },
     {
      "document": "notifier",
-     "pinned": "d534c9d20a7063d60bbdf0167428373ec87911f8",
+     "pinned": "a3aa06a4d7a6e582f5f2b62d23864c190b0eeda9",
      "names": [
       "Notification",
       "Sent",
