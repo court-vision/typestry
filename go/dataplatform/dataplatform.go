@@ -95,7 +95,8 @@ const (
 	// what the stored news says about a player's next game, read by a model. The key is `nba`
 	TimedObjectNewsReader TimedObject = "NewsReader"
 
-	// a team Dime runs, by its id: its check-ins (the backend's steps)
+	// a team somebody saved, by its id. Not given a time from here any more: the backend is told what
+	// came in, and says whose times it moves
 	TimedObjectTeam TimedObject = "Team"
 
 	// a fantasy league somebody here has a team in, by its id: whether ESPN's answer about it has changed
@@ -511,8 +512,12 @@ type LookAnswer struct {
 	// Left out, it reads as [].
 	LateScratches []LateScratch `json:"late_scratches,omitzero"`
 
-	// what Dime hears, by team: each goes to its Team object. Left out, it reads as [].
+	// what Dime hears, by team. The backend works that out now, from what came in. Left out, it reads as
+	// []. Deprecated: it is going away.
 	Heard []Heard `json:"heard,omitzero"`
+
+	// what the backend is told, for the teams it is about; none: nothing of that kind
+	CameIn *CameIn `json:"came_in,omitzero"`
 
 	// a League's: where our copy of it stands now, whether or not this look changed it, so that a version
 	// that didn't get through to the open pages goes with the next look; none: there is no copy, or ESPN
@@ -557,7 +562,8 @@ type LateScratch struct {
 	ChangedAt time.Time `json:"changed_at"`
 }
 
-// Heard: What has come in about the players on a team Dime listens for.
+// Heard: What has come in about the players on a team Dime listens for. No answer has one any more
+// (CameIn).
 type Heard struct {
 	// which team
 	TeamID TeamID `json:"team_id"`
@@ -577,6 +583,18 @@ type VerdictKey struct {
 
 	// the night, an Eastern date (YYYY-MM-DD)
 	GameDate string `json:"game_date"`
+}
+
+// CameIn: What a look found that somebody's team may be about. Whose it is, is the backend's to say.
+type CameIn struct {
+	// the players whose verdict became news before their game's tip
+	Verdicts []VerdictKey `json:"verdicts"`
+
+	// the news items stored that are about a player
+	News []NewsItemID `json:"news"`
+
+	// a game was added, dropped or moved to another day or time
+	ScheduleMoved bool `json:"schedule_moved"`
 }
 
 // LeagueAt: Where our copy of a league stands: its version goes up with every change to what we keep

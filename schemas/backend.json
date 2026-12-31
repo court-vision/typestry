@@ -545,13 +545,60 @@
         ]
       }
     },
+    "/v1/internal/flows/facts": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Take Facts",
+        "description": "Say whose teams the verdicts, the news and a change to the schedule are about. Run again, it says the same.",
+        "operationId": "take_facts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactsStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/internal/flows/teams/{team_id}/look": {
       "post": {
         "tags": [
           "internal flows"
         ],
         "summary": "Look At Team",
-        "description": "Look at a team Dime runs: record what came in about its players, start a check-in that is due, and say\nwhen to look next.",
+        "description": "Look at a team: make its daily actions and set or suggest its lineup when they are due, record what came\nin about its players, start a check-in that is due, and say when to look next.",
         "operationId": "look_at_team",
         "security": [
           {
@@ -1051,7 +1098,7 @@
     "Team/look": {
       "post": {
         "summary": "Team.look",
-        "description": "Look at a team Dime runs: its check-in has ended, so what came in meanwhile can be answered.",
+        "description": "Look at a team now: its settings were saved while the flows couldn't be reached, say, or its check-in has ended, so that what came in meanwhile can be answered.",
         "operationId": "team_look",
         "requestBody": {
           "content": {
@@ -1168,7 +1215,7 @@
     "Calendar/look": {
       "post": {
         "summary": "Calendar.look",
-        "description": "Have a job of the calendar look now: a team was added, say, which pre-game doesn't know yet.",
+        "description": "Have a job of the calendar look now.",
         "operationId": "calendar_look",
         "requestBody": {
           "content": {
@@ -1407,6 +1454,39 @@
         "title": "AskStepResp",
         "description": "The envelope around an ask step's answer."
       },
+      "CameIn": {
+        "properties": {
+          "verdicts": {
+            "items": {
+              "$ref": "#/components/schemas/VerdictKey"
+            },
+            "type": "array",
+            "title": "Verdicts",
+            "description": "the players whose verdict changed before a game of theirs"
+          },
+          "news": {
+            "items": {
+              "$ref": "#/components/schemas/NewsItemId"
+            },
+            "type": "array",
+            "title": "News",
+            "description": "the news items that were stored"
+          },
+          "schedule_moved": {
+            "type": "boolean",
+            "title": "Schedule Moved",
+            "description": "a game was added, dropped or moved to another day or time",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdicts",
+          "news"
+        ],
+        "title": "CameIn",
+        "description": "What a look at the outside sources found, before anybody has said whose team it is about."
+      },
       "CancelAsk": {
         "properties": {
           "ask_id": {
@@ -1626,6 +1706,89 @@
         "exclusiveMinimum": 0.0,
         "description": "a player in ESPN's numbering, not the NBA's (nba.players.id)"
       },
+      "FactsAnswer": {
+        "properties": {
+          "did": {
+            "type": "string",
+            "title": "Did",
+            "description": "in words, for the logs"
+          },
+          "heard": {
+            "items": {
+              "$ref": "#/components/schemas/HeardByTeam"
+            },
+            "type": "array",
+            "title": "Heard",
+            "description": "each team Dime listens on that has a player it is about"
+          },
+          "timed": {
+            "items": {
+              "$ref": "#/components/schemas/Timer"
+            },
+            "type": "array",
+            "title": "Timed",
+            "description": "the teams whose times rest on the schedule, when it has moved: each looks again now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "did",
+          "heard",
+          "timed"
+        ],
+        "title": "FactsAnswer",
+        "description": "Whose teams what came in is about."
+      },
+      "FactsStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FactsAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "FactsStepResp",
+        "description": "The envelope around the facts' answer."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1638,6 +1801,25 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HeardByTeam": {
+        "properties": {
+          "team_id": {
+            "$ref": "#/components/schemas/TeamId",
+            "description": "which team"
+          },
+          "heard": {
+            "$ref": "#/components/schemas/LookAtTeam",
+            "description": "what it hears"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "heard"
+        ],
+        "title": "HeardByTeam",
+        "description": "What came in that is about one team's players."
       },
       "LaneAnswer": {
         "properties": {
@@ -2881,7 +3063,7 @@
               }
             ],
             "title": "Due At",
-            "description": "when the team is looked at next: its next check-in, or when the one now running is given up on. None:\nDime doesn't run it, and nothing is running on it"
+            "description": "when the team is looked at next: for its daily actions, its lineup or its next check-in, or when the\ncheck-in now running is given up on. None: nothing is switched on for it, and nothing is running on it"
           }
         },
         "type": "object",
@@ -2889,7 +3071,7 @@
           "did"
         ],
         "title": "TeamAnswer",
-        "description": "What a look at a team Dime runs did: started a check-in, or didn't."
+        "description": "What a look at a team did: what was due before the day's first tip, and one of Dime's check-ins."
       },
       "TeamId": {
         "type": "integer",
@@ -2960,8 +3142,8 @@
           "one scheduled pickup, by its id",
           "a team's stream lanes, by the team's id",
           "a team's asks, by the team's id",
-          "a job of the calendar, by its name (question-retention; the data platform's pre-game, which a save of settings has look again)",
-          "a team Dime runs, by its id: its check-ins"
+          "a job of the calendar, by its name (question-retention)",
+          "a team somebody saved, by its id: its daily actions, its lineup and Dime's check-ins"
         ]
       },
       "Timer": {
