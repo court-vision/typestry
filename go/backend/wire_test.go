@@ -11,7 +11,7 @@ func TestACommandComesThroughUnchanged(t *testing.T) {
 	const sent = `{"user_id":11,"team_id":24,"add_player_id":5104157,"drop_player_id":3078576,` +
 		`"add_name":"Victor Wembanyama","add_team":"SAS","drop_name":"Derrick White","drop_team":"BOS",` +
 		`"scoring_period_id":64,"nba_date":"2026-12-22","not_before_at":"2026-12-22T00:02:00Z",` +
-		`"deadline_at":"2026-12-23T00:00:00Z","made_by_autopilot":true}`
+		`"deadline_at":"2026-12-23T00:00:00Z","made_by_autopilot":true,"start_over_idle":true}`
 	var cmd SchedulePickup
 	if err := json.Unmarshal([]byte(sent), &cmd); err != nil {
 		t.Fatal(err)

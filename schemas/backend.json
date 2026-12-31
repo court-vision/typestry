@@ -2511,6 +2511,12 @@
             "title": "Made By Autopilot",
             "description": "whether Dime scheduled it",
             "default": false
+          },
+          "start_over_idle": {
+            "type": "boolean",
+            "title": "Start Over Idle",
+            "description": "whether he starts over a starter with no game when that day's lineup is full",
+            "default": false
           }
         },
         "type": "object",
