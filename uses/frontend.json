@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-31T11:22:04Z",
+ "at": "2026-12-31T19:39:11Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -4124,6 +4124,7 @@
       "MockAdvanceResp": {
        "read": [
         "completed",
+        "drafted_by",
         "fallback",
         "market_as_of",
         "picks_made",
@@ -4133,6 +4134,7 @@
        ],
        "sent": [
         "completed",
+        "drafted_by",
         "fallback",
         "from_pick",
         "market_as_of",
@@ -5212,6 +5214,7 @@
         "categories",
         "complete",
         "draft_type",
+        "espn_ranks_as_of",
         "grade_basis",
         "grade_basis_reason",
         "graded_by",
@@ -5229,6 +5232,7 @@
         "categories",
         "complete",
         "draft_type",
+        "espn_ranks_as_of",
         "format",
         "grade_basis",
         "grade_basis_reason",
