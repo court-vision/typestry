@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-31T22:19:41Z",
+ "at": "2026-12-31T22:33:37Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -76,6 +76,7 @@
       "AiNoteListResp",
       "AiNoteResp",
       "AiPendingTurn",
+      "AiPickupStart",
       "AiPlace",
       "AiProposal",
       "AiProposalCheckData",
@@ -1447,6 +1448,12 @@
         "status"
        ]
       },
+      "AiPickupStart": {
+       "read": [
+        "bench",
+        "over"
+       ]
+      },
       "AiPlace": {
        "read": [
         "desk",
@@ -1481,6 +1488,7 @@
         "scoring",
         "scoring_period_id",
         "sent_at",
+        "start",
         "state",
         "steer",
         "summary",
@@ -1523,6 +1531,7 @@
         "scoring",
         "scoring_period_id",
         "sent_at",
+        "start",
         "state",
         "steer",
         "summary",
@@ -1545,6 +1554,7 @@
         "scoring",
         "scoring_period_id",
         "sent_at",
+        "start",
         "state",
         "steer",
         "summary",
@@ -5578,7 +5588,8 @@
         "add_player_id",
         "drop_player_id",
         "proposal_id",
-        "scoring_period_id"
+        "scoring_period_id",
+        "start_over_idle"
        ]
       },
       "ScheduleWeeksData": {
@@ -5611,6 +5622,7 @@
         "scoring_period_id",
         "seated_slot",
         "seated_slot_id",
+        "start_over_idle",
         "status",
         "team_id"
        ],
@@ -5633,6 +5645,7 @@
         "scoring_period_id",
         "seated_slot",
         "seated_slot_id",
+        "start_over_idle",
         "status",
         "team_id"
        ]
@@ -5764,7 +5777,8 @@
         "add",
         "day",
         "do",
-        "drop"
+        "drop",
+        "start_over_idle"
        ]
       },
       "SentProtect": {
@@ -6451,6 +6465,7 @@
         "player"
        ],
        "sent": [
+        "bench",
         "drop",
         "from",
         "player",
@@ -6671,7 +6686,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "c417cbf5ea090760cd6edce6c57441f0c5daa154",
+     "pinned": "91e39d9ce6c11958347b77a37c6d55405f8b2480",
      "names": [
       "GamePlay",
       "LeagueAt",
@@ -6773,7 +6788,7 @@
     },
     {
      "document": "features",
-     "pinned": "c417cbf5ea090760cd6edce6c57441f0c5daa154",
+     "pinned": "91e39d9ce6c11958347b77a37c6d55405f8b2480",
      "names": [
       "AddPick",
       "AddTiming",
@@ -6852,12 +6867,14 @@
      "fields": {
       "AddPick": {
        "read": [
+        "bench",
         "drop",
         "from",
         "player",
         "took"
        ],
        "sent": [
+        "bench",
         "drop",
         "from",
         "player",
@@ -7465,10 +7482,13 @@
       },
       "TrayAdd": {
        "read": [
+        "benched",
+        "choice",
         "drop",
         "from",
         "games",
         "lands",
+        "over",
         "player",
         "refusal",
         "rides",
@@ -7625,7 +7645,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "c417cbf5ea090760cd6edce6c57441f0c5daa154",
+     "pinned": "91e39d9ce6c11958347b77a37c6d55405f8b2480",
      "names": [
       "DeleteTableResponse",
       "GetTableDataResponse",
