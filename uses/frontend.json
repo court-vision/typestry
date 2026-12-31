@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-31T08:26:49Z",
+ "at": "2026-12-31T08:32:57Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -6974,6 +6974,10 @@
         "rows",
         "spotsAsToday",
         "you"
+       ],
+       "sent": [
+        "kind",
+        "spotsAsToday"
        ]
       },
       "DuelPlayer": {
