@@ -2,7 +2,7 @@
   "components": {
     "schemas": {
       "AcquisitionState": {
-        "description": "ESPN's limits on adds and what this team has used: `settings.acquisitionSettings`\n(mSettings) and the team's `transactionCounter` (mTeam). Either kind of limit is a matchup\ntotal the team may use on any day: `per` says how ESPN sets it (`services.acquisitions`).",
+        "description": "ESPN's limits on adds and what this team has used: `settings.acquisitionSettings`\n(mSettings) and the team's `transactionCounter` (mTeam). Either kind of limit is a matchup\ntotal the team may use on any day: `per` says how ESPN sets it.",
         "properties": {
           "game_days": {
             "anyOf": [
@@ -1230,7 +1230,7 @@
         "type": "object"
       },
       "AiAskView": {
-        "description": "Something the user asked Dime to do at a time (services/ai/asks.py). It runs as a check-in of kind ask\nat `due_at`, one Dime turn on the check-ins budget.",
+        "description": "Something the user asked Dime to do at a time. It runs as a check-in of kind ask\nat `due_at`, one Dime turn on the check-ins budget.",
         "properties": {
           "ask_id": {
             "title": "Ask Id",
@@ -1417,7 +1417,7 @@
         "type": "object"
       },
       "AiAutomationRow": {
-        "description": "One automation on the team (services/ai/autonomy.py): off, notify (an email), act (Court Vision does\nit, no AI) or ai (Dime does it).",
+        "description": "One automation on the team: off, notify (an email), act (Court Vision does\nit, no AI) or ai (Dime does it).",
         "properties": {
           "label": {
             "title": "Label",
@@ -2435,7 +2435,7 @@
         "type": "object"
       },
       "AiCheckinEvent": {
-        "description": "Something that came in about a rostered player that this check-in was told about (the Dime\nautopilot plan, step 6; services/ai/events.py).",
+        "description": "Something that came in about a rostered player that this check-in was told about (the Dime\nautopilot plan, step 6).",
         "properties": {
           "news_id": {
             "anyOf": [
@@ -3484,7 +3484,7 @@
         ]
       },
       "AiFeatures": {
-        "description": "The user's AI features, for the whole account (services/ai/ai_settings.py).",
+        "description": "The user's AI features, for the whole account.",
         "properties": {
           "draft_rooms": {
             "default": true,
@@ -10376,7 +10376,7 @@
         "type": "object"
       },
       "DailyActionsRunReq": {
-        "description": "One team's pass, once a day before the first tip (services/pre_game.py).",
+        "description": "One team's pass, once a day before the first tip.",
         "properties": {
           "nba_date": {
             "format": "date",
@@ -29044,7 +29044,7 @@
         "type": "object"
       },
       "ProviderCapabilitiesResp": {
-        "description": "What this team's provider can do for it (services.providers.capabilities).\n\nThe client reads these instead of branching on the provider name: a\nfeature is offered when its capability is true and renders the empty state\nwith `write_blocked_reason` otherwise.",
+        "description": "What this team's provider can do for it.\n\nThe client reads these instead of branching on the provider name: a\nfeature is offered when its capability is true and renders the empty state\nwith `write_blocked_reason` otherwise.",
         "properties": {
           "account_teams": {
             "title": "Account Teams",
@@ -44747,7 +44747,7 @@
     "/v1/internal/jobs/lineup/evaluate": {
       "post": {
         "deprecated": true,
-        "description": "Plan today's fill-only moves for one team; apply them when `apply` is set.\n\nCalled by data-platform's lineup-alerts pipeline until its look before the first tip is gone: a team's own\nlook here does the same (services/pre_game.py), and only one of the two has the team at a time.\nBusiness outcomes are reported in `data.outcome`, never raised.",
+        "description": "Plan today's fill-only moves for one team; apply them when `apply` is set.\n\nCalled by data-platform's lineup-alerts pipeline until its look before the first tip is gone: a team's own\nlook here does the same, and only one of the two has the team at a time.\nBusiness outcomes are reported in `data.outcome`, never raised.",
         "operationId": "evaluate_lineup",
         "requestBody": {
           "content": {
