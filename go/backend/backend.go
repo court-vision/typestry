@@ -978,7 +978,7 @@ const (
 
 	// Somebody is about to draw the league, and waits: ask ESPN now whether it has changed, and count the
 	// league as open. Once this answers, our copy says when it was last checked. The key is the league's
-	// id. Takes a RefreshLeague, answers a Told.
+	// id. Takes a RefreshLeague, answers a Told. Deprecated: it is going away.
 	LeagueRefreshCommand = "refresh"
 )
 
