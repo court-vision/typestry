@@ -3613,7 +3613,7 @@ export interface AnalystSpendData {
   read_max_micros: number;
 }
 
-/** One team's pass, from data-platform's daily_actions pipeline (once a day before the first tip). */
+/** One team's pass, once a day before the first tip (services/pre_game.py). */
 export interface DailyActionsRunReq {
   /** (YYYY-MM-DD) */
   nba_date: string;
