@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2026-12-31T11:31:07Z",
+ "at": "2026-12-31T19:38:36Z",
  "searched": [
   "fantasy-writer",
   "features",
@@ -1139,7 +1139,8 @@
        "read": [
         "coarse",
         "player_id",
-        "primary"
+        "primary",
+        "rank"
        ],
        "sent": [
         "adp",
@@ -1151,8 +1152,7 @@
         "player_id",
         "primary",
         "rank",
-        "slots",
-        "snapshot_rank"
+        "slots"
        ]
       },
       "PickCard": {
