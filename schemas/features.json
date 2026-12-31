@@ -9105,6 +9105,10 @@
             ],
             "description": "In progress: \"Q3 4:12\"."
           },
+          "onCourt": {
+            "type": "boolean",
+            "description": "In progress: he is on the court, as of the last read of his game. Left out when he isn't."
+          },
           "remaining": {
             "type": "number",
             "format": "double",
@@ -9700,6 +9704,10 @@
               "null"
             ],
             "description": "Tip time (\"19:30\" ET) or the game clock."
+          },
+          "onCourt": {
+            "type": "boolean",
+            "description": "His game is on and he is on the court, as of the last read of it. Left out when he isn't."
           },
           "date": {
             "type": [
@@ -19259,6 +19267,11 @@
               "null"
             ],
             "default": null
+          },
+          "on_court": {
+            "type": "boolean",
+            "description": "On the court when his game was last read.",
+            "default": false
           }
         },
         "description": "A player's box score tonight."
@@ -19778,6 +19791,10 @@
               "null"
             ],
             "description": "In progress: \"Q3 4:12\"."
+          },
+          "onCourt": {
+            "type": "boolean",
+            "description": "In progress: he is on the court, as of the last read of his game. Left out when he isn't."
           },
           "remaining": {
             "type": "number",

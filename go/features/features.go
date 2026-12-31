@@ -5269,6 +5269,9 @@ type LiveStats struct {
 	Period *int `json:"period,omitzero"`
 
 	GameClock *string `json:"game_clock,omitzero"`
+
+	// On the court when his game was last read.
+	OnCourt bool `json:"on_court"`
 }
 
 // LineupState: ESPN's lineup for one day.
@@ -5472,6 +5475,9 @@ type DayGameIn struct {
 
 	// In progress: "Q3 4:12".
 	Clock *string `json:"clock,omitzero"`
+
+	// In progress: he is on the court, as of the last read of his game. Left out when he isn't.
+	OnCourt *bool `json:"onCourt,omitzero"`
 
 	// Share of the game still to play: 1 before tip, 0 at the final.
 	Remaining float64 `json:"remaining"`
@@ -5704,6 +5710,9 @@ type DayGame struct {
 	// In progress: "Q3 4:12".
 	Clock *string `json:"clock"`
 
+	// In progress: he is on the court, as of the last read of his game. Left out when he isn't.
+	OnCourt *bool `json:"onCourt,omitzero"`
+
 	// Share of the game still to play: 1 before tip, 0 at the final.
 	Remaining float64 `json:"remaining"`
 
@@ -5894,6 +5903,9 @@ type GridCell struct {
 
 	// Tip time ("19:30" ET) or the game clock.
 	Note *string `json:"note"`
+
+	// His game is on and he is on the court, as of the last read of it. Left out when he isn't.
+	OnCourt *bool `json:"onCourt,omitzero"`
 
 	// The day the tip is on: the game's own date where it says one, else the lineup day's.
 	Date *string `json:"date,omitzero"`

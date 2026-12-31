@@ -272,6 +272,11 @@ export interface LiveSheetLine {
   fg3a: number;
   ftm: number;
   fta: number;
+  /**
+   * on the court when the box score was last read: never at a break, before the tip or once the game
+   * is over
+   */
+  on_court?: boolean | null;
   /** when the line was written, which every run does: UTC, written without an offset */
   last_updated: string | null;
 }
