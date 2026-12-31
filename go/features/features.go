@@ -284,6 +284,22 @@ const (
 	GameStatusFinal GameStatus = "final"
 )
 
+// PreviewedSeat: Whose spot a previewed free agent may have on a day whose lineup is set.
+type PreviewedSeat string
+
+const (
+	// Whichever is worth most: the user sets the lineup around him himself.
+	PreviewedSeatBest PreviewedSeat = "best"
+
+	// An open one, else that of a starter with no game: how a pickup scheduled to start is seated when it
+	// is made. A starter who plays never sits for him, and he stays on the bench when a better player of
+	// yours there would have the spot.
+	PreviewedSeatIdle PreviewedSeat = "idle"
+
+	// An open one only: nobody moves for him.
+	PreviewedSeatOpen PreviewedSeat = "open"
+)
+
 // DayKind: Whether a day is over, today, or still to come.
 type DayKind string
 
@@ -5399,6 +5415,9 @@ type PreviewedAdd struct {
 
 	// The day he leaves again (exclusive), for one stretch of a lane; None: he stays.
 	Until *int `json:"until,omitzero"`
+
+	// Left out, it reads as "best".
+	Takes *PreviewedSeat `json:"takes,omitzero"`
 }
 
 // SourcePlayerIn: One player over the week.
@@ -6359,6 +6378,10 @@ type AddPickIn struct {
 	// The day it is scheduled for; none made now.
 	From *int `json:"from,omitzero"`
 
+	// Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no
+	// game.
+	Bench bool `json:"bench"`
+
 	// The staged drop it took over by dropping the same player, given back when it is let go.
 	Took *int `json:"took,omitzero"`
 }
@@ -6568,6 +6591,10 @@ type AddPick struct {
 	// The day it is scheduled for; none made now.
 	From *int `json:"from"`
 
+	// Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no
+	// game.
+	Bench bool `json:"bench"`
+
 	// The staged drop it took over by dropping the same player, given back when it is let go.
 	Took *int `json:"took"`
 }
@@ -6656,6 +6683,16 @@ type TrayAdd struct {
 
 	// When a scheduled one is made, in words.
 	Timing *string `json:"timing"`
+
+	// The lineup is full on a scheduled one's day, and he can start all the same: `AddPick::bench` says
+	// whether he does.
+	Choice bool `json:"choice"`
+
+	// The starter with no game who sits if he starts; none when others only shift to make room.
+	Over *NamedPlayer `json:"over"`
+
+	// He joins the bench on his day, and nobody sits for him.
+	Benched bool `json:"benched"`
 
 	Gain float64 `json:"gain"`
 
@@ -7824,6 +7861,10 @@ type WriteOpAdd struct {
 	Fa int `json:"fa"`
 
 	Drop *int `json:"drop,omitzero"`
+
+	// Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no
+	// game.
+	Bench bool `json:"bench"`
 }
 
 // WriteOpIr: An injured player to an IR spot.
@@ -7910,6 +7951,16 @@ type WritePlan struct {
 
 	// Scheduled for a later day, not made now.
 	Scheduled bool `json:"scheduled"`
+
+	// The lineup is full on a scheduled pickup's day, and he can start all the same; `benched` says
+	// whether he does.
+	Choice bool `json:"choice"`
+
+	// The starter with no game who sits if he starts; none when others only shift to make room.
+	Over *WritePlanPlayer `json:"over"`
+
+	// He joins the bench on his day, and nobody sits for him.
+	Benched bool `json:"benched"`
 
 	// What it does to the week, as projected.
 	Gain *float64 `json:"gain"`
@@ -8022,7 +8073,8 @@ type PlannedWriteTransact struct {
 }
 
 // PlannedWriteSchedule: A pickup for a later day, made before that day's games
-// (`ScheduledPickupService.schedule`).
+// (`ScheduledPickupService.schedule`). `start_over_idle`: on a full lineup he starts over a starter
+// with no game, which the plan has to have said (`Plan::choice`).
 type PlannedWriteSchedule struct {
 	// Always "schedule".
 	Kind string `json:"kind"`
@@ -8034,6 +8086,8 @@ type PlannedWriteSchedule struct {
 	Day int `json:"day"`
 
 	ScoringPeriodID int `json:"scoring_period_id"`
+
+	StartOverIdle bool `json:"start_over_idle"`
 }
 
 // PlannedWriteCancel: A pickup still to be made, called off (`ScheduledPickupService.cancel`).

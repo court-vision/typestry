@@ -175,6 +175,19 @@ export type GameStatus =
   | "live"
   | "final";
 
+/** Whose spot a previewed free agent may have on a day whose lineup is set. */
+export type PreviewedSeat =
+  /** Whichever is worth most: the user sets the lineup around him himself. */
+  | "best"
+  /**
+   * An open one, else that of a starter with no game: how a pickup scheduled to start is seated when
+   * it is made. A starter who plays never sits for him, and he stays on the bench when a better player
+   * of yours there would have the spot.
+   */
+  | "idle"
+  /** An open one only: nobody moves for him. */
+  | "open";
+
 /** Whether a day is over, today, or still to come. */
 export type DayKind =
   | "past"
@@ -4048,6 +4061,8 @@ export interface PreviewedAdd {
   from?: number | null;
   /** The day he leaves again (exclusive), for one stretch of a lane; None: he stays. */
   until?: number | null;
+  /** Left out, it reads as "best". */
+  takes?: PreviewedSeat;
 }
 
 /** One player over the week. */
@@ -4762,6 +4777,11 @@ export interface AddPickIn {
   drop?: number | null;
   /** The day it is scheduled for; none made now. */
   from?: number | null;
+  /**
+   * Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no
+   * game.
+   */
+  bench?: boolean;
   /** The staged drop it took over by dropping the same player, given back when it is let go. */
   took?: number | null;
 }
@@ -4917,6 +4937,11 @@ export interface AddPick {
   drop: number | null;
   /** The day it is scheduled for; none made now. */
   from: number | null;
+  /**
+   * Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no
+   * game.
+   */
+  bench: boolean;
   /** The staged drop it took over by dropping the same player, given back when it is let go. */
   took: number | null;
 }
@@ -4983,6 +5008,15 @@ export interface TrayAdd {
   games: number;
   /** When a scheduled one is made, in words. */
   timing: string | null;
+  /**
+   * The lineup is full on a scheduled one's day, and he can start all the same: `AddPick::bench` says
+   * whether he does.
+   */
+  choice: boolean;
+  /** The starter with no game who sits if he starts; none when others only shift to make room. */
+  over: NamedPlayer | null;
+  /** He joins the bench on his day, and nobody sits for him. */
+  benched: boolean;
   gain: number;
   /** Made now, then on each later day he plays. */
   timings: AddTiming[];
@@ -5861,6 +5895,11 @@ export interface WriteOpAdd {
   kind: "add";
   fa: number;
   drop?: number | null;
+  /**
+   * Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no
+   * game.
+   */
+  bench?: boolean;
 }
 
 /** An injured player to an IR spot. */
@@ -5927,6 +5966,15 @@ export interface WritePlan {
   leaves: string | null;
   /** Scheduled for a later day, not made now. */
   scheduled: boolean;
+  /**
+   * The lineup is full on a scheduled pickup's day, and he can start all the same; `benched` says
+   * whether he does.
+   */
+  choice: boolean;
+  /** The starter with no game who sits if he starts; none when others only shift to make room. */
+  over: WritePlanPlayer | null;
+  /** He joins the bench on his day, and nobody sits for him. */
+  benched: boolean;
   /** What it does to the week, as projected. */
   gain: number | null;
   /** Adds left this matchup before this one. */
@@ -6006,13 +6054,18 @@ export interface PlannedWriteTransact {
   roster_version: string;
 }
 
-/** A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`). */
+/**
+ * A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`).
+ * `start_over_idle`: on a full lineup he starts over a starter with no game, which the plan has to
+ * have said (`Plan::choice`).
+ */
 export interface PlannedWriteSchedule {
   kind: "schedule";
   add: number;
   drop: number | null;
   day: number;
   scoring_period_id: number;
+  start_over_idle: boolean;
 }
 
 /** A pickup still to be made, called off (`ScheduledPickupService.cancel`). */
