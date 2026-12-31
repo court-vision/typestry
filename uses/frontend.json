@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-31T20:08:48Z",
+ "at": "2026-12-31T20:11:29Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -210,6 +210,7 @@
       "DraftSessionResponse",
       "DraftSessionUpdate",
       "DraftStackResp",
+      "DraftSyncConflict",
       "DraftedPlayer",
       "ESPNMarketData",
       "ESPNMarketMovementData",
@@ -2280,7 +2281,8 @@
       },
       "DimeDraftNoteReq": {
        "sent": [
-        "kind"
+        "kind",
+        "wait"
        ]
       },
       "DimeDraftNoteResp": {
@@ -2309,6 +2311,7 @@
         "switched_off"
        ],
        "sent": [
+        "available",
         "chat_id",
         "notes",
         "running",
@@ -2322,6 +2325,7 @@
       },
       "DimeDraftSeat": {
        "read": [
+        "espn",
         "live",
         "reason",
         "state"
@@ -2531,12 +2535,18 @@
       },
       "DraftInitSyncResp": {
        "read": [
+        "conflicts",
         "draft_state",
         "espn_front",
         "espn_league_id",
         "espn_team_id",
         "league_adopted",
         "league_adoption_error",
+        "session"
+       ],
+       "sent": [
+        "conflicts",
+        "espn_front",
         "session"
        ]
       },
@@ -2646,6 +2656,7 @@
       "DraftPickResp": {
        "read": [
         "by_me",
+        "created_at",
         "espn_player_id",
         "overall_pick",
         "player_id",
@@ -2870,6 +2881,12 @@
        "read": [
         "count",
         "team"
+       ]
+      },
+      "DraftSyncConflict": {
+       "read": [
+        "espn_player_id",
+        "pick_number"
        ]
       },
       "DraftedPlayer": {
