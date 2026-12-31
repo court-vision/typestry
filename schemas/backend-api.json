@@ -21632,6 +21632,19 @@
               }
             ]
           },
+          "expected_return": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day ESPN expects him back as of now, for a flagged player; null when it gives none",
+            "title": "Expected Return"
+          },
           "games": {
             "anyOf": [
               {
@@ -21717,6 +21730,7 @@
           "team",
           "position",
           "injury_status",
+          "expected_return",
           "season_gp",
           "games",
           "points",
@@ -24022,6 +24036,19 @@
             "title": "Blk",
             "type": "number"
           },
+          "expected_return": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day ESPN expects him back, while he is hurt; null when it gives none",
+            "title": "Expected Return"
+          },
           "fg3_pct": {
             "anyOf": [
               {
@@ -24125,7 +24152,8 @@
           "fg_pct",
           "fg3_pct",
           "ft_pct",
-          "injury_status"
+          "injury_status",
+          "expected_return"
         ],
         "title": "NBATeamRosterPlayer",
         "type": "object"
