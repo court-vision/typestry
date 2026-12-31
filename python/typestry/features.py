@@ -633,6 +633,7 @@ class Benchmark(TypedDict):
     line: float | None
     best: float | None
     worst: float | None
+    average: float | None
     # The teams measured.
     teams: int
 
@@ -692,6 +693,7 @@ class MatchupProjection(TypedDict):
     line: float | None
     best: float | None
     worst: float | None
+    average: float | None
     # The teams measured.
     teams: int
     # Your opponent's name; null when it isn't known yet.
@@ -702,6 +704,18 @@ class MatchupProjection(TypedDict):
     result: MatchupResult | None
     # Your chance to win; null once it is final.
     win_chance: float | None
+    # What every roster has or is heading for, in the rosters' order: what the benchmark is of.
+    scores: list[TeamScore]
+
+
+class TeamScore(TypedDict):
+    """A roster's points in one matchup."""
+
+    league_team_id: int
+    # Its score once it is final; before that, what it has and what the rest is expected to add.
+    score: float
+    # What of that it has already.
+    so_far: float
 
 
 class EngineState(TypedDict):
@@ -755,6 +769,9 @@ class LeagueValues(TypedDict):
     edge: StartersEdge | None
     # Best players first.
     tiers: list[Tier]
+    # The same by what each player adds to his own roster's lineup (`started`): one roster's come to what its
+    # lineup scores, so what is ahead or behind here is of the teams' points.
+    lineup_tiers: list[Tier]
     # The engine state it was priced from.
     engine: EngineState
     # How long it took to work out, in milliseconds.
