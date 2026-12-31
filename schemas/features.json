@@ -10594,6 +10594,11 @@
             "description": "The day it is scheduled for; none made now.",
             "default": null
           },
+          "bench": {
+            "type": "boolean",
+            "description": "Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no game.",
+            "default": false
+          },
           "took": {
             "type": [
               "integer",
@@ -10608,6 +10613,7 @@
           "player",
           "drop",
           "from",
+          "bench",
           "took"
         ],
         "description": "A free agent picked up: kept in the tray, or previewed under the pointer."
@@ -10890,6 +10896,25 @@
             ],
             "description": "When a scheduled one is made, in words."
           },
+          "choice": {
+            "type": "boolean",
+            "description": "The lineup is full on a scheduled one's day, and he can start all the same: `AddPick::bench` says\nwhether he does."
+          },
+          "over": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The starter with no game who sits if he starts; none when others only shift to make room."
+          },
+          "benched": {
+            "type": "boolean",
+            "description": "He joins the bench on his day, and nobody sits for him."
+          },
           "gain": {
             "type": "number",
             "format": "double"
@@ -10917,6 +10942,9 @@
           "lands",
           "games",
           "timing",
+          "choice",
+          "over",
+          "benched",
           "gain",
           "timings",
           "refusal"
@@ -13406,6 +13434,25 @@
             "type": "boolean",
             "description": "Scheduled for a later day, not made now."
           },
+          "choice": {
+            "type": "boolean",
+            "description": "The lineup is full on a scheduled pickup's day, and he can start all the same; `benched` says\nwhether he does."
+          },
+          "over": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WritePlanPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The starter with no game who sits if he starts; none when others only shift to make room."
+          },
+          "benched": {
+            "type": "boolean",
+            "description": "He joins the bench on his day, and nobody sits for him."
+          },
           "gain": {
             "type": [
               "number",
@@ -13436,6 +13483,9 @@
           "timing",
           "leaves",
           "scheduled",
+          "choice",
+          "over",
+          "benched",
           "gain",
           "addsLeft"
         ],
@@ -13673,6 +13723,9 @@
               "scoring_period_id": {
                 "type": "integer",
                 "format": "int64"
+              },
+              "start_over_idle": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -13680,9 +13733,10 @@
               "add",
               "drop",
               "day",
-              "scoring_period_id"
+              "scoring_period_id",
+              "start_over_idle"
             ],
-            "description": "A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`)."
+            "description": "A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`).\n`start_over_idle`: on a full lineup he starts over a starter with no game, which the plan has to have\nsaid (`Plan::choice`)."
           },
           {
             "type": "object",
@@ -19430,6 +19484,10 @@
             "minimum": 0,
             "description": "The day he leaves again (exclusive), for one stretch of a lane; None: he stays.",
             "default": null
+          },
+          "takes": {
+            "$ref": "#/components/schemas/PreviewedSeat",
+            "default": "best"
           }
         },
         "required": [
@@ -19718,6 +19776,26 @@
           "verdict"
         ],
         "description": "Our verdict on a player's game, with what decided it."
+      },
+      "PreviewedSeat": {
+        "oneOf": [
+          {
+            "type": "string",
+            "const": "best",
+            "description": "Whichever is worth most: the user sets the lineup around him himself."
+          },
+          {
+            "type": "string",
+            "const": "idle",
+            "description": "An open one, else that of a starter with no game: how a pickup scheduled to start is seated when it\nis made. A starter who plays never sits for him, and he stays on the bench when a better player of\nyours there would have the spot."
+          },
+          {
+            "type": "string",
+            "const": "open",
+            "description": "An open one only: nobody moves for him."
+          }
+        ],
+        "description": "Whose spot a previewed free agent may have on a day whose lineup is set."
       },
       "TerminalAsk": {
         "type": "object",
@@ -20522,6 +20600,11 @@
             "minimum": 0,
             "description": "The day it is scheduled for; none made now.",
             "default": null
+          },
+          "bench": {
+            "type": "boolean",
+            "description": "Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no game.",
+            "default": false
           },
           "took": {
             "type": [
@@ -21688,6 +21771,11 @@
                 ],
                 "format": "int64",
                 "default": null
+              },
+              "bench": {
+                "type": "boolean",
+                "description": "Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no\ngame.",
+                "default": false
               }
             },
             "required": [

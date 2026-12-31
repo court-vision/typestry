@@ -194,6 +194,18 @@ type GameStatus = Literal[
     "final",
 ]
 
+# Whose spot a previewed free agent may have on a day whose lineup is set.
+type PreviewedSeat = Literal[
+    # Whichever is worth most: the user sets the lineup around him himself.
+    "best",
+    # An open one, else that of a starter with no game: how a pickup scheduled to start is seated when it is
+    # made. A starter who plays never sits for him, and he stays on the bench when a better player of yours
+    # there would have the spot.
+    "idle",
+    # An open one only: nobody moves for him.
+    "open",
+]
+
 # Whether a day is over, today, or still to come.
 type DayKind = Literal[
     "past",
@@ -4152,6 +4164,8 @@ PreviewedAdd = TypedDict("PreviewedAdd", {
     "from": "NotRequired[int | None]",
     # The day he leaves again (exclusive), for one stretch of a lane; None: he stays.
     "until": "NotRequired[int | None]",
+    # Left out, it reads as "best".
+    "takes": "NotRequired[PreviewedSeat]",
 })
 
 
@@ -4871,6 +4885,8 @@ AddPickIn = TypedDict("AddPickIn", {
     "drop": "NotRequired[int | None]",
     # The day it is scheduled for; none made now.
     "from": "NotRequired[int | None]",
+    # Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no game.
+    "bench": "NotRequired[bool]",
     # The staged drop it took over by dropping the same player, given back when it is let go.
     "took": "NotRequired[int | None]",
 })
@@ -5037,6 +5053,8 @@ AddPick = TypedDict("AddPick", {
     "drop": "int | None",
     # The day it is scheduled for; none made now.
     "from": "int | None",
+    # Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no game.
+    "bench": "bool",
     # The staged drop it took over by dropping the same player, given back when it is let go.
     "took": "int | None",
 })
@@ -5109,6 +5127,13 @@ TrayAdd = TypedDict("TrayAdd", {
     "games": "int",
     # When a scheduled one is made, in words.
     "timing": "str | None",
+    # The lineup is full on a scheduled one's day, and he can start all the same: `AddPick::bench` says
+    # whether he does.
+    "choice": "bool",
+    # The starter with no game who sits if he starts; none when others only shift to make room.
+    "over": "NamedPlayer | None",
+    # He joins the bench on his day, and nobody sits for him.
+    "benched": "bool",
     "gain": "float",
     # Made now, then on each later day he plays.
     "timings": "list[AddTiming]",
@@ -6008,6 +6033,8 @@ class WriteOpAdd(TypedDict):
     kind: Literal["add"]
     fa: int
     drop: NotRequired[int | None]
+    # Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no game.
+    bench: NotRequired[bool]
 
 
 class WriteOpIr(TypedDict):
@@ -6078,6 +6105,13 @@ class WritePlan(TypedDict):
     leaves: str | None
     # Scheduled for a later day, not made now.
     scheduled: bool
+    # The lineup is full on a scheduled pickup's day, and he can start all the same; `benched` says whether he
+    # does.
+    choice: bool
+    # The starter with no game who sits if he starts; none when others only shift to make room.
+    over: WritePlanPlayer | None
+    # He joins the bench on his day, and nobody sits for him.
+    benched: bool
     # What it does to the week, as projected.
     gain: float | None
     # Adds left this matchup before this one.
@@ -6166,13 +6200,17 @@ class PlannedWriteTransact(TypedDict):
 
 
 class PlannedWriteSchedule(TypedDict):
-    """A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`)."""
+    """A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`).
+    `start_over_idle`: on a full lineup he starts over a starter with no game, which the plan has to
+    have said (`Plan::choice`).
+    """
 
     kind: Literal["schedule"]
     add: int
     drop: int | None
     day: int
     scoring_period_id: int
+    start_over_idle: bool
 
 
 class PlannedWriteCancel(TypedDict):
