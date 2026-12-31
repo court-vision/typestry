@@ -2095,6 +2095,9 @@ type DayRequest struct {
 	// Players Dime expects to miss the day: out for the fill. Left out, it reads as [].
 	Sitting []int `json:"sitting,omitzero"`
 
+	// Your limit on a stat in the day's matchup, in a league that has one: a pitching staff's starts.
+	Limit *LimitAhead `json:"limit,omitzero"`
+
 	Fill *FillAsk `json:"fill,omitzero"`
 
 	Ir *IrAsk `json:"ir,omitzero"`
@@ -2164,6 +2167,29 @@ type StatusIn struct {
 	Status *string `json:"status,omitzero"`
 
 	Previous *string `json:"previous,omitzero"`
+}
+
+// LimitAhead: Your side's limit in the matchup a day is in.
+type LimitAhead struct {
+	Limit StatLimit `json:"limit"`
+
+	// The matchup's last day: what isn't used by then is lost. (YYYY-MM-DD)
+	LastDay string `json:"last_day"`
+}
+
+// StatLimit: The most of a stat a side may use in a matchup, and what it has used.
+type StatLimit struct {
+	// The stat, as a player's line names it: a pitcher's starts.
+	Stat string `json:"stat"`
+
+	// The day that begins with this many used, or more, counts none of it.
+	Most float64 `json:"most"`
+
+	// Used on the days before today (before the board's day, on a day's board).
+	Before float64 `json:"before"`
+
+	// Used today so far: a start does once its game has begun.
+	Today float64 `json:"today"`
 }
 
 // FillAsk: Ask for the day's best lineup.
@@ -3153,6 +3179,12 @@ type StreamRequest struct {
 	Players []StreamFreeAgent `json:"players"`
 
 	Swap *SwapAsk `json:"swap,omitzero"`
+
+	// Your limit on a stat in the matchup, in a league that has one: a pitching staff's starts.
+	Limit *LimitAhead `json:"limit,omitzero"`
+
+	// With a limit: the players whose starts it is kept for, yours. Left out, it reads as [].
+	Staff []StaffIn `json:"staff,omitzero"`
 }
 
 // StreamFreeAgent: A free agent as the backend reads him.
@@ -3223,6 +3255,14 @@ type SwapDropIn struct {
 	Projected *float64 `json:"projected,omitzero"`
 
 	DefaultPosition *int `json:"default_position,omitzero"`
+}
+
+// StaffIn: One of your players, whose starts use up the league's limit.
+type StaffIn struct {
+	NBAID int `json:"nba_id"`
+
+	// His game of the fantasy day has begun: a start in it is among those used.
+	Begun bool `json:"begun"`
 }
 
 // StreamAnswer: The free agents priced, best pickup first, and the day's swap.
@@ -3365,6 +3405,13 @@ type MatchupRequest struct {
 
 	// Left out, it reads as [].
 	Moves []WhatifMoveIn `json:"moves,omitzero"`
+
+	// Each side's limit on a stat, yours and the opponent's, in a league that has one: a pitching staff's
+	// starts.
+	Limit []StatLimit `json:"limit,omitzero"`
+
+	// A category league's least of a stat, where it has one: its innings.
+	Minimum *StatMinimum `json:"minimum,omitzero"`
 }
 
 // SideTotals: A side's totals so far, as the matchup read holds them.
@@ -3393,7 +3440,8 @@ type SidePlayer struct {
 	Counts *bool `json:"counts,omitzero"`
 
 	// A category league: our stored line per game (stat key -> per game), what each of his games adds
-	// when the engine doesn't price them. None adds nothing.
+	// when the engine doesn't price them. None adds nothing. With a `limit` it says in any league how
+	// much of the limited stat they use.
 	Line map[string]float64 `json:"line,omitzero"`
 
 	// His game on the fantasy day is in progress: the share of it still to play (0 to 1). That game
@@ -3409,6 +3457,20 @@ type WhatifMoveIn struct {
 	Add *int `json:"add,omitzero"`
 
 	Drop *int `json:"drop,omitzero"`
+}
+
+// StatMinimum: The least of a stat a side has to reach in a matchup.
+type StatMinimum struct {
+	// The stat, as a player's line names it: a pitcher's outs.
+	Stat string `json:"stat"`
+
+	Least float64 `json:"least"`
+
+	// What each side has so far: yours, the opponent's.
+	SoFar []float64 `json:"so_far"`
+
+	// The categories a side that ends short of it loses.
+	Loses []string `json:"loses"`
 }
 
 // MatchupAnswer: Both sides' projected finals and the chance of winning, with and without the moves.
@@ -3430,6 +3492,13 @@ type MatchupAnswer struct {
 
 	// A category league's totals and records; None in a points league.
 	Categories *CategoryFigures `json:"categories"`
+
+	// What each side is projected to use of the limited stat, when the request has a limit.
+	Limit *CategoryRow `json:"limit,omitzero"`
+
+	// What each side is projected to end with of the stat it needs the least of, when the request has a
+	// minimum.
+	Minimum *CategoryRow `json:"minimum,omitzero"`
 
 	// The engine state it was priced from.
 	Engine *EngineState `json:"engine"`
