@@ -9226,7 +9226,7 @@
               "type": "number",
               "format": "double"
             },
-            "description": "By the sport's stat keys: \"pass_yds\", \"rush_td\"."
+            "description": "By the sport's stat keys: \"pass_yds\", \"rush_td\". Basketball's has only what a category league scores that\nhas no column: the threes tried (\"fg3a\") behind its 3P%."
           }
         },
         "required": [
@@ -18796,6 +18796,13 @@
             "format": "double",
             "default": null
           },
+          "fg3a": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
           "ftm": {
             "type": [
               "number",
@@ -19142,6 +19149,13 @@
             "type": "number",
             "format": "double",
             "default": 0.0
+          },
+          "live_fg3a": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           },
           "live_ftm": {
             "type": "number",
@@ -19805,7 +19819,7 @@
               "type": "number",
               "format": "double"
             },
-            "description": "By the sport's stat keys: \"pass_yds\", \"rush_td\"."
+            "description": "By the sport's stat keys: \"pass_yds\", \"rush_td\". Basketball's has only what a category league scores that\nhas no column: the threes tried (\"fg3a\") behind its 3P%."
           }
         },
         "required": [

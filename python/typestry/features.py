@@ -3939,6 +3939,7 @@ class DayEntry(TypedDict):
     fgm: NotRequired[float | None]
     fga: NotRequired[float | None]
     fg3m: NotRequired[float | None]
+    fg3a: NotRequired[float | None]
     ftm: NotRequired[float | None]
     fta: NotRequired[float | None]
     # His box score in a sport other than basketball: "pass_yds", "rush_td".
@@ -4033,6 +4034,7 @@ class LiveStats(TypedDict):
     live_fgm: NotRequired[float]
     live_fga: NotRequired[float]
     live_fg3m: NotRequired[float]
+    live_fg3a: NotRequired[float | None]
     live_ftm: NotRequired[float]
     live_fta: NotRequired[float]
     # His box score in a sport other than basketball, as `DayEntry` has it.
@@ -4221,7 +4223,8 @@ class BoxScoreIn(TypedDict):
     ftm: float
     fta: float
     fg3m: float
-    # By the sport's stat keys: "pass_yds", "rush_td".
+    # By the sport's stat keys: "pass_yds", "rush_td". Basketball's has only what a category league scores
+    # that has no column: the threes tried ("fg3a") behind its 3P%.
     stats: NotRequired[dict[str, float]]
 
 
@@ -4390,7 +4393,8 @@ class BoxScore(TypedDict):
     ftm: float
     fta: float
     fg3m: float
-    # By the sport's stat keys: "pass_yds", "rush_td".
+    # By the sport's stat keys: "pass_yds", "rush_td". Basketball's has only what a category league scores
+    # that has no column: the threes tried ("fg3a") behind its 3P%.
     stats: NotRequired[dict[str, float]]
 
 

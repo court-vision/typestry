@@ -3837,6 +3837,7 @@ export interface DayEntry {
   fgm?: number | null;
   fga?: number | null;
   fg3m?: number | null;
+  fg3a?: number | null;
   ftm?: number | null;
   fta?: number | null;
   /** His box score in a sport other than basketball: "pass_yds", "rush_td". */
@@ -3924,6 +3925,7 @@ export interface LiveStats {
   live_fgm?: number;
   live_fga?: number;
   live_fg3m?: number;
+  live_fg3a?: number | null;
   live_ftm?: number;
   live_fta?: number;
   /** His box score in a sport other than basketball, as `DayEntry` has it. */
@@ -4114,7 +4116,10 @@ export interface BoxScoreIn {
   ftm: number;
   fta: number;
   fg3m: number;
-  /** By the sport's stat keys: "pass_yds", "rush_td". */
+  /**
+   * By the sport's stat keys: "pass_yds", "rush_td". Basketball's has only what a category league
+   * scores that has no column: the threes tried ("fg3a") behind its 3P%.
+   */
   stats?: { [key: string]: number };
 }
 
@@ -4280,7 +4285,10 @@ export interface BoxScore {
   ftm: number;
   fta: number;
   fg3m: number;
-  /** By the sport's stat keys: "pass_yds", "rush_td". */
+  /**
+   * By the sport's stat keys: "pass_yds", "rush_td". Basketball's has only what a category league
+   * scores that has no column: the threes tried ("fg3a") behind its 3P%.
+   */
   stats?: { [key: string]: number };
 }
 

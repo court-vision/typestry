@@ -5102,6 +5102,8 @@ type DayEntry struct {
 
 	Fg3M *float64 `json:"fg3m,omitzero"`
 
+	Fg3A *float64 `json:"fg3a,omitzero"`
+
 	Ftm *float64 `json:"ftm,omitzero"`
 
 	Fta *float64 `json:"fta,omitzero"`
@@ -5231,6 +5233,8 @@ type LiveStats struct {
 	LiveFga float64 `json:"live_fga"`
 
 	LiveFg3M float64 `json:"live_fg3m"`
+
+	LiveFg3A *float64 `json:"live_fg3a,omitzero"`
 
 	LiveFtm float64 `json:"live_ftm"`
 
@@ -5488,7 +5492,8 @@ type BoxScoreIn struct {
 
 	Fg3M float64 `json:"fg3m"`
 
-	// By the sport's stat keys: "pass_yds", "rush_td".
+	// By the sport's stat keys: "pass_yds", "rush_td". Basketball's has only what a category league
+	// scores that has no column: the threes tried ("fg3a") behind its 3P%.
 	Stats map[string]float64 `json:"stats,omitzero"`
 }
 
@@ -5718,7 +5723,8 @@ type BoxScore struct {
 
 	Fg3M float64 `json:"fg3m"`
 
-	// By the sport's stat keys: "pass_yds", "rush_td".
+	// By the sport's stat keys: "pass_yds", "rush_td". Basketball's has only what a category league
+	// scores that has no column: the threes tried ("fg3a") behind its 3P%.
 	Stats map[string]float64 `json:"stats,omitzero"`
 }
 
