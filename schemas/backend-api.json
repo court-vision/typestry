@@ -21128,6 +21128,11 @@
             "title": "Min",
             "type": "integer"
           },
+          "on_court": {
+            "default": false,
+            "title": "On Court",
+            "type": "boolean"
+          },
           "period": {
             "anyOf": [
               {
@@ -21187,6 +21192,7 @@
           "fg3a",
           "ftm",
           "fta",
+          "on_court",
           "last_updated"
         ],
         "title": "LivePlayerItem",
@@ -27328,6 +27334,11 @@
             "title": "Nba Player Id",
             "type": "integer"
           },
+          "on_court": {
+            "default": false,
+            "title": "On Court",
+            "type": "boolean"
+          },
           "period": {
             "anyOf": [
               {
@@ -27374,6 +27385,7 @@
           "game_status",
           "period",
           "game_clock",
+          "on_court",
           "last_updated"
         ],
         "title": "PlayerLiveStats",
