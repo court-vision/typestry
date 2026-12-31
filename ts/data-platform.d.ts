@@ -199,11 +199,6 @@ export interface LiveStatsData {
    * or the night they make up, could not be read: ask again.
    */
   games?: LiveGame[] | null;
-  /**
-   * Nothing was read: for a clock from before it named its games, which then asks every 15 s instead
-   * of every 5. @deprecated It is going away.
-   */
-  quiet?: boolean;
   /** the night as this run left it; null when nothing ran, or when it could not be read back */
   sheet?: LiveSheet | null;
   /**
