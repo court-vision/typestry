@@ -287,6 +287,150 @@
         }
       }
     },
+    "/v1/internal/flows/plans/{plan}/{day}/read": {
+      "post": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Read Plan",
+        "description": "The pipelines that a night or a morning has to run and what each needs, or when they can be read.",
+        "operationId": "read_plan",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "night",
+                "morning"
+              ],
+              "type": "string",
+              "description": "A list of pipelines that are run for a date.",
+              "x-enum-descriptions": [
+                "what a game night leaves to do, by its date: from its last final to the small hours after",
+                "a day's rankings, by its date: the projection, the boards, the scores and the analyst"
+              ],
+              "title": "Plan"
+            }
+          },
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/flows/plans/{plan}/{day}/run": {
+      "post": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Run Planned",
+        "description": "Run one pipeline of a plan now, and say how it went.",
+        "operationId": "run_planned",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "night",
+                "morning"
+              ],
+              "type": "string",
+              "description": "A list of pipelines that are run for a date.",
+              "x-enum-descriptions": [
+                "what a game night leaves to do, by its date: from its last final to the small hours after",
+                "a day's rankings, by its date: the projection, the boards, the scores and the analyst"
+              ],
+              "title": "Plan"
+            }
+          },
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunPipeline"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/internal/flows/calendar/{job}/look": {
       "post": {
         "tags": [
@@ -1694,19 +1838,6 @@
             ],
             "title": "Open Until",
             "description": "a League's: somebody has it open until then; none: nobody has"
-          },
-          "asked_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Asked At",
-            "description": "a League's: somebody has been waiting since then to draw it, so only what they need is asked for, and\nnothing is if it has been since; none: the look is the beat's own"
           }
         },
         "type": "object",
@@ -2023,6 +2154,222 @@
         "title": "NightState",
         "description": "Where a game night stands, as live stats has it. It is a state and not a change: gofer's clock\nsends it on until it is taken, and again when it reads differently, and a repeat changes nothing."
       },
+      "Outcome": {
+        "type": "string",
+        "enum": [
+          "done",
+          "not_ready",
+          "failed",
+          "busy"
+        ],
+        "description": "How a run of a pipeline went.",
+        "x-enum-descriptions": [
+          "it stored what it is for",
+          "its source doesn't have it yet",
+          "it broke",
+          "another run of the same pipeline is going"
+        ]
+      },
+      "Plan": {
+        "properties": {
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStep"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "the pipelines, each after those it follows"
+          },
+          "closes_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closes At",
+            "description": "when nothing is tried again any more"
+          }
+        },
+        "type": "object",
+        "required": [
+          "steps",
+          "closes_at"
+        ],
+        "title": "Plan",
+        "description": "The pipelines to run for a date. The flow runs them one at a time, each once those before it are done, and\ntries again what failed or wasn't ready, until the plan closes."
+      },
+      "PlanAnswer": {
+        "properties": {
+          "said": {
+            "type": "string",
+            "title": "Said",
+            "description": "what was found, in words, for the logs"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Plan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "none: not yet"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "when it can be read, if that is known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "said"
+        ],
+        "title": "PlanAnswer",
+        "description": "A plan, or when it can be read: a night has none while its games are on."
+      },
+      "PlanStep": {
+        "properties": {
+          "pipeline": {
+            "type": "string",
+            "title": "Pipeline",
+            "description": "which one"
+          },
+          "after": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "After",
+            "description": "the pipelines of the plan that have to be done first",
+            "default": []
+          },
+          "without_them_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Without Them At",
+            "description": "when it goes ahead without those; none: it never does"
+          },
+          "not_before": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Before",
+            "description": "when its source has it at the earliest; none: at any time"
+          },
+          "tries": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tries",
+            "description": "how often it may fail; none: as often as there is time for"
+          },
+          "retry_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry Minutes",
+            "description": "how long after a failure it is run again; none: as long as the flow waits for any"
+          },
+          "mark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark",
+            "description": "what each run of it is sent, unread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pipeline"
+        ],
+        "title": "PlanStep",
+        "description": "One pipeline of a plan, and what the flow has to know to run it at the right time."
+      },
+      "PlanStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "PlanStepResp",
+        "description": "The envelope around a plan."
+      },
       "PlaysChange": {
         "properties": {
           "game_id": {
@@ -2087,6 +2434,151 @@
         "title": "Poke",
         "description": "Something the pricing engine reads has changed: it prices again."
       },
+      "RunAnswer": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome",
+            "description": "how it went"
+          },
+          "said": {
+            "type": "string",
+            "title": "Said",
+            "description": "what it did or found, in words, for the logs"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "beside `not_ready`: when the source has it. Beside `done`: it stored what there was, and more is expected\nthen. Never beside the others: a failure has no time of its own"
+          },
+          "reprice": {
+            "type": "boolean",
+            "title": "Reprice",
+            "description": "what the pricing engine reads has moved: it is poked",
+            "default": false
+          },
+          "timed": {
+            "items": {
+              "$ref": "#/components/schemas/Timer"
+            },
+            "type": "array",
+            "title": "Timed",
+            "description": "the times this sets for other objects",
+            "default": []
+          },
+          "came_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CameIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "what the backend is told: that the schedule moved; none: nothing of that kind"
+          },
+          "then": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStep"
+            },
+            "type": "array",
+            "title": "Then",
+            "description": "pipelines that what it stored calls for: they join the plan",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "said"
+        ],
+        "title": "RunAnswer",
+        "description": "How one run went, and what follows from it. When to try again is the flow's to say. A time stands here only\nwhere the source has one."
+      },
+      "RunPipeline": {
+        "properties": {
+          "pipeline": {
+            "type": "string",
+            "title": "Pipeline",
+            "description": "which one"
+          },
+          "mark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark",
+            "description": "its step's mark"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pipeline"
+        ],
+        "title": "RunPipeline",
+        "description": "Run one pipeline of a plan now."
+      },
+      "RunStepResp": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "RunStepResp",
+        "description": "The envelope around a run's answer."
+      },
       "Taken": {
         "properties": {
           "due_at": {
@@ -2133,6 +2625,7 @@
         "enum": [
           "Night",
           "Morning",
+          "Plan",
           "Calendar",
           "Source",
           "NewsReader",
@@ -2143,6 +2636,7 @@
         "x-enum-descriptions": [
           "one game night, by its date: the post-game pipelines",
           "one day's rankings, by its date: the projection, the boards, the scores and the analyst",
+          "a list of pipelines run for one date, by the list's name and the date: `night/2026-12-28`",
           "a job of the calendar, by its name",
           "an outside source, by its name: read on the clock's beat",
           "what the stored news says about a player's next game, read by a model. The key is `nba`",

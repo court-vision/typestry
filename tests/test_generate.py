@@ -61,9 +61,14 @@ def test_only_what_an_operation_uses_is_written(document):
 
 
 def test_what_is_going_away_says_so(document):
+    """In a paragraph of its own, which is where Go's tools look for it."""
     document["components"]["schemas"]["CancelPickup"]["properties"]["quiet"]["deprecated"] = True
     document["paths"]["/pickups/{pickup_id}/cancel"]["post"]["deprecated"] = True
-    assert go(document).count("Deprecated: it is going away.") == 2
+    document["webhooks"]["Pickup/cancel"]["post"]["deprecated"] = True
+    text = go(document)
+    assert text.count("//\n// Deprecated: it is going away.\nfunc CancelPickupPath(") == 1
+    assert text.count('\t//\n\t// Deprecated: it is going away.\n\tPickupCancelCommand = "cancel"') == 1
+    assert "\t// Deprecated: it is going away.\n\tQuiet bool" in text and text.count("Deprecated:") == 3
 
 
 @pytest.mark.skipif(not shutil.which("gofmt"), reason="needs Go")

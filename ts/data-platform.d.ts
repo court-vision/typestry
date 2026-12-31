@@ -60,6 +60,8 @@ export type TimedObject =
   | "Night"
   /** one day's rankings, by its date: the projection, the boards, the scores and the analyst */
   | "Morning"
+  /** a list of pipelines run for one date, by the list's name and the date: `night/2026-12-28` */
+  | "Plan"
   /** a job of the calendar, by its name */
   | "Calendar"
   /** an outside source, by its name: read on the clock's beat */
@@ -93,6 +95,17 @@ export type Verdict =
   | "available"
   /** the sources don't settle it */
   | "unknown";
+
+/** How a run of a pipeline went. */
+export type Outcome =
+  /** it stored what it is for */
+  | "done"
+  /** its source doesn't have it yet */
+  | "not_ready"
+  /** it broke */
+  | "failed"
+  /** another run of the same pipeline is going */
+  | "busy";
 
 /**
  * Where a game night stands, as live stats has it. It is a state and not a change: gofer's clock sends
@@ -364,11 +377,6 @@ export interface Look {
   mark?: string | null;
   /** a League's: somebody has it open until then; none: nobody has (RFC 3339) */
   open_until?: string | null;
-  /**
-   * a League's: somebody has been waiting since then to draw it, so only what they need is asked for,
-   * and nothing is if it has been since; none: the look is the beat's own (RFC 3339)
-   */
-  asked_at?: string | null;
 }
 
 /**
@@ -504,6 +512,95 @@ export interface CameIn {
 export interface LeagueAt {
   league_id: LeagueId;
   version: number;
+}
+
+/** The envelope around a plan. */
+export interface PlanStepResp {
+  status: ApiStatus;
+  message: string;
+  data?: PlanAnswer | null;
+  error_code?: string | null;
+  timestamp?: string | null;
+}
+
+/** A plan, or when it can be read: a night has none while its games are on. */
+export interface PlanAnswer {
+  /** what was found, in words, for the logs */
+  said: string;
+  /** none: not yet */
+  plan?: Plan | null;
+  /** when it can be read, if that is known (RFC 3339) */
+  until?: string | null;
+}
+
+/**
+ * The pipelines to run for a date. The flow runs them one at a time, each once those before it are
+ * done, and tries again what failed or wasn't ready, until the plan closes.
+ */
+export interface Plan {
+  /** the pipelines, each after those it follows */
+  steps: PlanStep[];
+  /** when nothing is tried again any more (RFC 3339) */
+  closes_at: string;
+}
+
+/** One pipeline of a plan, and what the flow has to know to run it at the right time. */
+export interface PlanStep {
+  /** which one */
+  pipeline: string;
+  /** the pipelines of the plan that have to be done first. Left out, it reads as []. */
+  after?: string[];
+  /** when it goes ahead without those; none: it never does (RFC 3339) */
+  without_them_at?: string | null;
+  /** when its source has it at the earliest; none: at any time (RFC 3339) */
+  not_before?: string | null;
+  /** how often it may fail; none: as often as there is time for */
+  tries?: number | null;
+  /** how long after a failure it is run again; none: as long as the flow waits for any */
+  retry_minutes?: number | null;
+  /** what each run of it is sent, unread */
+  mark?: string | null;
+}
+
+/** Run one pipeline of a plan now. */
+export interface RunPipeline {
+  /** which one */
+  pipeline: string;
+  /** its step's mark */
+  mark?: string | null;
+}
+
+/** The envelope around a run's answer. */
+export interface RunStepResp {
+  status: ApiStatus;
+  message: string;
+  data?: RunAnswer | null;
+  error_code?: string | null;
+  timestamp?: string | null;
+}
+
+/**
+ * How one run went, and what follows from it. When to try again is the flow's to say. A time stands
+ * here only where the source has one.
+ */
+export interface RunAnswer {
+  /** how it went */
+  outcome: Outcome;
+  /** what it did or found, in words, for the logs */
+  said: string;
+  /**
+   * beside `not_ready`: when the source has it. Beside `done`: it stored what there was, and more is
+   * expected then. Never beside the others: a failure has no time of its own (RFC 3339)
+   */
+  until?: string | null;
+  /** what the pricing engine reads has moved: it is poked */
+  reprice?: boolean;
+  /** the times this sets for other objects. Left out, it reads as []. */
+  timed?: Timer[];
+  /** what the backend is told: that the schedule moved; none: nothing of that kind */
+  came_in?: CameIn | null;
+  /** pipelines that what it stored calls for: they join the plan. Left out, it reads as []. */
+  then?: PlanStep[];
 }
 
 /** The envelope around the timers. */

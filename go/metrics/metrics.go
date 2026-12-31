@@ -106,9 +106,10 @@ const (
 	// Every point was read.
 	ReadPoints Read = "points"
 
-	// There are too many of them to read, or some are gone, so these are the daily totals. A size is
-	// within 5% then, the window is whole UTC days, a slice of time is a day at least, and what the
-	// totals don't know (first, last, different, maps) is left out.
+	// There are too many of them to read, some are gone, or the daily totals say it as well: these are
+	// those. A size is within 5% then, the window is whole UTC days, and a slice of time is a day at
+	// least. What the totals don't know is left out: first, last, different, maps, and every size in an
+	// answer about some outcomes, or by outcome.
 	ReadDays Read = "days"
 )
 
