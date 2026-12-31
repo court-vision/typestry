@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-31T20:22:04Z",
+ "at": "2026-12-31T20:48:13Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -3987,6 +3987,7 @@
       "LiveRankingsPlayer": {
        "read": [
         "categories",
+        "expected_return",
         "games",
         "injury_status",
         "name",
@@ -4297,6 +4298,7 @@
        "read": [
         "ast",
         "blk",
+        "expected_return",
         "fg_pct",
         "fpts",
         "ft_pct",
@@ -4928,6 +4930,7 @@
       },
       "PlayerStatusData": {
        "read": [
+        "expected_return",
         "injury_detail",
         "injury_type",
         "report_age_days",
