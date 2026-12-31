@@ -3954,6 +3954,8 @@ export interface LiveStats {
   game_status?: number;
   period?: number | null;
   game_clock?: string | null;
+  /** On the court when his game was last read. */
+  on_court?: boolean;
 }
 
 /** ESPN's lineup for one day. */
@@ -4108,6 +4110,8 @@ export interface DayGameIn {
   fpts?: number | null;
   /** In progress: "Q3 4:12". */
   clock?: string | null;
+  /** In progress: he is on the court, as of the last read of his game. Left out when he isn't. */
+  onCourt?: boolean;
   /** Share of the game still to play: 1 before tip, 0 at the final. */
   remaining: number;
   /** Ruled out for this game: our verdict when we hold one, else ESPN's status. */
@@ -4277,6 +4281,8 @@ export interface DayGame {
   fpts: number | null;
   /** In progress: "Q3 4:12". */
   clock: string | null;
+  /** In progress: he is on the court, as of the last read of his game. Left out when he isn't. */
+  onCourt?: boolean;
   /** Share of the game still to play: 1 before tip, 0 at the final. */
   remaining: number;
   /** Ruled out for this game: our verdict when we hold one, else ESPN's status. */
@@ -4413,6 +4419,8 @@ export interface GridCell {
   opp: string | null;
   /** Tip time ("19:30" ET) or the game clock. */
   note: string | null;
+  /** His game is on and he is on the court, as of the last read of it. Left out when he isn't. */
+  onCourt?: boolean;
   /** The day the tip is on: the game's own date where it says one, else the lineup day's. */
   date?: string | null;
   counts: boolean;
