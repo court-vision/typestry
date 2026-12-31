@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-31T22:33:37Z",
+ "at": "2026-12-31T22:55:37Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -3888,7 +3888,6 @@
        "read": [
         "ast",
         "blk",
-        "espn_id",
         "fg3m",
         "fga",
         "fgm",
@@ -3899,6 +3898,7 @@
         "game_id",
         "game_status",
         "min",
+        "on_court",
         "period",
         "player_id",
         "player_name",
@@ -3924,6 +3924,7 @@
         "game_status",
         "last_updated",
         "min",
+        "on_court",
         "period",
         "player_id",
         "player_name",
@@ -6686,7 +6687,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "91e39d9ce6c11958347b77a37c6d55405f8b2480",
+     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
      "names": [
       "GamePlay",
       "LeagueAt",
@@ -6766,6 +6767,7 @@
         "game_status",
         "last_updated",
         "min",
+        "on_court",
         "period",
         "player_id",
         "player_name",
@@ -6788,7 +6790,7 @@
     },
     {
      "document": "features",
-     "pinned": "91e39d9ce6c11958347b77a37c6d55405f8b2480",
+     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
      "names": [
       "AddPick",
       "AddTiming",
@@ -6981,6 +6983,7 @@
         "expected",
         "fpts",
         "line",
+        "onCourt",
         "opp",
         "out",
         "status",
@@ -7134,6 +7137,7 @@
         "expected",
         "line",
         "note",
+        "onCourt",
         "opp",
         "ruling",
         "state",
@@ -7645,7 +7649,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "91e39d9ce6c11958347b77a37c6d55405f8b2480",
+     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
      "names": [
       "DeleteTableResponse",
       "GetTableDataResponse",
