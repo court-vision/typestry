@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2026-12-31T22:27:23Z",
+ "at": "2026-12-31T22:47:27Z",
  "searched": [
   "backend",
   "data-platform",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "8f3e8dad584c8dfe3687b562dadc065588f7d9e4",
+     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
      "names": [
       "ApiStatus",
       "GamePlay",
@@ -168,7 +168,7 @@
     },
     {
      "document": "features",
-     "pinned": "8f3e8dad584c8dfe3687b562dadc065588f7d9e4",
+     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
      "names": [
       "RerunAnswer"
      ],
@@ -187,7 +187,7 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "8f3e8dad584c8dfe3687b562dadc065588f7d9e4",
+     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
      "names": [
       "Account/save",
       "Ask/cancel",
@@ -407,7 +407,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "8f3e8dad584c8dfe3687b562dadc065588f7d9e4",
+     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
      "names": [
       "ApiStatus",
       "CameIn",
@@ -704,7 +704,7 @@
     },
     {
      "document": "features",
-     "pinned": "8f3e8dad584c8dfe3687b562dadc065588f7d9e4",
+     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
      "names": [
       "RerunAnswer",
       "RerunRequest",
@@ -725,7 +725,7 @@
     },
     {
      "document": "metrics",
-     "pinned": "8f3e8dad584c8dfe3687b562dadc065588f7d9e4",
+     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
      "names": [
       "Job",
       "JobDone",
@@ -764,7 +764,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "8f3e8dad584c8dfe3687b562dadc065588f7d9e4",
+     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
      "names": [
       "GamePlay",
       "LeagueAt",
