@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-31T00:38:07Z",
+ "at": "2026-12-31T07:02:59Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -107,6 +107,11 @@
       "ApiKeyListItem",
       "ApiKeyListResp",
       "ApiStatus",
+      "AppKey",
+      "AppKeyReq",
+      "AppKeyResp",
+      "AppMe",
+      "AppMeResp",
       "AppPhone",
       "AppPhonesResp",
       "AppSignInAllowed",
@@ -141,6 +146,7 @@
       "DELETE /v1/internal/ai/conversations/{conversation_id}",
       "DELETE /v1/internal/ai/notes/{note_id}",
       "DELETE /v1/internal/api-keys/{key_id}",
+      "DELETE /v1/internal/app/me",
       "DELETE /v1/internal/app/phones/{phone_id}",
       "DELETE /v1/internal/connections/{connection_id}",
       "DELETE /v1/internal/cv/terminals/{terminal_id}",
@@ -232,6 +238,7 @@
       "GET /v1/internal/ai/timeline",
       "GET /v1/internal/ai/usage",
       "GET /v1/internal/api-keys/",
+      "GET /v1/internal/app/me",
       "GET /v1/internal/app/phones",
       "GET /v1/internal/connections/",
       "GET /v1/internal/connections/{connection_id}/espn/teams",
@@ -434,6 +441,7 @@
       "PATCH /v1/internal/ai/notes/{note_id}",
       "PATCH /v1/internal/drafts/{session_id}",
       "PATCH /v1/internal/teams/{team_id}/stream-lanes/{lane_id}",
+      "POST /v1/app/key",
       "POST /v1/guest",
       "POST /v1/internal/ai/checkins",
       "POST /v1/internal/ai/conversations",
@@ -1833,6 +1841,34 @@
        ]
       },
       "ApiKeyListResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "AppKey": {
+       "read": [
+        "key"
+       ]
+      },
+      "AppKeyReq": {
+       "sent": [
+        "code",
+        "secret"
+       ]
+      },
+      "AppKeyResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "AppMe": {
+       "read": [
+        "email",
+        "name",
+        "user_id"
+       ]
+      },
+      "AppMeResp": {
        "read": [
         "data"
        ]
