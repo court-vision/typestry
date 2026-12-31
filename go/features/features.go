@@ -6913,10 +6913,12 @@ type CategoryCell struct {
 
 // CategoryFinish: Where a category league's week is heading.
 type CategoryFinish struct {
-	// The categories you are projected to win, lose and tie.
+	// The categories you are projected to win, lose and tie. Fewer than the league has when one can't be
+	// projected.
 	Record CategoryRecord `json:"record"`
 
-	// Both sides' projected totals. A category one side has no total in is left out.
+	// Both sides' projected totals. A category that can't be projected, or that one side has no total in,
+	// is left out.
 	Categories []WeekCategory `json:"categories"`
 }
 

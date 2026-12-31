@@ -11679,14 +11679,14 @@
         "properties": {
           "record": {
             "$ref": "#/components/schemas/CategoryRecord",
-            "description": "The categories you are projected to win, lose and tie."
+            "description": "The categories you are projected to win, lose and tie. Fewer than the league has when one can't be projected."
           },
           "categories": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WeekCategory"
             },
-            "description": "Both sides' projected totals. A category one side has no total in is left out."
+            "description": "Both sides' projected totals. A category that can't be projected, or that one side has no total in, is left out."
           }
         },
         "required": [
