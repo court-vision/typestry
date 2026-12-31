@@ -246,12 +246,6 @@ type LiveStatsData struct {
 	// or the night they make up, could not be read: ask again.
 	Games []LiveGame `json:"games,omitzero"`
 
-	// Nothing was read: for a clock from before it named its games, which then asks every 15 s instead of
-	// every 5.
-	//
-	// Deprecated: it is going away.
-	Quiet bool `json:"quiet"`
-
 	// the night as this run left it; null when nothing ran, or when it could not be read back
 	Sheet *LiveSheet `json:"sheet,omitzero"`
 
@@ -837,16 +831,6 @@ func ListLiveGamesPath(sport string) string {
 // LiveStatsResponse.
 func ReadNBAGamesPath() string {
 	return "/v1/internal/live-games/nba"
-}
-
-// TriggerLiveStatsPath is where TriggerLiveStats is served (POST). Read tonight's NBA games that have
-// begun or are about to: a read by hand. The live loop is gofer's clock, which names its games
-// (api/v1/live_games.py). A clock from before it did calls this one, every 5 seconds and every 15
-// after an answer that says `quiet`. Answers a LiveStatsResponse.
-//
-// Deprecated: it is going away.
-func TriggerLiveStatsPath() string {
-	return "/v1/internal/pipelines/live-stats"
 }
 
 // ReadLivePlaysPath is where ReadLivePlays is served (POST). Read the plays of these games and answer
