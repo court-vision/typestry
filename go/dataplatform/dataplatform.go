@@ -829,12 +829,11 @@ func ListLiveGamesPath(sport string) string {
 // nba.live_player_stats, and answer with the night as the read left it. Called every 5 seconds by
 // gofer's clock with the games that are on or about to be. A game that is stored for good isn't read
 // again, and one that was moved to another day isn't read today; the answer's `games` says so. After a
-// read the answer carries the night's `sheet` (services/live_sheet.py), which gofer hands to the live
-// wire for the open screens, and names the games whose plays are due (`plays_due`), which gofer then
-// asks for on their own. It also says where the night stands (`night`): gofer hands that to the
-// night's durable flow, whose post-game work starts when every game is final and stored. The answer is
-// part of this service's contract (schemas/live_stats.py). Takes a LiveGamesAsk, answers a
-// LiveStatsResponse.
+// read the answer carries the night's `sheet`, which gofer hands to the live wire for the open
+// screens, and names the games whose plays are due (`plays_due`), which gofer then asks for on their
+// own. It also says where the night stands (`night`): gofer hands that to the night's durable flow,
+// whose post-game work starts when every game is final and stored. The answer is part of this
+// service's contract (schemas/live_stats.py). Takes a LiveGamesAsk, answers a LiveStatsResponse.
 func ReadNBAGamesPath() string {
 	return "/v1/internal/live-games/nba"
 }
