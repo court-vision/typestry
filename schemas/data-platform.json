@@ -1850,7 +1850,8 @@
               }
             ],
             "title": "Asked At",
-            "description": "a League's: somebody has been waiting since then to draw it, so only what they need is asked for, and\nnothing is if it has been since; none: the look is the beat's own"
+            "description": "a League's: somebody has been waiting since then to draw it. Nobody waits for a look any more",
+            "deprecated": true
           }
         },
         "type": "object",

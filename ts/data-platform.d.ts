@@ -378,8 +378,8 @@ export interface Look {
   /** a League's: somebody has it open until then; none: nobody has (RFC 3339) */
   open_until?: string | null;
   /**
-   * a League's: somebody has been waiting since then to draw it, so only what they need is asked for,
-   * and nothing is if it has been since; none: the look is the beat's own (RFC 3339)
+   * a League's: somebody has been waiting since then to draw it. Nobody waits for a look any more (RFC
+   * 3339) @deprecated It is going away.
    */
   asked_at?: string | null;
 }
