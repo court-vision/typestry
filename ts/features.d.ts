@@ -5258,6 +5258,11 @@ export interface DuelPlayer {
   fpts: number | null;
   projected: boolean;
   /**
+   * What he is expected to finish a game that is on with: what he has, and what the rest of it is
+   * worth.
+   */
+  finishFpts?: number | null;
+  /**
    * Your side only: put there by a staged move; the free agent a previewed add brings in; moved to
    * another spot to make room for him; the player that add drops, in a row of his own.
    */
