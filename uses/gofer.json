@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2026-12-30T23:43:48Z",
+ "at": "2026-12-31T00:30:40Z",
  "searched": [
   "backend",
   "data-platform",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
+     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
      "names": [
       "ApiStatus",
       "GamePlay",
@@ -168,7 +168,7 @@
     },
     {
      "document": "features",
-     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
+     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
      "names": [
       "RerunAnswer"
      ],
@@ -187,7 +187,7 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
+     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
      "names": [
       "Account/save",
       "Ask/cancel",
@@ -195,11 +195,14 @@
       "Ask/schedule",
       "AskAnswer",
       "Calendar/look",
+      "CameIn",
       "CancelAsk",
       "CancelPickup",
       "ChangeLane",
       "Checkin/run",
       "CheckinAnswer",
+      "FactsAnswer",
+      "HeardByTeam",
       "Lane/change",
       "Lane/start",
       "LaneAnswer",
@@ -246,6 +249,7 @@
       "save_settings",
       "start_lane",
       "store_ask",
+      "take_facts",
       "write_pickup"
      ],
      "fields": {
@@ -254,9 +258,34 @@
         "due_at"
        ]
       },
+      "CameIn": {
+       "read": [
+        "news",
+        "schedule_moved",
+        "verdicts"
+       ],
+       "sent": [
+        "news",
+        "schedule_moved",
+        "verdicts"
+       ]
+      },
       "CheckinAnswer": {
        "read": [
         "outcome"
+       ]
+      },
+      "FactsAnswer": {
+       "read": [
+        "did",
+        "heard",
+        "timed"
+       ]
+      },
+      "HeardByTeam": {
+       "read": [
+        "heard",
+        "team_id"
        ]
       },
       "LaneAnswer": {
@@ -389,9 +418,10 @@
     },
     {
      "document": "data-platform",
-     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
+     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
      "names": [
       "ApiStatus",
+      "CameIn",
       "Engine/poke",
       "GamePlay",
       "Heard",
@@ -432,6 +462,13 @@
       "read_timers"
      ],
      "fields": {
+      "CameIn": {
+       "read": [
+        "news",
+        "schedule_moved",
+        "verdicts"
+       ]
+      },
       "GamePlay": {
        "read": [
         "happened_at"
@@ -532,6 +569,7 @@
       },
       "LookAnswer": {
        "read": [
+        "came_in",
         "did",
         "due_at",
         "heard",
@@ -615,7 +653,7 @@
     },
     {
      "document": "features",
-     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
+     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
      "names": [
       "RerunAnswer",
       "RerunRequest",
@@ -636,7 +674,7 @@
     },
     {
      "document": "metrics",
-     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
+     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
      "names": [
       "Job",
       "JobDone",
@@ -675,7 +713,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "3c11547726b283adcadcc3d4c67afd16c5b7f12b",
+     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
      "names": [
       "GamePlay",
       "LeagueAt",
