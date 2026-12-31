@@ -324,6 +324,9 @@ type SchedulePickup struct {
 
 	// whether Dime scheduled it
 	MadeByAutopilot bool `json:"made_by_autopilot"`
+
+	// whether he starts over a starter with no game when that day's lineup is full
+	StartOverIdle bool `json:"start_over_idle"`
 }
 
 // PickupAnswer: What a step or a command answers about one pickup.
