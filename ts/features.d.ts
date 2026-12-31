@@ -1755,12 +1755,19 @@ export interface PersonIn {
   coarse?: string | null;
   /** ESPN's market snapshot carries him. */
   in_market?: boolean;
-  /** ESPN's rank on this league's board: this morning's in season, the snapshot's before. */
+  /**
+   * ESPN's rank on this league's board: this morning's in season, the snapshot's before. For a recap,
+   * that of the day the room was drafted.
+   */
   rank?: number | null;
-  /** The snapshot's rank, which availability falls back to without an ADP. */
+  /**
+   * The snapshot's rank. Nothing reads it any more: `rank` is the snapshot's before the season.
+   * @deprecated It is going away.
+   */
   snapshot_rank?: number | null;
+  /** The preseason crowd's average draft position. In season it decides nothing. */
   adp?: number | null;
-  /** The snapshot's auction value on this league's board: what the recap prices a pick on. */
+  /** ESPN's auction value on the same list as `rank`: what the recap prices a pick on. */
   auction?: number | null;
   /** His ESPN primary position (PG ... C). */
   primary?: string | null;
@@ -2088,7 +2095,7 @@ export interface RecapPick {
   /** What our board says he is worth; None when nothing values him. */
   value: number | null;
   cv_rank: number | null;
-  /** ESPN's rank. */
+  /** ESPN's rank, on the list the room is priced on (`rank` as it was sent). */
   market_rank: number | null;
   adp: number | null;
   /** Our rank less the pick's number: below zero when he lasted past it. */

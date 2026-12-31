@@ -4838,7 +4838,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "ESPN's rank."
+            "description": "ESPN's rank, on the list the room is priced on (`rank` as it was sent)."
           },
           "adp": {
             "type": [
@@ -16168,7 +16168,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "ESPN's rank on this league's board: this morning's in season, the snapshot's before.",
+            "description": "ESPN's rank on this league's board: this morning's in season, the snapshot's before. For a\nrecap, that of the day the room was drafted.",
             "default": null
           },
           "snapshot_rank": {
@@ -16177,8 +16177,9 @@
               "null"
             ],
             "format": "int64",
-            "description": "The snapshot's rank, which availability falls back to without an ADP.",
-            "default": null
+            "description": "The snapshot's rank. Nothing reads it any more: `rank` is the snapshot's before the season.",
+            "default": null,
+            "deprecated": true
           },
           "adp": {
             "type": [
@@ -16186,6 +16187,7 @@
               "null"
             ],
             "format": "double",
+            "description": "The preseason crowd's average draft position. In season it decides nothing.",
             "default": null
           },
           "auction": {
@@ -16194,7 +16196,7 @@
               "null"
             ],
             "format": "double",
-            "description": "The snapshot's auction value on this league's board: what the recap prices a pick on.",
+            "description": "ESPN's auction value on the same list as `rank`: what the recap prices a pick on.",
             "default": null
           },
           "primary": {
