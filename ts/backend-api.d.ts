@@ -6662,29 +6662,6 @@ export interface LivePlayerItem {
   tov: number;
 }
 
-/** GET /v1/live/scoreboard */
-export interface ScoreboardResp {
-  data: ScoreboardData | null;
-  error_code: string | null;
-  message: string;
-  status: ApiStatus;
-  timestamp: string | null;
-}
-
-export interface ScoreboardData {
-  game_count: number;
-  game_date: string;
-  games: ScoreboardGameItem[];
-}
-
-export interface ScoreboardGameItem {
-  game_clock: string | null;
-  game_id: string;
-  game_status: number;
-  game_status_label: string;
-  period: number | null;
-}
-
 /** Response for GET /v1/ownership/trending. */
 export interface OwnershipTrendingResp {
   data: OwnershipTrendingData | null;
