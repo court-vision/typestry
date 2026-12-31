@@ -58,6 +58,13 @@ def _comment(text: str, indent: str = "") -> list[str]:
     return [f"{indent}// {line}" for line in textwrap.wrap(text, 100 - len(indent), break_on_hyphens=False)]
 
 
+def _says(text: str, going: bool, indent: str = "") -> list[str]:
+    """What a name's comment says. That it is going away is a paragraph of its own: only then do Go's tools see it."""
+    paragraphs = [text, "Deprecated: it is going away." if going else ""]
+    said = [_comment(p, indent) for p in paragraphs if p]
+    return [line for i, block in enumerate(said) for line in ([f"{indent}//", *block] if i else block)]
+
+
 def _stop(text: str) -> str:
     return text if not text or text.endswith((".", "?", "!")) else text + "."
 
@@ -140,11 +147,10 @@ def _message(go: str, message: Message, contract: Contract) -> list[str]:
         omit = not (f.required or f.reads_empty)
         of = (_pointer if omit or f.nullable else _type)(f.shape, contract)
         says = f.says + (" (YYYY-MM-DD)" if f.shape.kind == "date" else "")
-        for more in (f'Always "{f.shape.words[0]}".' if f.shape.kind == "words" else "", f.left_out,
-                     "Deprecated: it is going away." if f.deprecated else ""):
+        for more in (f'Always "{f.shape.words[0]}".' if f.shape.kind == "words" else "", f.left_out):
             says = f"{_stop(says)} {more}" if more else says
         tag = f"{f.name},omitzero" if omit else f.name
-        blocks.append([*_comment(says.strip(), "\t"), f'\t{names(name(f.name), f"{message.name}.{f.name}")} {of} `json:"{tag}"`'])
+        blocks.append([*_says(says.strip(), f.deprecated, "\t"), f'\t{names(name(f.name), f"{message.name}.{f.name}")} {of} `json:"{tag}"`'])
     return [*_comment(_stop(f"{go}: {message.says}") if message.says else f"{go} is a message."),
             f"type {go} struct {{", *_spaced(blocks), "}", ""]
 
@@ -172,8 +178,7 @@ def _commands(contract: Contract, top: Names) -> list[str]:
         blocks = []
         for c in commands:
             taken.append(top(f"{go}{name(c.handler)}Command", f"command {obj}/{c.handler}"))
-            going = " Deprecated: it is going away." if c.deprecated else ""
-            blocks.append([*_comment(f"{_stop(c.says)} {_ends(c, contract)}{going}".strip(), "\t"),
+            blocks.append([*_says(f"{_stop(c.says)} {_ends(c, contract)}".strip(), c.deprecated, "\t"),
                            f'\t{taken[-1]} = "{c.handler}"'])
         lines += [*_spaced(blocks), ")", "",
                   *_comment(f"{go}Commands is every one of them, for the service that serves {obj} to check itself against."),
@@ -188,7 +193,7 @@ def _routes(contract: Contract, top: Names) -> list[str]:
         pieces = re.split(r"\{([^}]+)\}", r.path)      # text, param, text, ...
         call = " + ".join(_param(p) if i % 2 else _string(p) for i, p in enumerate(pieces) if p)
         params = f"{', '.join(map(_param, r.params))} string" if r.params else ""
-        lines += [*_comment(f"{go} is where {name(r.name)} is served ({r.method}). {_stop(r.says)} {_ends(r, contract)}".strip()),
-                  *(["//", "// Deprecated: it is going away."] if r.deprecated else []),
+        lines += [*_says(f"{go} is where {name(r.name)} is served ({r.method}). {_stop(r.says)} {_ends(r, contract)}".strip(),
+                         r.deprecated),
                   f"func {go}({params}) string {{", f"\treturn {call}", "}", ""]
     return lines

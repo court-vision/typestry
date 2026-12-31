@@ -247,7 +247,9 @@ type LiveStatsData struct {
 	Games []LiveGame `json:"games,omitzero"`
 
 	// Nothing was read: for a clock from before it named its games, which then asks every 15 s instead of
-	// every 5. Deprecated: it is going away.
+	// every 5.
+	//
+	// Deprecated: it is going away.
 	Quiet bool `json:"quiet"`
 
 	// the night as this run left it; null when nothing ran, or when it could not be read back
@@ -529,7 +531,9 @@ type LookAnswer struct {
 	LateScratches []LateScratch `json:"late_scratches,omitzero"`
 
 	// what Dime hears, by team. The backend works that out now, from what came in. Left out, it reads as
-	// []. Deprecated: it is going away.
+	// [].
+	//
+	// Deprecated: it is going away.
 	Heard []Heard `json:"heard,omitzero"`
 
 	// what the backend is told, for the teams it is about; none: nothing of that kind
