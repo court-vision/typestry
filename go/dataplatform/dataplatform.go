@@ -86,6 +86,9 @@ const (
 	// one day's rankings, by its date: the projection, the boards, the scores and the analyst
 	TimedObjectMorning TimedObject = "Morning"
 
+	// a list of pipelines run for one date, by the list's name and the date: `night/2026-12-28`
+	TimedObjectPlan TimedObject = "Plan"
+
 	// a job of the calendar, by its name
 	TimedObjectCalendar TimedObject = "Calendar"
 
@@ -127,6 +130,23 @@ const (
 
 	// the sources don't settle it
 	VerdictUnknown Verdict = "unknown"
+)
+
+// Outcome: How a run of a pipeline went.
+type Outcome string
+
+const (
+	// it stored what it is for
+	OutcomeDone Outcome = "done"
+
+	// its source doesn't have it yet
+	OutcomeNotReady Outcome = "not_ready"
+
+	// it broke
+	OutcomeFailed Outcome = "failed"
+
+	// another run of the same pipeline is going
+	OutcomeBusy Outcome = "busy"
 )
 
 // NightState: Where a game night stands, as live stats has it. It is a state and not a change: gofer's
@@ -606,6 +626,113 @@ type LeagueAt struct {
 	Version int `json:"version"`
 }
 
+// PlanStepResp: The envelope around a plan.
+type PlanStepResp struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data *PlanAnswer `json:"data,omitzero"`
+
+	ErrorCode *string `json:"error_code,omitzero"`
+
+	Timestamp *string `json:"timestamp,omitzero"`
+}
+
+// PlanAnswer: A plan, or when it can be read: a night has none while its games are on.
+type PlanAnswer struct {
+	// what was found, in words, for the logs
+	Said string `json:"said"`
+
+	// none: not yet
+	Plan *Plan `json:"plan,omitzero"`
+
+	// when it can be read, if that is known
+	Until *time.Time `json:"until,omitzero"`
+}
+
+// Plan: The pipelines to run for a date. The flow runs them one at a time, each once those before it
+// are done, and tries again what failed or wasn't ready, until the plan closes.
+type Plan struct {
+	// the pipelines, each after those it follows
+	Steps []PlanStep `json:"steps"`
+
+	// when nothing is tried again any more
+	ClosesAt time.Time `json:"closes_at"`
+}
+
+// PlanStep: One pipeline of a plan, and what the flow has to know to run it at the right time.
+type PlanStep struct {
+	// which one
+	Pipeline string `json:"pipeline"`
+
+	// the pipelines of the plan that have to be done first. Left out, it reads as [].
+	After []string `json:"after,omitzero"`
+
+	// when it goes ahead without those; none: it never does
+	WithoutThemAt *time.Time `json:"without_them_at,omitzero"`
+
+	// when its source has it at the earliest; none: at any time
+	NotBefore *time.Time `json:"not_before,omitzero"`
+
+	// how often it may fail; none: as often as there is time for
+	Tries *int `json:"tries,omitzero"`
+
+	// how long after a failure it is run again; none: as long as the flow waits for any
+	RetryMinutes *int `json:"retry_minutes,omitzero"`
+
+	// what each run of it is sent, unread
+	Mark *string `json:"mark,omitzero"`
+}
+
+// RunPipeline: Run one pipeline of a plan now.
+type RunPipeline struct {
+	// which one
+	Pipeline string `json:"pipeline"`
+
+	// its step's mark
+	Mark *string `json:"mark,omitzero"`
+}
+
+// RunStepResp: The envelope around a run's answer.
+type RunStepResp struct {
+	Status APIStatus `json:"status"`
+
+	Message string `json:"message"`
+
+	Data *RunAnswer `json:"data,omitzero"`
+
+	ErrorCode *string `json:"error_code,omitzero"`
+
+	Timestamp *string `json:"timestamp,omitzero"`
+}
+
+// RunAnswer: How one run went, and what follows from it. When to try again is the flow's to say. A
+// time stands here only where the source has one.
+type RunAnswer struct {
+	// how it went
+	Outcome Outcome `json:"outcome"`
+
+	// what it did or found, in words, for the logs
+	Said string `json:"said"`
+
+	// beside `not_ready`: when the source has it. Beside `done`: it stored what there was, and more is
+	// expected then. Never beside the others: a failure has no time of its own
+	Until *time.Time `json:"until,omitzero"`
+
+	// what the pricing engine reads has moved: it is poked
+	Reprice bool `json:"reprice"`
+
+	// the times this sets for other objects. Left out, it reads as [].
+	Timed []Timer `json:"timed,omitzero"`
+
+	// what the backend is told: that the schedule moved; none: nothing of that kind
+	CameIn *CameIn `json:"came_in,omitzero"`
+
+	// pipelines that what it stored calls for: they join the plan. Left out, it reads as [].
+	Then []PlanStep `json:"then,omitzero"`
+}
+
 // TimersStepResp: The envelope around the timers.
 type TimersStepResp struct {
 	Status APIStatus `json:"status"`
@@ -743,6 +870,18 @@ func LookAtNightPath(night string) string {
 // Takes a Look, answers a LookStepResp.
 func LookAtMorningPath(day string) string {
 	return "/v1/internal/flows/mornings/" + day + "/look"
+}
+
+// ReadPlanPath is where ReadPlan is served (POST). The pipelines that a night or a morning has to run
+// and what each needs, or when they can be read. Answers a PlanStepResp.
+func ReadPlanPath(plan, day string) string {
+	return "/v1/internal/flows/plans/" + plan + "/" + day + "/read"
+}
+
+// RunPlannedPath is where RunPlanned is served (POST). Run one pipeline of a plan now, and say how it
+// went. Takes a RunPipeline, answers a RunStepResp.
+func RunPlannedPath(plan, day string) string {
+	return "/v1/internal/flows/plans/" + plan + "/" + day + "/run"
 }
 
 // LookAtCalendarPath is where LookAtCalendar is served (POST). Run a job of the calendar whose time
