@@ -7928,6 +7928,12 @@
             "title": "Email",
             "type": "string"
           },
+          "may_move": {
+            "default": false,
+            "description": "Whether this phone can change a team. Which it can is settled as it signs in.",
+            "title": "May Move",
+            "type": "boolean"
+          },
           "name": {
             "description": "What this phone is called in the account's list.",
             "title": "Name",
@@ -7947,7 +7953,8 @@
           "user_id",
           "email",
           "name",
-          "signed_in_at"
+          "signed_in_at",
+          "may_move"
         ],
         "title": "AppMe",
         "type": "object"
@@ -8163,6 +8170,16 @@
             "description": "The app's secret as RFC 7636 hashes it (S256).",
             "pattern": "^[A-Za-z0-9_-]{43}$",
             "title": "Challenge",
+            "type": "string"
+          },
+          "door": {
+            "default": "scheme",
+            "description": "The way back the app asked for: `link`, an address of the website that iOS gives to our app alone, or `scheme`, which any app can claim. Only `link` ends in a key that may move.",
+            "enum": [
+              "link",
+              "scheme"
+            ],
+            "title": "Door",
             "type": "string"
           },
           "name": {
@@ -26323,6 +26340,7 @@
               "/sign-up",
               "/cv",
               "/app/sign-in",
+              "/app/signed-in",
               "/privacy",
               "not found",
               "/home?demo",
@@ -26423,6 +26441,7 @@
                   "/sign-up",
                   "/cv",
                   "/app/sign-in",
+                  "/app/signed-in",
                   "/privacy",
                   "not found",
                   "/home?demo",
