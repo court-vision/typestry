@@ -15998,7 +15998,7 @@
             "$ref": "#/components/schemas/GameInfo"
           },
           "home_periods": {
-            "description": "Home points per period (Q1-Q4, then each OT); empty when the league feed could not be read",
+            "description": "Home points per period (Q1-Q4, then each OT); added up from its plays; empty while they don't add up to its score",
             "items": {
               "type": "integer"
             },
@@ -50066,7 +50066,8 @@
     },
     "/v1/live/scoreboard": {
       "get": {
-        "description": "Get the current NBA scoreboard with live game statuses.\n\nReturns each active game's status, period, and game clock.\nHits NBA's live CDN directly — reflects near-real-time game state.",
+        "deprecated": true,
+        "description": "Going away: `GET /v1/games/{date}` says all of this and more, and no client of ours asks here.\n\nEach of today's games with its status, period and game clock.",
         "operationId": "get_live_scoreboard",
         "responses": {
           "200": {

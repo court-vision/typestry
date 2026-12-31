@@ -341,7 +341,10 @@ export interface GameDetailData {
   /** Away points per period (Q1-Q4, then each OT) */
   away_periods: number[];
   game: GameInfo;
-  /** Home points per period (Q1-Q4, then each OT); empty when the league feed could not be read */
+  /**
+   * Home points per period (Q1-Q4, then each OT); added up from its plays; empty while they don't add
+   * up to its score
+   */
   home_periods: number[];
   /** Every player who took the floor, by fantasy points */
   lines: GameLine[];
