@@ -1557,6 +1557,8 @@ class DayRequest(TypedDict):
     pinned: NotRequired[list[int]]
     # Players Dime expects to miss the day: out for the fill. Left out, it reads as [].
     sitting: NotRequired[list[int]]
+    # Your limit on a stat in the day's matchup, in a league that has one: a pitching staff's starts.
+    limit: NotRequired[LimitAhead | None]
     fill: NotRequired[FillAsk | None]
     ir: NotRequired[IrAsk | None]
     reaction: NotRequired[ReactionAsk | None]
@@ -1609,6 +1611,27 @@ class StatusIn(TypedDict):
 
     status: NotRequired[str | None]
     previous: NotRequired[str | None]
+
+
+class LimitAhead(TypedDict):
+    """Your side's limit in the matchup a day is in."""
+
+    limit: StatLimit
+    # The matchup's last day: what isn't used by then is lost. (YYYY-MM-DD)
+    last_day: str
+
+
+class StatLimit(TypedDict):
+    """The most of a stat a side may use in a matchup, and what it has used."""
+
+    # The stat, as a player's line names it: a pitcher's starts.
+    stat: str
+    # The day that begins with this many used, or more, counts none of it.
+    most: float
+    # Used on the days before today (before the board's day, on a day's board).
+    before: float
+    # Used today so far: a start does once its game has begun.
+    today: NotRequired[float]
 
 
 class FillAsk(TypedDict):
@@ -2377,6 +2400,10 @@ class StreamRequest(TypedDict):
     categories: NotRequired[list[Category] | None]
     players: list[StreamFreeAgent]
     swap: NotRequired[SwapAsk | None]
+    # Your limit on a stat in the matchup, in a league that has one: a pitching staff's starts.
+    limit: NotRequired[LimitAhead | None]
+    # With a limit: the players whose starts it is kept for, yours. Left out, it reads as [].
+    staff: NotRequired[list[StaffIn]]
 
 
 class StreamFreeAgent(TypedDict):
@@ -2432,6 +2459,14 @@ class SwapDropIn(TypedDict):
     # His season projection on the board's scale.
     projected: NotRequired[float | None]
     default_position: NotRequired[int | None]
+
+
+class StaffIn(TypedDict):
+    """One of your players, whose starts use up the league's limit."""
+
+    nba_id: int
+    # His game of the fantasy day has begun: a start in it is among those used.
+    begun: NotRequired[bool]
 
 
 class StreamAnswer(TypedDict):
@@ -2546,6 +2581,11 @@ class MatchupRequest(TypedDict):
     adds: NotRequired[list[SidePlayer]]
     # Left out, it reads as [].
     moves: NotRequired[list[WhatifMoveIn]]
+    # Each side's limit on a stat, yours and the opponent's, in a league that has one: a pitching staff's
+    # starts.
+    limit: NotRequired[list[StatLimit] | None]
+    # A category league's least of a stat, where it has one: its innings.
+    minimum: NotRequired[StatMinimum | None]
 
 
 class SideTotals(TypedDict):
@@ -2570,7 +2610,8 @@ class SidePlayer(TypedDict):
     # Off IR and not injured: counts toward the projection. Left out, it reads as true.
     counts: NotRequired[bool]
     # A category league: our stored line per game (stat key -> per game), what each of his games adds when the
-    # engine doesn't price them. None adds nothing.
+    # engine doesn't price them. None adds nothing. With a `limit` it says in any league how much of the
+    # limited stat they use.
     line: NotRequired[dict[str, float] | None]
     # His game on the fantasy day is in progress: the share of it still to play (0 to 1). That game counts for
     # this share of it (what he has scored so far is in the score). None: it counts in full.
@@ -2587,6 +2628,18 @@ class WhatifMoveIn(TypedDict):
     drop: NotRequired[int | None]
 
 
+class StatMinimum(TypedDict):
+    """The least of a stat a side has to reach in a matchup."""
+
+    # The stat, as a player's line names it: a pitcher's outs.
+    stat: str
+    least: float
+    # What each side has so far: yours, the opponent's.
+    so_far: list[float]
+    # The categories a side that ends short of it loses.
+    loses: list[str]
+
+
 class MatchupAnswer(TypedDict):
     """Both sides' projected finals and the chance of winning, with and without the moves."""
 
@@ -2601,6 +2654,11 @@ class MatchupAnswer(TypedDict):
     players: int
     # A category league's totals and records; None in a points league.
     categories: CategoryFigures | None
+    # What each side is projected to use of the limited stat, when the request has a limit.
+    limit: NotRequired[CategoryRow | None]
+    # What each side is projected to end with of the stat it needs the least of, when the request has a
+    # minimum.
+    minimum: NotRequired[CategoryRow | None]
     # The engine state it was priced from.
     engine: EngineState | None
     # How long it took to work out, in milliseconds.

@@ -1491,6 +1491,8 @@ export interface DayRequest {
   pinned?: number[];
   /** Players Dime expects to miss the day: out for the fill. Left out, it reads as []. */
   sitting?: number[];
+  /** Your limit on a stat in the day's matchup, in a league that has one: a pitching staff's starts. */
+  limit?: LimitAhead | null;
   fill?: FillAsk | null;
   ir?: IrAsk | null;
   reaction?: ReactionAsk | null;
@@ -1543,6 +1545,25 @@ export interface DayPlayer {
 export interface StatusIn {
   status?: string | null;
   previous?: string | null;
+}
+
+/** Your side's limit in the matchup a day is in. */
+export interface LimitAhead {
+  limit: StatLimit;
+  /** The matchup's last day: what isn't used by then is lost. (YYYY-MM-DD) */
+  last_day: string;
+}
+
+/** The most of a stat a side may use in a matchup, and what it has used. */
+export interface StatLimit {
+  /** The stat, as a player's line names it: a pitcher's starts. */
+  stat: string;
+  /** The day that begins with this many used, or more, counts none of it. */
+  most: number;
+  /** Used on the days before today (before the board's day, on a day's board). */
+  before: number;
+  /** Used today so far: a start does once its game has begun. */
+  today?: number;
 }
 
 /** Ask for the day's best lineup. */
@@ -2283,6 +2304,10 @@ export interface StreamRequest {
   categories?: Category[] | null;
   players: StreamFreeAgent[];
   swap?: SwapAsk | null;
+  /** Your limit on a stat in the matchup, in a league that has one: a pitching staff's starts. */
+  limit?: LimitAhead | null;
+  /** With a limit: the players whose starts it is kept for, yours. Left out, it reads as []. */
+  staff?: StaffIn[];
 }
 
 /** A free agent as the backend reads him. */
@@ -2338,6 +2363,13 @@ export interface SwapDropIn {
   /** His season projection on the board's scale. */
   projected?: number | null;
   default_position?: number | null;
+}
+
+/** One of your players, whose starts use up the league's limit. */
+export interface StaffIn {
+  nba_id: number;
+  /** His game of the fantasy day has begun: a start in it is among those used. */
+  begun?: boolean;
 }
 
 /** The free agents priced, best pickup first, and the day's swap. */
@@ -2455,6 +2487,13 @@ export interface MatchupRequest {
   adds?: SidePlayer[];
   /** Left out, it reads as []. */
   moves?: WhatifMoveIn[];
+  /**
+   * Each side's limit on a stat, yours and the opponent's, in a league that has one: a pitching
+   * staff's starts.
+   */
+  limit?: StatLimit[] | null;
+  /** A category league's least of a stat, where it has one: its innings. */
+  minimum?: StatMinimum | null;
 }
 
 /** A side's totals so far, as the matchup read holds them. */
@@ -2478,7 +2517,8 @@ export interface SidePlayer {
   counts?: boolean;
   /**
    * A category league: our stored line per game (stat key -> per game), what each of his games adds
-   * when the engine doesn't price them. None adds nothing.
+   * when the engine doesn't price them. None adds nothing. With a `limit` it says in any league how
+   * much of the limited stat they use.
    */
   line?: { [key: string]: number } | null;
   /**
@@ -2498,6 +2538,17 @@ export interface WhatifMoveIn {
   drop?: number | null;
 }
 
+/** The least of a stat a side has to reach in a matchup. */
+export interface StatMinimum {
+  /** The stat, as a player's line names it: a pitcher's outs. */
+  stat: string;
+  least: number;
+  /** What each side has so far: yours, the opponent's. */
+  so_far: number[];
+  /** The categories a side that ends short of it loses. */
+  loses: string[];
+}
+
 /** Both sides' projected finals and the chance of winning, with and without the moves. */
 export interface MatchupAnswer {
   you: YourFinal;
@@ -2511,6 +2562,13 @@ export interface MatchupAnswer {
   players: number;
   /** A category league's totals and records; None in a points league. */
   categories: CategoryFigures | null;
+  /** What each side is projected to use of the limited stat, when the request has a limit. */
+  limit?: CategoryRow | null;
+  /**
+   * What each side is projected to end with of the stat it needs the least of, when the request has a
+   * minimum.
+   */
+  minimum?: CategoryRow | null;
   /** The engine state it was priced from. */
   engine: EngineState | null;
   /** How long it took to work out, in milliseconds. */

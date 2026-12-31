@@ -5654,6 +5654,28 @@
             ],
             "description": "A category league's totals and records; None in a points league."
           },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What each side is projected to use of the limited stat, when the request has a limit."
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What each side is projected to end with of the stat it needs the least of, when the request has a\nminimum."
+          },
           "engine": {
             "anyOf": [
               {
@@ -15400,6 +15422,18 @@
             "description": "Players Dime expects to miss the day: out for the fill.",
             "default": []
           },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LimitAhead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your limit on a stat in the day's matchup, in a league that has one: a pitching staff's starts.",
+            "default": null
+          },
           "fill": {
             "anyOf": [
               {
@@ -15603,6 +15637,55 @@
           }
         },
         "description": "Our verdict as the planner's status word, and the one before it (out before doubtful is an\nupgrade)."
+      },
+      "LimitAhead": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "$ref": "#/components/schemas/StatLimit"
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "description": "The matchup's last day: what isn't used by then is lost."
+          }
+        },
+        "required": [
+          "limit",
+          "last_day"
+        ],
+        "description": "Your side's limit in the matchup a day is in."
+      },
+      "StatLimit": {
+        "type": "object",
+        "properties": {
+          "stat": {
+            "type": "string",
+            "description": "The stat, as a player's line names it: a pitcher's starts."
+          },
+          "most": {
+            "type": "number",
+            "format": "double",
+            "description": "The day that begins with this many used, or more, counts none of it."
+          },
+          "before": {
+            "type": "number",
+            "format": "double",
+            "description": "Used on the days before today (before the board's day, on a day's board)."
+          },
+          "today": {
+            "type": "number",
+            "format": "double",
+            "description": "Used today so far: a start does once its game has begun.",
+            "default": 0.0
+          }
+        },
+        "required": [
+          "stat",
+          "most",
+          "before"
+        ],
+        "description": "The most of a stat a side may use in a matchup, and what it has used."
       },
       "FillAsk": {
         "type": "object",
@@ -16569,6 +16652,26 @@
               }
             ],
             "default": null
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LimitAhead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your limit on a stat in the matchup, in a league that has one: a pitching staff's starts.",
+            "default": null
+          },
+          "staff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffIn"
+            },
+            "description": "With a limit: the players whose starts it is kept for, yours.",
+            "default": []
           }
         },
         "required": [
@@ -16777,6 +16880,24 @@
         ],
         "description": "A player the swap may drop, with what stands behind his board value."
       },
+      "StaffIn": {
+        "type": "object",
+        "properties": {
+          "nba_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "begun": {
+            "type": "boolean",
+            "description": "His game of the fantasy day has begun: a start in it is among those used.",
+            "default": false
+          }
+        },
+        "required": [
+          "nba_id"
+        ],
+        "description": "One of your players, whose starts use up the league's limit."
+      },
       "SeasonRequest": {
         "type": "object",
         "properties": {
@@ -16949,6 +17070,31 @@
               "$ref": "#/components/schemas/WhatifMoveIn"
             },
             "default": []
+          },
+          "limit": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/StatLimit"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Each side's limit on a stat, yours and the opponent's, in a league that has one: a pitching staff's\nstarts.",
+            "default": null
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatMinimum"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A category league's least of a stat, where it has one: its innings.",
+            "default": null
           }
         },
         "required": [
@@ -17033,7 +17179,7 @@
               "type": "number",
               "format": "double"
             },
-            "description": "A category league: our stored line per game (stat key -> per game), what each of his games\nadds when the engine doesn't price them. None adds nothing.",
+            "description": "A category league: our stored line per game (stat key -> per game), what each of his games\nadds when the engine doesn't price them. None adds nothing. With a `limit` it says in any league how\nmuch of the limited stat they use.",
             "default": null
           },
           "tonight_left": {
@@ -17081,6 +17227,43 @@
           "day"
         ],
         "description": "One roster move: from `day` on, `add` (one of the request's `adds`) is on the roster and `drop`\nis off it. Either may be absent."
+      },
+      "StatMinimum": {
+        "type": "object",
+        "properties": {
+          "stat": {
+            "type": "string",
+            "description": "The stat, as a player's line names it: a pitcher's outs."
+          },
+          "least": {
+            "type": "number",
+            "format": "double"
+          },
+          "so_far": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "What each side has so far: yours, the opponent's."
+          },
+          "loses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The categories a side that ends short of it loses."
+          }
+        },
+        "required": [
+          "stat",
+          "least",
+          "so_far",
+          "loses"
+        ],
+        "description": "The least of a stat a side has to reach in a matchup."
       },
       "ChanceRequest": {
         "type": "object",
