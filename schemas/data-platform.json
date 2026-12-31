@@ -320,7 +320,7 @@
                 "7:00 AM ET: the morning check",
                 "11:00 UTC each day of the draft-prep window: ESPN's draft market, then our projection",
                 "06:00 UTC each postseason morning: the bracket, then the postseason's box scores",
-                "when the next team's daily actions or lineup alert falls due: runs what is due on every team"
+                "gone: a team's daily actions and lineup are its own object's, which the backend answers for. A look at it does nothing and times no other"
               ],
               "title": "Job"
             }
@@ -729,6 +729,39 @@
         "title": "ApiStatus",
         "description": "Standard API response statuses"
       },
+      "CameIn": {
+        "properties": {
+          "verdicts": {
+            "items": {
+              "$ref": "#/components/schemas/VerdictKey"
+            },
+            "type": "array",
+            "title": "Verdicts",
+            "description": "the players whose verdict became news before their game's tip"
+          },
+          "news": {
+            "items": {
+              "$ref": "#/components/schemas/NewsItemId"
+            },
+            "type": "array",
+            "title": "News",
+            "description": "the news items stored that are about a player"
+          },
+          "schedule_moved": {
+            "type": "boolean",
+            "title": "Schedule Moved",
+            "description": "a game was added, dropped or moved to another day or time",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdicts",
+          "news"
+        ],
+        "title": "CameIn",
+        "description": "What a look found that somebody's team may be about. Whose it is, is the backend's to say."
+      },
       "EspnPlayerId": {
         "type": "integer",
         "description": "a player in ESPN's numbering, not the NBA's"
@@ -942,7 +975,7 @@
           "news"
         ],
         "title": "Heard",
-        "description": "What has come in about the players on a team Dime listens for."
+        "description": "What has come in about the players on a team Dime listens for. No answer has one any more (CameIn)."
       },
       "LateScratch": {
         "properties": {
@@ -1752,8 +1785,20 @@
             },
             "type": "array",
             "title": "Heard",
-            "description": "what Dime hears, by team: each goes to its Team object",
-            "default": []
+            "description": "what Dime hears, by team. The backend works that out now, from what came in",
+            "default": [],
+            "deprecated": true
+          },
+          "came_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CameIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "what the backend is told, for the teams it is about; none: nothing of that kind"
           },
           "league": {
             "anyOf": [
@@ -2101,7 +2146,7 @@
           "a job of the calendar, by its name",
           "an outside source, by its name: read on the clock's beat",
           "what the stored news says about a player's next game, read by a model. The key is `nba`",
-          "a team Dime runs, by its id: its check-ins (the backend's steps)",
+          "a team somebody saved, by its id. Not given a time from here any more: the backend is told what came in, and says whose times it moves",
           "a fantasy league somebody here has a team in, by its id: whether ESPN's answer about it has changed"
         ]
       },

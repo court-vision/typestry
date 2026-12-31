@@ -66,7 +66,10 @@ export type TimedObject =
   | "Source"
   /** what the stored news says about a player's next game, read by a model. The key is `nba` */
   | "NewsReader"
-  /** a team Dime runs, by its id: its check-ins (the backend's steps) */
+  /**
+   * a team somebody saved, by its id. Not given a time from here any more: the backend is told what
+   * came in, and says whose times it moves
+   */
   | "Team"
   /**
    * a fantasy league somebody here has a team in, by its id: whether ESPN's answer about it has
@@ -422,8 +425,13 @@ export interface LookAnswer {
    * Left out, it reads as [].
    */
   late_scratches?: LateScratch[];
-  /** what Dime hears, by team: each goes to its Team object. Left out, it reads as []. */
+  /**
+   * what Dime hears, by team. The backend works that out now, from what came in. Left out, it reads as
+   * []. @deprecated It is going away.
+   */
   heard?: Heard[];
+  /** what the backend is told, for the teams it is about; none: nothing of that kind */
+  came_in?: CameIn | null;
   /**
    * a League's: where our copy of it stands now, whether or not this look changed it, so that a
    * version that didn't get through to the open pages goes with the next look; none: there is no copy,
@@ -460,7 +468,7 @@ export interface LateScratch {
   changed_at: string;
 }
 
-/** What has come in about the players on a team Dime listens for. */
+/** What has come in about the players on a team Dime listens for. No answer has one any more (CameIn). */
 export interface Heard {
   /** which team */
   team_id: TeamId;
@@ -476,6 +484,16 @@ export interface VerdictKey {
   player_id: NbaPlayerId;
   /** the night, an Eastern date (YYYY-MM-DD) */
   game_date: string;
+}
+
+/** What a look found that somebody's team may be about. Whose it is, is the backend's to say. */
+export interface CameIn {
+  /** the players whose verdict became news before their game's tip */
+  verdicts: VerdictKey[];
+  /** the news items stored that are about a player */
+  news: NewsItemId[];
+  /** a game was added, dropped or moved to another day or time */
+  schedule_moved?: boolean;
 }
 
 /**
