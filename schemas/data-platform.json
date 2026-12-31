@@ -100,31 +100,6 @@
         ]
       }
     },
-    "/v1/internal/pipelines/live-stats": {
-      "post": {
-        "summary": "Trigger Live Stats",
-        "description": "Read tonight's NBA games that have begun or are about to: a read by hand.\n\nThe live loop is gofer's clock, which names its games (api/v1/live_games.py).\nA clock from before it did calls this one, every 5 seconds and every 15 after\nan answer that says `quiet`.",
-        "operationId": "trigger_live_stats",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LiveStatsResponse"
-                }
-              }
-            }
-          }
-        },
-        "deprecated": true,
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/v1/internal/live-plays": {
       "post": {
         "summary": "Read Live Plays",
@@ -1712,13 +1687,6 @@
             ],
             "title": "Games",
             "description": "How each game of tonight stands now, and any other that was asked for. One that was asked for and isn't here\nis no game of tonight's or of a day to come: it isn't asked for again. Null when that, or the night they\nmake up, could not be read: ask again."
-          },
-          "quiet": {
-            "type": "boolean",
-            "title": "Quiet",
-            "description": "Nothing was read: for a clock from before it named its games, which then asks every 15 s instead of every 5.",
-            "default": false,
-            "deprecated": true
           },
           "sheet": {
             "anyOf": [
