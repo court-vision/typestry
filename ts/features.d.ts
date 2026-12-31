@@ -3857,6 +3857,7 @@ export interface DayEntry {
   fgm?: number | null;
   fga?: number | null;
   fg3m?: number | null;
+  fg3a?: number | null;
   ftm?: number | null;
   fta?: number | null;
   /** His box score in a sport other than basketball: "pass_yds", "rush_td". */
@@ -3914,6 +3915,8 @@ export interface MatchupTeam {
   current_score?: number | null;
   /** Left out, it reads as []. */
   roster?: MatchupPlayer[];
+  /** A category league: its totals so far. */
+  categories?: SideTotals | null;
 }
 
 /** A player on a side's roster. */
@@ -3942,6 +3945,7 @@ export interface LiveStats {
   live_fgm?: number;
   live_fga?: number;
   live_fg3m?: number;
+  live_fg3a?: number | null;
   live_ftm?: number;
   live_fta?: number;
   /** His box score in a sport other than basketball, as `DayEntry` has it. */
@@ -4113,6 +4117,11 @@ export interface DayGameIn {
   /** Ruled out for this game: our verdict when we hold one, else ESPN's status. */
   out: boolean;
   line?: BoxScoreIn | null;
+  /**
+   * A category league, a game that isn't over: what he is expected to record in all of it
+   * (`week::expected`).
+   */
+  expected?: BoxScoreIn | null;
   ruling?: RulingIn | null;
 }
 
@@ -4133,7 +4142,10 @@ export interface BoxScoreIn {
   ftm: number;
   fta: number;
   fg3m: number;
-  /** By the sport's stat keys: "pass_yds", "rush_td". */
+  /**
+   * By the sport's stat keys: "pass_yds", "rush_td". Basketball's has only what a category league
+   * scores that has no column: the threes tried ("fg3a") behind its 3P%.
+   */
   stats?: { [key: string]: number };
 }
 
@@ -4276,6 +4288,11 @@ export interface DayGame {
   /** Ruled out for this game: our verdict when we hold one, else ESPN's status. */
   out: boolean;
   line?: BoxScore | null;
+  /**
+   * A category league, a game that isn't over: what he is expected to record in all of it
+   * (`week::expected`).
+   */
+  expected?: BoxScore | null;
   ruling?: Ruling | null;
 }
 
@@ -4296,7 +4313,10 @@ export interface BoxScore {
   ftm: number;
   fta: number;
   fg3m: number;
-  /** By the sport's stat keys: "pass_yds", "rush_td". */
+  /**
+   * By the sport's stat keys: "pass_yds", "rush_td". Basketball's has only what a category league
+   * scores that has no column: the threes tried ("fg3a") behind its 3P%.
+   */
   stats?: { [key: string]: number };
 }
 
@@ -4380,6 +4400,8 @@ export interface GridRow {
   playerId: number | null;
   cells: GridCell[];
   total: number;
+  /** A category league: his games that count, added up as a day's are (`DayTotal::line`). */
+  line?: BoxScore | null;
   staged: boolean;
   outgoing: boolean;
   dropped?: boolean | null;
@@ -4390,6 +4412,8 @@ export interface GridRow {
 export interface GridCell {
   state: CellState;
   line?: BoxScore | null;
+  /** A category league, a game to come: what he is expected to record in it. */
+  expected?: BoxScore | null;
   /** Points (final / live) or the projection (upcoming). */
   value: number | null;
   opp: string | null;
@@ -4437,6 +4461,13 @@ export interface DayTotal {
   actual: number | null;
   projected: number | null;
   starts: number;
+  /**
+   * A category league: what the day comes to stat by stat, its box scores with what is expected of the
+   * games still to finish.
+   */
+  line?: BoxScore | null;
+  /** How many of the league's categories the side leads on that line, the day taken by itself. */
+  led?: number | null;
 }
 
 /** One thing for each side of the matchup: yours and your opponent's. */
@@ -4591,6 +4622,11 @@ export interface DeskFacts {
   moves?: TodayRow[];
   /** The matchup's stored scores, one a morning. Left out, it reads as []. */
   history?: ScoreSnapshot[];
+  /**
+   * A category league's categories, with what each rate is made of: what a day and the week come to is
+   * worked out stat by stat from them. Without them only his value is shown. Left out, it reads as [].
+   */
+  categories?: Category[];
 }
 
 /** One game of a free agent's team (`ScheduleGame`). */
@@ -4881,6 +4917,12 @@ export interface DeskView {
   lanes: LaneDays[];
   adds: MatchupAdds | null;
   race: Race;
+  /**
+   * A category league: how the week on screen is projected to end. `grid.projected` there is the
+   * categories won so far plus the values of the games ahead, which is only good for telling two
+   * lineups apart.
+   */
+  finish?: CategoryFinish | null;
   /** The matchup view, when it is open. */
   matchup: DeskMatchup | null;
   /** How long it took to work out, in milliseconds. */
@@ -5156,6 +5198,20 @@ export interface CategoryCell {
   leader: Leader | null;
 }
 
+/** Where a category league's week is heading. */
+export interface CategoryFinish {
+  /**
+   * The categories you are projected to win, lose and tie. Fewer than the league has when one can't be
+   * projected.
+   */
+  record: CategoryRecord;
+  /**
+   * Both sides' projected totals. A category that can't be projected, or that one side has no total
+   * in, is left out.
+   */
+  categories: WeekCategory[];
+}
+
 /** The matchup, day by day and stat by stat. */
 export interface DeskMatchup {
   days: DuelDay[];
@@ -5163,6 +5219,8 @@ export interface DeskMatchup {
   week: WeekSummary;
   now: PointsPerSide;
   projected: PointsPerSide;
+  /** A category league: how the week as ESPN holds it is projected to end. */
+  finish?: CategoryFinish | null;
   bars: StatBar[];
 }
 
@@ -5226,6 +5284,8 @@ export interface DuelSideDay {
   /** The box scores of the players who count, added up. */
   line: BoxScore;
   hasLine: boolean;
+  /** A category league: that with what is expected of the games still to finish (`DayTotal::line`). */
+  expected?: BoxScore | null;
   live: number;
   done: number;
   toPlay: number;
@@ -5279,6 +5339,8 @@ export interface WeekScorer {
   /** Points scored in an active spot, a game under way included, and how many games. */
   counted: number;
   games: number;
+  /** A category league: the box scores of those games, added up. */
+  line?: BoxScore | null;
   /** Points scored on the bench or IR: shown, never counted. */
   benched: number;
   benchGames: number;

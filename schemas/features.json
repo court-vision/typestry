@@ -9128,6 +9128,17 @@
               }
             ]
           },
+          "expected": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A category league, a game that isn't over: what he is expected to record in all of it (`week::expected`)."
+          },
           "ruling": {
             "anyOf": [
               {
@@ -9219,7 +9230,7 @@
               "type": "number",
               "format": "double"
             },
-            "description": "By the sport's stat keys: \"pass_yds\", \"rush_td\"."
+            "description": "By the sport's stat keys: \"pass_yds\", \"rush_td\". Basketball's has only what a category league scores that\nhas no column: the threes tried (\"fg3a\") behind its 3P%."
           }
         },
         "required": [
@@ -9594,6 +9605,17 @@
             "type": "number",
             "format": "double"
           },
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A category league: his games that count, added up as a day's are (`DayTotal::line`)."
+          },
           "staged": {
             "type": "boolean"
           },
@@ -9650,6 +9672,17 @@
                 "type": "null"
               }
             ]
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A category league, a game to come: what he is expected to record in it."
           },
           "value": {
             "type": [
@@ -9893,6 +9926,26 @@
             "type": "integer",
             "format": "uint32",
             "minimum": 0
+          },
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A category league: what the day comes to stat by stat, its box scores with what is expected of the games\nstill to finish."
+          },
+          "led": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint32",
+            "minimum": 0,
+            "description": "How many of the league's categories the side leads on that line, the day taken by itself."
           }
         },
         "required": [
@@ -10455,6 +10508,17 @@
           },
           "race": {
             "$ref": "#/components/schemas/Race"
+          },
+          "finish": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryFinish"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A category league: how the week on screen is projected to end. `grid.projected` there is the categories won\nso far plus the values of the games ahead, which is only good for telling two lineups apart."
           },
           "matchup": {
             "anyOf": [
@@ -11618,6 +11682,27 @@
         ],
         "description": "One category's standing at the end of a day."
       },
+      "CategoryFinish": {
+        "type": "object",
+        "properties": {
+          "record": {
+            "$ref": "#/components/schemas/CategoryRecord",
+            "description": "The categories you are projected to win, lose and tie. Fewer than the league has when one can't be projected."
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeekCategory"
+            },
+            "description": "Both sides' projected totals. A category that can't be projected, or that one side has no total in, is left out."
+          }
+        },
+        "required": [
+          "record",
+          "categories"
+        ],
+        "description": "Where a category league's week is heading."
+      },
       "DeskMatchup": {
         "type": "object",
         "properties": {
@@ -11636,6 +11721,17 @@
           },
           "projected": {
             "$ref": "#/components/schemas/PointsPerSide"
+          },
+          "finish": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryFinish"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A category league: how the week as ESPN holds it is projected to end."
           },
           "bars": {
             "type": "array",
@@ -11862,6 +11958,17 @@
           "hasLine": {
             "type": "boolean"
           },
+          "expected": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A category league: that with what is expected of the games still to finish (`DayTotal::line`)."
+          },
           "live": {
             "type": "integer",
             "format": "uint",
@@ -12046,6 +12153,17 @@
             "type": "integer",
             "format": "uint",
             "minimum": 0
+          },
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A category league: the box scores of those games, added up."
           },
           "benched": {
             "type": "number",
@@ -18742,6 +18860,13 @@
             "format": "double",
             "default": null
           },
+          "fg3a": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
           "ftm": {
             "type": [
               "number",
@@ -18952,6 +19077,17 @@
               "$ref": "#/components/schemas/MatchupPlayer"
             },
             "default": []
+          },
+          "categories": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SideTotals"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A category league: its totals so far."
           }
         },
         "description": "One side of the matchup."
@@ -19077,6 +19213,13 @@
             "type": "number",
             "format": "double",
             "default": 0.0
+          },
+          "live_fg3a": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           },
           "live_ftm": {
             "type": "number",
@@ -19664,6 +19807,17 @@
               }
             ]
           },
+          "expected": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxScoreIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A category league, a game that isn't over: what he is expected to record in all of it (`week::expected`)."
+          },
           "ruling": {
             "anyOf": [
               {
@@ -19742,7 +19896,7 @@
               "type": "number",
               "format": "double"
             },
-            "description": "By the sport's stat keys: \"pass_yds\", \"rush_td\"."
+            "description": "By the sport's stat keys: \"pass_yds\", \"rush_td\". Basketball's has only what a category league scores that\nhas no column: the threes tried (\"fg3a\") behind its 3P%."
           }
         },
         "required": [
@@ -20068,6 +20222,14 @@
               "$ref": "#/components/schemas/ScoreSnapshot"
             },
             "description": "The matchup's stored scores, one a morning.",
+            "default": []
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            },
+            "description": "A category league's categories, with what each rate is made of: what a day and the week come to is\nworked out stat by stat from them. Without them only his value is shown.",
             "default": []
           }
         },
