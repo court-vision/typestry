@@ -218,7 +218,7 @@ class LineupUnfilled(TypedDict):
 
 
 class DailyActionsRunReq(TypedDict):
-    """One team's pass, once a day before the first tip (services/pre_game.py)."""
+    """One team's pass, once a day before the first tip."""
 
     team_id: int
     user_id: int
@@ -631,9 +631,9 @@ class AiSpendQuery(TypedDict):
 
 
 # Plan today's fill-only moves for one team; apply them when `apply` is set. Called by data-platform's
-# lineup-alerts pipeline until its look before the first tip is gone: a team's own look here does the same
-# (services/pre_game.py), and only one of the two has the team at a time. Business outcomes are reported in
-# `data.outcome`, never raised. Deprecated: it is going away.
+# lineup-alerts pipeline until its look before the first tip is gone: a team's own look here does the same,
+# and only one of the two has the team at a time. Business outcomes are reported in `data.outcome`, never
+# raised. Deprecated: it is going away.
 EVALUATE_LINEUP: Route[LineupEvaluateReq, LineupEvaluationResp] = Route(
     "evaluate_lineup", "POST", "/v1/internal/jobs/lineup/evaluate", LineupEvaluateReq, LineupEvaluationResp)
 
