@@ -11901,6 +11901,14 @@
           "projected": {
             "type": "boolean"
           },
+          "finishFpts": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What he is expected to finish a game that is on with: what he has, and what the rest of it is worth."
+          },
           "staged": {
             "type": "boolean",
             "description": "Your side only: put there by a staged move; the free agent a previewed add brings in; moved to\nanother spot to make room for him; the player that add drops, in a row of his own."

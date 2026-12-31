@@ -7014,6 +7014,10 @@ type DuelPlayer struct {
 
 	Projected bool `json:"projected"`
 
+	// What he is expected to finish a game that is on with: what he has, and what the rest of it is
+	// worth.
+	FinishFpts *float64 `json:"finishFpts,omitzero"`
+
 	// Your side only: put there by a staged move; the free agent a previewed add brings in; moved to
 	// another spot to make room for him; the player that add drops, in a row of his own.
 	Staged bool `json:"staged"`
