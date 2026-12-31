@@ -12243,7 +12243,7 @@
                 "type": "null"
               }
             ],
-            "description": "Whether the player is likely to survive to the caller's next pick (the pick after that, when the caller is on the clock): `likely`, `tossup` or `gone`, from the gap between ADP (or market rank) and that pick. None without a confirmed slot or market data. Deliberately a bucket, not a probability — ESPN publishes a point estimate, and a percentage would imply a calibration we do not have.",
+            "description": "Whether the player is likely to survive to the caller's next pick (the pick after that, when the caller is on the clock): `likely`, `tossup` or `gone`, from the gap between ADP (or market rank) and that pick, and in season between `market_rank` and that pick, ADP being the preseason's. None without a confirmed slot or market data. Deliberately a bucket, not a probability — ESPN publishes a point estimate, and a percentage would imply a calibration we do not have.",
             "title": "Availability"
           },
           "board_rank": {
@@ -22885,8 +22885,18 @@
             "title": "Completed",
             "type": "boolean"
           },
+          "drafted_by": {
+            "description": "What the seats took players by. `adp`: ESPN's average draft position, before opening night. `espn_rank`: ESPN's rank that morning, in a draft held in season, when ADP is still the preseason's. `cv_value`: Court Vision's value (`fallback`).",
+            "enum": [
+              "adp",
+              "espn_rank",
+              "cv_value"
+            ],
+            "title": "Drafted By",
+            "type": "string"
+          },
           "fallback": {
-            "description": "The seats drafted by CV value because the season has no market snapshot yet, not by ADP. True exactly when `market_as_of` is null.",
+            "description": "The seats drafted by CV value because the season has no market snapshot yet, not by ESPN's list. True exactly when `market_as_of` is null.",
             "title": "Fallback",
             "type": "boolean"
           },
@@ -22905,7 +22915,7 @@
                 "type": "null"
               }
             ],
-            "description": "Snapshot date of the ADP the seats drafted from",
+            "description": "Day of the ESPN list the seats drafted from (`drafted_by`)",
             "title": "Market As Of"
           },
           "picks_made": {
@@ -22958,7 +22968,8 @@
           "stopped_reason",
           "completed",
           "fallback",
-          "market_as_of"
+          "market_as_of",
+          "drafted_by"
         ],
         "title": "MockAdvanceResp",
         "type": "object"
@@ -30103,6 +30114,19 @@
             "title": "Draft Type",
             "type": "string"
           },
+          "espn_ranks_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For a draft held in season, the morning of the ESPN ranks and auction values its picks are priced on: the day it was drafted, or the newest stored within three days before. Null when they are the preseason snapshot's (`market_as_of`).",
+            "title": "Espn Ranks As Of"
+          },
           "format": {
             "title": "Format",
             "type": "string"
@@ -30169,6 +30193,7 @@
                 "type": "null"
               }
             ],
+            "description": "Day of the preseason market snapshot, which ADP is always from",
             "title": "Market As Of"
           },
           "market_rank_type": {
@@ -30292,7 +30317,8 @@
           "draft_type",
           "categories",
           "projections_as_of",
-          "market_as_of"
+          "market_as_of",
+          "espn_ranks_as_of"
         ],
         "title": "RecapMeta",
         "type": "object"
@@ -30309,6 +30335,7 @@
                 "type": "null"
               }
             ],
+            "description": "Average draft position in real ESPN drafts, from the preseason (`meta.market_as_of`)",
             "title": "Adp"
           },
           "bid": {
@@ -30358,6 +30385,7 @@
                 "type": "null"
               }
             ],
+            "description": "ESPN's rank for the league's format: the day the room was drafted for a draft held in season (`meta.espn_ranks_as_of`), else the last preseason snapshot's (`meta.market_as_of`)",
             "title": "Market Rank"
           },
           "market_value": {
@@ -30369,7 +30397,7 @@
                 "type": "null"
               }
             ],
-            "description": "ESPN's auction value for the league's format; null for a player ESPN does not price",
+            "description": "ESPN's auction value for the league's format, from the same list as `market_rank`; null for a player ESPN does not price",
             "title": "Market Value"
           },
           "market_value_over_bid": {
@@ -43554,7 +43582,7 @@
     },
     "/v1/internal/drafts/{session_id}/board": {
       "get": {
-        "description": "The room's board: every draftable player valued for this league, with pick state taken from the session, and with recommendations for the caller's next pick — every component of the score visible (`season_value`, `vorp`, `punts`, `injury`, `congestion`), all in season-value points. Every row the caller can still draft carries the same number as `room_score`, and its place by it as `room_rank`; `board=my_team` returns the rows in that order.\n\nPlayers the league's hard position caps have made undraftable for the caller are flagged `cap_blocked` (shown greyed, never hidden) and are excluded from the recommendations.\n\n`roster` lists the caller's drafted players with primary position, eligible slots and NBA team — what the roster zone needs to fill lineup slots, count caps and flag stacking.\n\nCategory leagues additionally carry `fit_value`/`fit_rank` — the board re-scored for this roster's needs, with the session's `punts` at zero weight — and `meta.category_need`, which says how far the roster trails an average team in each category. The punts are part of the score (`punts`); the needs are shown on every recommendation as `category_fit` and deliberately left out of it.\n\nRows with market data carry `availability` (`likely`/`tossup`/`gone`) for the caller's next pick — the pick after that while the caller is on the clock.\n\nRows come back in the order `meta.rank_basis` names: ESPN's published rank for the league's format in an ESPN room (a league ESPN runs, a room with no league, or one following an ESPN draft), with `board_rank` as each row's place and players ESPN does not rank trailing in CV order; Court Vision's rank for a league elsewhere, or while no market snapshot exists; `room_rank` when `board=my_team` asked for it. `meta.rank_basis_reason` says which.\n\n`rank_source` chooses what orders the recommendations: Court Vision's room-aware pick (the default), or the best remaining on ESPN's board. Every component is computed either way, so switching views never changes the numbers on a card — only which of the two opinions put it at the top.",
+        "description": "The room's board: every draftable player valued for this league, with pick state taken from the session, and with recommendations for the caller's next pick — every component of the score visible (`season_value`, `vorp`, `punts`, `injury`, `congestion`), all in season-value points. Every row the caller can still draft carries the same number as `room_score`, and its place by it as `room_rank`; `board=my_team` returns the rows in that order.\n\nPlayers the league's hard position caps have made undraftable for the caller are flagged `cap_blocked` (shown greyed, never hidden) and are excluded from the recommendations.\n\n`roster` lists the caller's drafted players with primary position, eligible slots and NBA team — what the roster zone needs to fill lineup slots, count caps and flag stacking.\n\nCategory leagues additionally carry `fit_value`/`fit_rank` — the board re-scored for this roster's needs, with the session's `punts` at zero weight — and `meta.category_need`, which says how far the roster trails an average team in each category. The punts are part of the score (`punts`); the needs are shown on every recommendation as `category_fit` and deliberately left out of it.\n\nRows with market data carry `availability` (`likely`/`tossup`/`gone`) for the caller's next pick — the pick after that while the caller is on the clock. In a draft held in season it goes by ESPN's rank that morning, not by the preseason's ADP.\n\nRows come back in the order `meta.rank_basis` names: ESPN's published rank for the league's format in an ESPN room (a league ESPN runs, a room with no league, or one following an ESPN draft), with `board_rank` as each row's place and players ESPN does not rank trailing in CV order; Court Vision's rank for a league elsewhere, or while no market snapshot exists; `room_rank` when `board=my_team` asked for it. `meta.rank_basis_reason` says which.\n\n`rank_source` chooses what orders the recommendations: Court Vision's room-aware pick (the default), or the best remaining on ESPN's board. Every component is computed either way, so switching views never changes the numbers on a card — only which of the two opinions put it at the top.",
         "operationId": "get_draft_session_board",
         "parameters": [
           {
@@ -44052,7 +44080,7 @@
     },
     "/v1/internal/drafts/{session_id}/mock/advance": {
       "post": {
-        "description": "Plays the draft forward from where it stands. `until: my_turn` runs the other seats up to — not including — your next pick, so the room lands on the clock at your pick; with no turn of yours left it runs to the end, which is how a mock finishes on that button alone. `until: end` runs every remaining pick, yours included, and completes the session.\n\nEach seat takes the best available by ADP (ESPN's editorial rank where there is no ADP), with a small preference for reaching a few names down the board, and never past a hard position cap — if every remaining player would break the caps of the seat on the clock, the run stops and says so rather than breaching one. There is no roster-need modelling: the other seats are a clock, not opponents, and neither is your own seat under `end`. Stop at your turn and read the board if you want the pick made well.\n\nDeterministic: every pick is seeded from `(session_id, overall_pick)`, so advancing a room turn by turn produces exactly the draft advancing it in one call would, and a mock replays identically. A different room drafts differently, on purpose.\n\nMock rooms only, and only ones following nothing. A manual or live room is tracking a real draft, and a mock room already linked to an ESPN lobby takes its picks from there — simulating over either would be fiction. Picks are recorded `source: mock` and undo one by one like any other.\n\nBefore ESPN publishes a market snapshot for the season the seats fall back to CV value and the response says so (`fallback`).\n\nThe seats' picks are decided by the features service. When it can't answer, nothing is simulated and the room is as it was (503). The board for the pick the room lands on is its own read, with its own 503: the picks an advance recorded stay recorded.",
+        "description": "Plays the draft forward from where it stands. `until: my_turn` runs the other seats up to — not including — your next pick, so the room lands on the clock at your pick; with no turn of yours left it runs to the end, which is how a mock finishes on that button alone. `until: end` runs every remaining pick, yours included, and completes the session.\n\nEach seat takes the best available by ADP (ESPN's editorial rank where there is no ADP), or in season by ESPN's rank that morning (`drafted_by`), with a small preference for reaching a few names down the board, and never past a hard position cap — if every remaining player would break the caps of the seat on the clock, the run stops and says so rather than breaching one. There is no roster-need modelling: the other seats are a clock, not opponents, and neither is your own seat under `end`. Stop at your turn and read the board if you want the pick made well.\n\nDeterministic: every pick is seeded from `(session_id, overall_pick)`, so advancing a room turn by turn produces exactly the draft advancing it in one call would, and a mock replays identically. A different room drafts differently, on purpose.\n\nMock rooms only, and only ones following nothing. A manual or live room is tracking a real draft, and a mock room already linked to an ESPN lobby takes its picks from there — simulating over either would be fiction. Picks are recorded `source: mock` and undo one by one like any other.\n\nBefore ESPN publishes a market snapshot for the season the seats fall back to CV value and the response says so (`fallback`).\n\nThe seats' picks are decided by the features service. When it can't answer, nothing is simulated and the room is as it was (503). The board for the pick the room lands on is its own read, with its own 503: the picks an advance recorded stay recorded.",
         "operationId": "advance_mock_draft",
         "parameters": [
           {
@@ -44238,7 +44266,7 @@
     },
     "/v1/internal/drafts/{session_id}/recap": {
       "get": {
-        "description": "The session's own picks, priced against the board they were drafted from — however they were recorded (by hand, from a live ESPN room, from an import, or by the autopicker).\n\nEach pick carries `value_over_slot`: what the player was worth against the player CV ranked at that pick number. `surplus_cv` and `surplus_market` say the same in rank terms, against our board and against ESPN's ADP.\n\nSeats are graded A–F on the sum of their picks' `value_over_slot`, **ranked against the other seats in this room only** — a grade says who drafted best here, not how the room compares to any other league. An auction has no value ladder to price a pick number against, so those rooms grade on total value instead (`meta.graded_by`).\n\nCategory leagues also project the standings: each seat's per-category z-sum ranked into roto points, plus the categories it would win against every other seat. That is an approximation from the draft, not a season simulation (`meta.standings_basis`). Points leagues get projected season value per seat.\n\nA pick whose player never resolved, or who has no line to value, is listed with a null `value` and left out of its seat's sums — never dropped, and never charged to the seat.\n\nAvailable before a draft finishes as well: `meta.complete` and `picks_made` say how far it got.",
+        "description": "The session's own picks, priced against the board they were drafted from — however they were recorded (by hand, from a live ESPN room, from an import, or by the autopicker).\n\nEach pick carries `value_over_slot`: what the player was worth against the player CV ranked at that pick number. `surplus_cv` and `surplus_market` say the same in rank terms, against our board and against ESPN's ADP.\n\nESPN's ranks and prices are those of the day the room was drafted when that was in season (`meta.espn_ranks_as_of`), so the grade goes by the list the room drafted from; ADP is always the preseason's.\n\nSeats are graded A–F on the sum of their picks' `value_over_slot`, **ranked against the other seats in this room only** — a grade says who drafted best here, not how the room compares to any other league. An auction has no value ladder to price a pick number against, so those rooms grade on total value instead (`meta.graded_by`).\n\nCategory leagues also project the standings: each seat's per-category z-sum ranked into roto points, plus the categories it would win against every other seat. That is an approximation from the draft, not a season simulation (`meta.standings_basis`). Points leagues get projected season value per seat.\n\nA pick whose player never resolved, or who has no line to value, is listed with a null `value` and left out of its seat's sums — never dropped, and never charged to the seat.\n\nAvailable before a draft finishes as well: `meta.complete` and `picks_made` say how far it got.",
         "operationId": "get_draft_recap",
         "parameters": [
           {

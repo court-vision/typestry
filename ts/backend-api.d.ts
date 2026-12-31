@@ -2174,9 +2174,9 @@ export interface DraftBoardRow {
   /**
    * Whether the player is likely to survive to the caller's next pick (the pick after that, when the
    * caller is on the clock): `likely`, `tossup` or `gone`, from the gap between ADP (or market rank)
-   * and that pick. None without a confirmed slot or market data. Deliberately a bucket, not a
-   * probability — ESPN publishes a point estimate, and a percentage would imply a calibration we do
-   * not have.
+   * and that pick, and in season between `market_rank` and that pick, ADP being the preseason's. None
+   * without a confirmed slot or market data. Deliberately a bucket, not a probability — ESPN publishes
+   * a point estimate, and a percentage would imply a calibration we do not have.
    */
   availability: "likely" | "tossup" | "gone" | null;
   /**
@@ -2974,13 +2974,19 @@ export interface MockAdvanceResp {
   /** The session auto-completed on this advance */
   completed: boolean;
   /**
-   * The seats drafted by CV value because the season has no market snapshot yet, not by ADP. True
-   * exactly when `market_as_of` is null.
+   * What the seats took players by. `adp`: ESPN's average draft position, before opening night.
+   * `espn_rank`: ESPN's rank that morning, in a draft held in season, when ADP is still the
+   * preseason's. `cv_value`: Court Vision's value (`fallback`).
+   */
+  drafted_by: "adp" | "espn_rank" | "cv_value";
+  /**
+   * The seats drafted by CV value because the season has no market snapshot yet, not by ESPN's list.
+   * True exactly when `market_as_of` is null.
    */
   fallback: boolean;
   /** The pick the autopicker started at — the draft front when it was called */
   from_pick: number;
-  /** Snapshot date of the ADP the seats drafted from (YYYY-MM-DD) */
+  /** Day of the ESPN list the seats drafted from (`drafted_by`) (YYYY-MM-DD) */
   market_as_of: string | null;
   /** Picks the autopicker recorded on this call */
   picks_made: number;
@@ -3065,13 +3071,21 @@ export interface DraftRecapResp {
 
 /** One pick, priced against the board CV would have drafted from. */
 export interface RecapPickResp {
+  /** Average draft position in real ESPN drafts, from the preseason (`meta.market_as_of`) */
   adp: number | null;
   bid: number | null;
   by_me: boolean;
   cv_rank: number | null;
   espn_player_id: number | null;
+  /**
+   * ESPN's rank for the league's format: the day the room was drafted for a draft held in season
+   * (`meta.espn_ranks_as_of`), else the last preseason snapshot's (`meta.market_as_of`)
+   */
   market_rank: number | null;
-  /** ESPN's auction value for the league's format; null for a player ESPN does not price */
+  /**
+   * ESPN's auction value for the league's format, from the same list as `market_rank`; null for a
+   * player ESPN does not price
+   */
   market_value: number | null;
   /** market_value − bid; auctions only, null for a pick ESPN cannot price */
   market_value_over_bid: number | null;
@@ -3105,6 +3119,12 @@ export interface RecapMeta {
   /** Whether every pick in the draft has been recorded */
   complete: boolean;
   draft_type: "snake" | "auction";
+  /**
+   * For a draft held in season, the morning of the ESPN ranks and auction values its picks are priced
+   * on: the day it was drafted, or the newest stored within three days before. Null when they are the
+   * preseason snapshot's (`market_as_of`). (YYYY-MM-DD)
+   */
+  espn_ranks_as_of: string | null;
   format: string;
   /**
    * Whose board the seats are graded against: ESPN's published board in an ESPN room, Court Vision's
@@ -3122,7 +3142,7 @@ export interface RecapMeta {
    */
   graded_by: "value_over_slot" | "value" | "market_value_over_slot" | "market_value_over_bid";
   league_size: number | null;
-  /** (YYYY-MM-DD) */
+  /** Day of the preseason market snapshot, which ADP is always from (YYYY-MM-DD) */
   market_as_of: string | null;
   /** Which of ESPN's two boards `market_rank` and `market_value` come from */
   market_rank_type: "standard" | "roto";
