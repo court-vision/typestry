@@ -2751,7 +2751,7 @@ export interface DimeDraftRoom {
    * shows Dime
    */
   available: boolean;
-  /** Dime can hold the user's seat here (a mock following nothing) */
+  /** Dime can hold the user's seat here (a mock, or a room that follows an ESPN draft) */
   can_seat: boolean | null;
   /**
    * The room's Dime chat (a conversation of kind room), once the user has started one: GET
@@ -2822,7 +2822,10 @@ export interface DimeDraftNote {
   seat: boolean;
   state: "running" | "done" | "failed";
   text: string | null;
-  /** A seat note: the pick it recorded */
+  /**
+   * The pick Dime made, holding the seat: the one a mock's seat note recorded, or, in a room that
+   * follows an ESPN draft, Dime's pick once ESPN named him for the user's team at for_pick
+   */
   took: DimeDraftTook | null;
 }
 
@@ -2854,7 +2857,7 @@ export interface DimeDraftPick {
   team: string | null;
 }
 
-/** The pick Dime recorded, holding the seat. */
+/** The pick Dime made, holding the seat. */
 export interface DimeDraftTook {
   name: string;
   overall_pick: number;
@@ -2868,7 +2871,15 @@ export interface DimeDraftTook {
 }
 
 export interface DimeDraftSeat {
-  /** Its loop is still running (one whose process died reads false) */
+  /**
+   * The room follows an ESPN draft, so nothing on the server drafts the seat: the room in the user's
+   * browser sends Dime's pick to ESPN
+   */
+  espn: boolean;
+  /**
+   * Dime is drafting it now: in a mock its loop is still running (one whose process died reads false),
+   * in a room that follows an ESPN draft the draft isn't over
+   */
   live: boolean;
   /**
    * Why it last stopped: done, stopped, pick_failed, cap_blocked, pool_exhausted, blocked, or an error
@@ -2890,6 +2901,8 @@ export interface DimeDraftChatReq {
 
 export interface DimeDraftNoteReq {
   kind: "plan" | "pick" | "recap";
+  /** Answer once the note is written, not as it starts */
+  wait?: boolean;
 }
 
 export interface DimeDraftNoteResp {
@@ -2901,7 +2914,10 @@ export interface DimeDraftNoteResp {
 }
 
 export interface DimeDraftSeatReq {
-  /** true: Dime drafts the user's seat to the end; false: hand it back after this pick */
+  /**
+   * true: Dime drafts the user's seat to the end; false: hand it back (in a mock, after the pick it is
+   * making)
+   */
   on: boolean;
 }
 
