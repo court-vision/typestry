@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2026-12-31T22:16:06Z",
+ "at": "2026-12-31T22:28:24Z",
  "searched": [
   "fantasy-writer",
   "features",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "fantasy-writer",
-     "pinned": "c417cbf5ea090760cd6edce6c57441f0c5daa154",
+     "pinned": "91e39d9ce6c11958347b77a37c6d55405f8b2480",
      "names": [
       "EspnCredentials",
       "LineupMoveIn",
@@ -89,7 +89,7 @@
     },
     {
      "document": "features",
-     "pinned": "c417cbf5ea090760cd6edce6c57441f0c5daa154",
+     "pinned": "91e39d9ce6c11958347b77a37c6d55405f8b2480",
      "names": [
       "AppliedMove",
       "Benchmark",
@@ -292,6 +292,7 @@
       "WriteOpSwap",
       "WritePlan",
       "WritePlanAnswer",
+      "WritePlanPlayer",
       "WritePlanRequest",
       "YourFinal",
       "day_plan",
@@ -1794,6 +1795,11 @@
        ]
       },
       "TerminalPlayer": {
+       "read": [
+        "espnId",
+        "name",
+        "nbaId"
+       ],
        "sent": [
         "espnId",
         "name",
@@ -1932,6 +1938,7 @@
         "kind"
        ],
        "sent": [
+        "bench",
         "drop",
         "fa",
         "kind"
@@ -1986,11 +1993,23 @@
         "kind"
        ]
       },
+      "WritePlan": {
+       "read": [
+        "choice",
+        "over"
+       ]
+      },
       "WritePlanAnswer": {
        "read": [
         "error",
         "plan",
         "write"
+       ]
+      },
+      "WritePlanPlayer": {
+       "read": [
+        "team",
+        "who"
        ]
       },
       "WritePlanRequest": {
@@ -2011,7 +2030,7 @@
     },
     {
      "document": "notifier",
-     "pinned": "c417cbf5ea090760cd6edce6c57441f0c5daa154",
+     "pinned": "91e39d9ce6c11958347b77a37c6d55405f8b2480",
      "names": [
       "Notification",
       "PushKey",
@@ -2051,7 +2070,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "c417cbf5ea090760cd6edce6c57441f0c5daa154",
+     "pinned": "91e39d9ce6c11958347b77a37c6d55405f8b2480",
      "names": [
       "DeleteTableRequest",
       "DeleteTableResponse",
