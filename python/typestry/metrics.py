@@ -79,8 +79,9 @@ type Read = Literal[
     # Every point was read.
     "points",
     # There are too many of them to read, some are gone, or the daily totals say it as well: these are those.
-    # A size is within 5% then, the window is whole UTC days, a slice of time is a day at least, and what the
-    # totals don't know (first, last, different, maps, and the sizes of one outcome) is left out.
+    # A size is within 5% then, the window is whole UTC days, and a slice of time is a day at least. What the
+    # totals don't know is left out: first, last, different, maps, and every size in an answer about some
+    # outcomes, or by outcome.
     "days",
 ]
 
