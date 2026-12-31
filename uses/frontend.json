@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-31T07:03:26Z",
+ "at": "2026-12-31T08:26:49Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -5789,7 +5789,6 @@
       },
       "SportTable": {
        "read": [
-        "key",
         "league",
         "lineup_period",
         "name",
