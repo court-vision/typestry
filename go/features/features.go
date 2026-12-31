@@ -2436,15 +2436,19 @@ type PersonIn struct {
 	// ESPN's market snapshot carries him.
 	InMarket bool `json:"in_market"`
 
-	// ESPN's rank on this league's board: this morning's in season, the snapshot's before.
+	// ESPN's rank on this league's board: this morning's in season, the snapshot's before. For a recap,
+	// that of the day the room was drafted.
 	Rank *int `json:"rank,omitzero"`
 
-	// The snapshot's rank, which availability falls back to without an ADP.
+	// The snapshot's rank. Nothing reads it any more: `rank` is the snapshot's before the season.
+	//
+	// Deprecated: it is going away.
 	SnapshotRank *int `json:"snapshot_rank,omitzero"`
 
+	// The preseason crowd's average draft position. In season it decides nothing.
 	Adp *float64 `json:"adp,omitzero"`
 
-	// The snapshot's auction value on this league's board: what the recap prices a pick on.
+	// ESPN's auction value on the same list as `rank`: what the recap prices a pick on.
 	Auction *float64 `json:"auction,omitzero"`
 
 	// His ESPN primary position (PG ... C).
@@ -2898,7 +2902,7 @@ type RecapPick struct {
 
 	CvRank *int `json:"cv_rank"`
 
-	// ESPN's rank.
+	// ESPN's rank, on the list the room is priced on (`rank` as it was sent).
 	MarketRank *int `json:"market_rank"`
 
 	Adp *float64 `json:"adp"`
