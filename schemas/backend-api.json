@@ -4267,6 +4267,34 @@
         "title": "AiPendingTurn",
         "type": "object"
       },
+      "AiPickupStart": {
+        "description": "A pickup for a later day whose lineup is full, where he can start all the same: the tray's box. What\nit says is sent as `SchedulePickupReq.start_over_idle`.",
+        "properties": {
+          "bench": {
+            "default": false,
+            "description": "Dime proposed that he joins the bench instead",
+            "title": "Bench",
+            "type": "boolean"
+          },
+          "over": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiProposalPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The starter with no game who would sit; none: others only shift to make room"
+          }
+        },
+        "required": [
+          "over",
+          "bench"
+        ],
+        "title": "AiPickupStart",
+        "type": "object"
+      },
       "AiPlace": {
         "description": "A place in the app, from the app map: the server builds its steps and link, the model never types them.",
         "properties": {
@@ -4465,6 +4493,17 @@
             ],
             "title": "Sent At"
           },
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiPickupStart"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A scheduled pickup's, when his day's lineup is full and he can start over a starter with no game; none: nothing to choose, or it couldn't be worked out"
+          },
           "state": {
             "description": "proposed (can be staged), sent, dismissed, expired, or shadow (a check-in's: what Dime would have done, never staged or sent)",
             "enum": [
@@ -4515,6 +4554,7 @@
           "add",
           "drop",
           "moves",
+          "start",
           "summary",
           "reason",
           "change",
@@ -4686,6 +4726,17 @@
             ],
             "title": "Sent At"
           },
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiPickupStart"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A scheduled pickup's, when his day's lineup is full and he can start over a starter with no game; none: nothing to choose, or it couldn't be worked out"
+          },
           "state": {
             "description": "proposed (can be staged), sent, dismissed, expired, or shadow (a check-in's: what Dime would have done, never staged or sent)",
             "enum": [
@@ -4730,6 +4781,7 @@
           "add",
           "drop",
           "moves",
+          "start",
           "summary",
           "reason",
           "change",
@@ -25360,6 +25412,12 @@
       "OpAdd": {
         "description": "Pick up a free agent, into an open spot or in place of one of your players.",
         "properties": {
+          "bench": {
+            "default": true,
+            "description": "Scheduled for a day with a full lineup: he joins the bench. False: he starts over a starter with no game, which the plan then says. A `cv` too old to show who sits leaves it out",
+            "title": "Bench",
+            "type": "boolean"
+          },
           "drop": {
             "anyOf": [
               {
@@ -25438,6 +25496,12 @@
       "OpChip": {
         "description": "Send a move Dime proposed: an AI desk chip that moves players on ESPN (an add / drop, a pickup\nfor a later day, a day's lineup), planned on the chip's own day as the terminal's other writes are.",
         "properties": {
+          "bench": {
+            "default": true,
+            "description": "As an add's: a pickup for a day with a full lineup joins the bench. False: as Dime proposed it, and the plan says who sits. A `cv` too old to show who sits leaves it out",
+            "title": "Bench",
+            "type": "boolean"
+          },
           "kind": {
             "const": "chip",
             "title": "Kind",
@@ -32747,6 +32811,12 @@
             "exclusiveMinimum": 0.0,
             "title": "Scoring Period Id",
             "type": "integer"
+          },
+          "start_over_idle": {
+            "default": false,
+            "description": "On a full lineup he starts over a starter with no game that day; false: he joins the bench. Sent true only by what showed the user who sits, a chip's pickup too",
+            "title": "Start Over Idle",
+            "type": "boolean"
           }
         },
         "required": [
@@ -33024,6 +33094,11 @@
             ],
             "title": "Seated Slot Id"
           },
+          "start_over_idle": {
+            "default": false,
+            "title": "Start Over Idle",
+            "type": "boolean"
+          },
           "status": {
             "enum": [
               "pending",
@@ -33055,6 +33130,7 @@
           "deadline_at",
           "next_attempt_at",
           "attempts",
+          "start_over_idle",
           "audit_id",
           "lineup_audit_id",
           "seated_slot_id",
@@ -33695,6 +33771,11 @@
               }
             ],
             "title": "Drop"
+          },
+          "start_over_idle": {
+            "default": false,
+            "title": "Start Over Idle",
+            "type": "boolean"
           }
         },
         "required": [
@@ -38954,6 +39035,12 @@
       "WeekAdd": {
         "description": "A free agent picked up: kept in the tray, or previewed under the pointer.",
         "properties": {
+          "bench": {
+            "default": false,
+            "description": "Scheduled, he joins the bench of a full lineup, where he would start over a starter with no game",
+            "title": "Bench",
+            "type": "boolean"
+          },
           "drop": {
             "anyOf": [
               {
