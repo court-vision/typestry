@@ -4001,6 +4001,8 @@ class MatchupTeam(TypedDict):
     current_score: NotRequired[float | None]
     # Left out, it reads as [].
     roster: NotRequired[list[MatchupPlayer]]
+    # A category league: its totals so far.
+    categories: NotRequired[SideTotals | None]
 
 
 class MatchupPlayer(TypedDict):
@@ -4196,6 +4198,9 @@ class DayGameIn(TypedDict):
     # Ruled out for this game: our verdict when we hold one, else ESPN's status.
     out: bool
     line: NotRequired[BoxScoreIn | None]
+    # A category league, a game that isn't over: what he is expected to record in all of it
+    # (`week::expected`).
+    expected: NotRequired[BoxScoreIn | None]
     ruling: NotRequired[RulingIn | None]
 
 
@@ -4362,6 +4367,9 @@ class DayGame(TypedDict):
     # Ruled out for this game: our verdict when we hold one, else ESPN's status.
     out: bool
     line: NotRequired[BoxScore | None]
+    # A category league, a game that isn't over: what he is expected to record in all of it
+    # (`week::expected`).
+    expected: NotRequired[BoxScore | None]
     ruling: NotRequired[Ruling | None]
 
 
@@ -4475,6 +4483,8 @@ class GridRow(TypedDict):
     playerId: int | None
     cells: list[GridCell]
     total: float
+    # A category league: his games that count, added up as a day's are (`DayTotal::line`).
+    line: NotRequired[BoxScore | None]
     staged: bool
     outgoing: bool
     dropped: NotRequired[bool | None]
@@ -4486,6 +4496,8 @@ class GridCell(TypedDict):
 
     state: CellState
     line: NotRequired[BoxScore | None]
+    # A category league, a game to come: what he is expected to record in it.
+    expected: NotRequired[BoxScore | None]
     # Points (final / live) or the projection (upcoming).
     value: float | None
     opp: str | None
@@ -4535,6 +4547,11 @@ class DayTotal(TypedDict):
     actual: float | None
     projected: float | None
     starts: int
+    # A category league: what the day comes to stat by stat, its box scores with what is expected of the games
+    # still to finish.
+    line: NotRequired[BoxScore | None]
+    # How many of the league's categories the side leads on that line, the day taken by itself.
+    led: NotRequired[int | None]
 
 
 class PointsPerSide(TypedDict):
@@ -4697,6 +4714,9 @@ class DeskFacts(TypedDict):
     moves: NotRequired[list[TodayRow]]
     # The matchup's stored scores, one a morning. Left out, it reads as [].
     history: NotRequired[list[ScoreSnapshot]]
+    # A category league's categories, with what each rate is made of: what a day and the week come to is
+    # worked out stat by stat from them. Without them only his value is shown. Left out, it reads as [].
+    categories: NotRequired[list[Category]]
 
 
 class TeamGame(TypedDict):
@@ -5006,6 +5026,9 @@ class DeskView(TypedDict):
     lanes: list[LaneDays]
     adds: MatchupAdds | None
     race: Race
+    # A category league: how the week on screen is projected to end. `grid.projected` there is the categories
+    # won so far plus the values of the games ahead, which is only good for telling two lineups apart.
+    finish: NotRequired[CategoryFinish | None]
     # The matchup view, when it is open.
     matchup: DeskMatchup | None
     # How long it took to work out, in milliseconds.
@@ -5283,6 +5306,15 @@ class CategoryCell(TypedDict):
     leader: Leader | None
 
 
+class CategoryFinish(TypedDict):
+    """Where a category league's week is heading."""
+
+    # The categories you are projected to win, lose and tie.
+    record: CategoryRecord
+    # Both sides' projected totals. A category one side has no total in is left out.
+    categories: list[WeekCategory]
+
+
 class DeskMatchup(TypedDict):
     """The matchup, day by day and stat by stat."""
 
@@ -5291,6 +5323,8 @@ class DeskMatchup(TypedDict):
     week: WeekSummary
     now: PointsPerSide
     projected: PointsPerSide
+    # A category league: how the week as ESPN holds it is projected to end.
+    finish: NotRequired[CategoryFinish | None]
     bars: list[StatBar]
 
 
@@ -5353,6 +5387,8 @@ class DuelSideDay(TypedDict):
     # The box scores of the players who count, added up.
     line: BoxScore
     hasLine: bool
+    # A category league: that with what is expected of the games still to finish (`DayTotal::line`).
+    expected: NotRequired[BoxScore | None]
     live: int
     done: int
     toPlay: int
@@ -5411,6 +5447,8 @@ class WeekScorer(TypedDict):
     # Points scored in an active spot, a game under way included, and how many games.
     counted: float
     games: int
+    # A category league: the box scores of those games, added up.
+    line: NotRequired[BoxScore | None]
     # Points scored on the bench or IR: shown, never counted.
     benched: float
     benchGames: int
