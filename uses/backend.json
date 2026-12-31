@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2026-12-31T20:10:52Z",
+ "at": "2026-12-31T20:20:59Z",
  "searched": [
   "fantasy-writer",
   "features",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "fantasy-writer",
-     "pinned": "7ec982a7fb3c9dae06da7e6a74230d052db353dc",
+     "pinned": "c417cbf5ea090760cd6edce6c57441f0c5daa154",
      "names": [
       "EspnCredentials",
       "LineupMoveIn",
@@ -89,7 +89,7 @@
     },
     {
      "document": "features",
-     "pinned": "7ec982a7fb3c9dae06da7e6a74230d052db353dc",
+     "pinned": "c417cbf5ea090760cd6edce6c57441f0c5daa154",
      "names": [
       "AppliedMove",
       "Benchmark",
@@ -521,6 +521,7 @@
       "DeskFacts": {
        "read": [
         "adds",
+        "categories",
         "finished",
         "free_agents",
         "history",
@@ -534,6 +535,7 @@
        ],
        "sent": [
         "adds",
+        "categories",
         "finished",
         "free_agents",
         "history",
@@ -2009,7 +2011,7 @@
     },
     {
      "document": "notifier",
-     "pinned": "7ec982a7fb3c9dae06da7e6a74230d052db353dc",
+     "pinned": "c417cbf5ea090760cd6edce6c57441f0c5daa154",
      "names": [
       "Notification",
       "PushKey",
@@ -2049,7 +2051,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "7ec982a7fb3c9dae06da7e6a74230d052db353dc",
+     "pinned": "c417cbf5ea090760cd6edce6c57441f0c5daa154",
      "names": [
       "DeleteTableRequest",
       "DeleteTableResponse",
