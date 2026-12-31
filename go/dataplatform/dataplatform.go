@@ -468,10 +468,6 @@ type Look struct {
 
 	// a League's: somebody has it open until then; none: nobody has
 	OpenUntil *time.Time `json:"open_until,omitzero"`
-
-	// a League's: somebody has been waiting since then to draw it. Nobody waits for a look any more.
-	// Deprecated: it is going away.
-	AskedAt *time.Time `json:"asked_at,omitzero"`
 }
 
 // NightMemory: What a Night object keeps of its night between looks: each answer carries the whole of

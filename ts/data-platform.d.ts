@@ -377,11 +377,6 @@ export interface Look {
   mark?: string | null;
   /** a League's: somebody has it open until then; none: nobody has (RFC 3339) */
   open_until?: string | null;
-  /**
-   * a League's: somebody has been waiting since then to draw it. Nobody waits for a look any more (RFC
-   * 3339) @deprecated It is going away.
-   */
-  asked_at?: string | null;
 }
 
 /**
