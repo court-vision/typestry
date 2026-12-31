@@ -1593,6 +1593,18 @@
             "type": "integer",
             "title": "Fta"
           },
+          "on_court": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Court",
+            "description": "on the court when the box score was last read: never at a break, before the tip or once the game is over"
+          },
           "last_updated": {
             "anyOf": [
               {

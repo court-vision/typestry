@@ -348,6 +348,10 @@ type LiveSheetLine struct {
 
 	Fta int `json:"fta"`
 
+	// on the court when the box score was last read: never at a break, before the tip or once the game is
+	// over
+	OnCourt *bool `json:"on_court,omitzero"`
+
 	// when the line was written, which every run does: UTC, written without an offset
 	LastUpdated *string `json:"last_updated"`
 }
