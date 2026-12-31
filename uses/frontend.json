@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-31T07:02:59Z",
+ "at": "2026-12-31T07:03:26Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -5163,7 +5163,8 @@
         "rank",
         "rank_change",
         "score",
-        "team"
+        "team",
+        "total_fpts"
        ]
       },
       "RankingsResp": {
