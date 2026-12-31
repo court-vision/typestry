@@ -5122,8 +5122,6 @@ type DayEntry struct {
 
 	Fg3M *float64 `json:"fg3m,omitzero"`
 
-	Fg3A *float64 `json:"fg3a,omitzero"`
-
 	Ftm *float64 `json:"ftm,omitzero"`
 
 	Fta *float64 `json:"fta,omitzero"`
@@ -5204,9 +5202,6 @@ type MatchupTeam struct {
 
 	// Left out, it reads as [].
 	Roster []MatchupPlayer `json:"roster,omitzero"`
-
-	// A category league: its totals so far.
-	Categories *SideTotals `json:"categories,omitzero"`
 }
 
 // MatchupPlayer: A player on a side's roster.
@@ -5254,8 +5249,6 @@ type LiveStats struct {
 
 	LiveFg3M float64 `json:"live_fg3m"`
 
-	LiveFg3A *float64 `json:"live_fg3a,omitzero"`
-
 	LiveFtm float64 `json:"live_ftm"`
 
 	LiveFta float64 `json:"live_fta"`
@@ -5269,6 +5262,9 @@ type LiveStats struct {
 	Period *int `json:"period,omitzero"`
 
 	GameClock *string `json:"game_clock,omitzero"`
+
+	// On the court when his game was last read.
+	OnCourt bool `json:"on_court"`
 }
 
 // LineupState: ESPN's lineup for one day.
@@ -5473,6 +5469,9 @@ type DayGameIn struct {
 	// In progress: "Q3 4:12".
 	Clock *string `json:"clock,omitzero"`
 
+	// In progress: he is on the court, as of the last read of his game. Left out when he isn't.
+	OnCourt *bool `json:"onCourt,omitzero"`
+
 	// Share of the game still to play: 1 before tip, 0 at the final.
 	Remaining float64 `json:"remaining"`
 
@@ -5480,10 +5479,6 @@ type DayGameIn struct {
 	Out bool `json:"out"`
 
 	Line *BoxScoreIn `json:"line,omitzero"`
-
-	// A category league, a game that isn't over: what he is expected to record in all of it
-	// (`week::expected`).
-	Expected *BoxScoreIn `json:"expected,omitzero"`
 
 	Ruling *RulingIn `json:"ruling,omitzero"`
 }
@@ -5515,8 +5510,7 @@ type BoxScoreIn struct {
 
 	Fg3M float64 `json:"fg3m"`
 
-	// By the sport's stat keys: "pass_yds", "rush_td". Basketball's has only what a category league
-	// scores that has no column: the threes tried ("fg3a") behind its 3P%.
+	// By the sport's stat keys: "pass_yds", "rush_td".
 	Stats map[string]float64 `json:"stats,omitzero"`
 }
 
@@ -5704,6 +5698,9 @@ type DayGame struct {
 	// In progress: "Q3 4:12".
 	Clock *string `json:"clock"`
 
+	// In progress: he is on the court, as of the last read of his game. Left out when he isn't.
+	OnCourt *bool `json:"onCourt,omitzero"`
+
 	// Share of the game still to play: 1 before tip, 0 at the final.
 	Remaining float64 `json:"remaining"`
 
@@ -5711,10 +5708,6 @@ type DayGame struct {
 	Out bool `json:"out"`
 
 	Line *BoxScore `json:"line,omitzero"`
-
-	// A category league, a game that isn't over: what he is expected to record in all of it
-	// (`week::expected`).
-	Expected *BoxScore `json:"expected,omitzero"`
 
 	Ruling *Ruling `json:"ruling,omitzero"`
 }
@@ -5746,8 +5739,7 @@ type BoxScore struct {
 
 	Fg3M float64 `json:"fg3m"`
 
-	// By the sport's stat keys: "pass_yds", "rush_td". Basketball's has only what a category league
-	// scores that has no column: the threes tried ("fg3a") behind its 3P%.
+	// By the sport's stat keys: "pass_yds", "rush_td".
 	Stats map[string]float64 `json:"stats,omitzero"`
 }
 
@@ -5866,9 +5858,6 @@ type GridRow struct {
 
 	Total float64 `json:"total"`
 
-	// A category league: his games that count, added up as a day's are (`DayTotal::line`).
-	Line *BoxScore `json:"line,omitzero"`
-
 	Staged bool `json:"staged"`
 
 	Outgoing bool `json:"outgoing"`
@@ -5884,9 +5873,6 @@ type GridCell struct {
 
 	Line *BoxScore `json:"line,omitzero"`
 
-	// A category league, a game to come: what he is expected to record in it.
-	Expected *BoxScore `json:"expected,omitzero"`
-
 	// Points (final / live) or the projection (upcoming).
 	Value *float64 `json:"value"`
 
@@ -5894,6 +5880,9 @@ type GridCell struct {
 
 	// Tip time ("19:30" ET) or the game clock.
 	Note *string `json:"note"`
+
+	// His game is on and he is on the court, as of the last read of it. Left out when he isn't.
+	OnCourt *bool `json:"onCourt,omitzero"`
 
 	// The day the tip is on: the game's own date where it says one, else the lineup day's.
 	Date *string `json:"date,omitzero"`
@@ -5954,13 +5943,6 @@ type DayTotal struct {
 	Projected *float64 `json:"projected"`
 
 	Starts int `json:"starts"`
-
-	// A category league: what the day comes to stat by stat, its box scores with what is expected of the
-	// games still to finish.
-	Line *BoxScore `json:"line,omitzero"`
-
-	// How many of the league's categories the side leads on that line, the day taken by itself.
-	Led *int `json:"led,omitzero"`
 }
 
 // PointsPerSide: One thing for each side of the matchup: yours and your opponent's.
@@ -6168,10 +6150,6 @@ type DeskFacts struct {
 
 	// The matchup's stored scores, one a morning. Left out, it reads as [].
 	History []ScoreSnapshot `json:"history,omitzero"`
-
-	// A category league's categories, with what each rate is made of: what a day and the week come to is
-	// worked out stat by stat from them. Without them only his value is shown. Left out, it reads as [].
-	Categories []Category `json:"categories,omitzero"`
 }
 
 // TeamGame: One game of a free agent's team (`ScheduleGame`).
@@ -6552,11 +6530,6 @@ type DeskView struct {
 
 	Race Race `json:"race"`
 
-	// A category league: how the week on screen is projected to end. `grid.projected` there is the
-	// categories won so far plus the values of the games ahead, which is only good for telling two
-	// lineups apart.
-	Finish *CategoryFinish `json:"finish,omitzero"`
-
 	// The matchup view, when it is open.
 	Matchup *DeskMatchup `json:"matchup"`
 
@@ -6915,17 +6888,6 @@ type CategoryCell struct {
 	Leader *Leader `json:"leader"`
 }
 
-// CategoryFinish: Where a category league's week is heading.
-type CategoryFinish struct {
-	// The categories you are projected to win, lose and tie. Fewer than the league has when one can't be
-	// projected.
-	Record CategoryRecord `json:"record"`
-
-	// Both sides' projected totals. A category that can't be projected, or that one side has no total in,
-	// is left out.
-	Categories []WeekCategory `json:"categories"`
-}
-
 // DeskMatchup: The matchup, day by day and stat by stat.
 type DeskMatchup struct {
 	Days []DuelDay `json:"days"`
@@ -6936,9 +6898,6 @@ type DeskMatchup struct {
 	Now PointsPerSide `json:"now"`
 
 	Projected PointsPerSide `json:"projected"`
-
-	// A category league: how the week as ESPN holds it is projected to end.
-	Finish *CategoryFinish `json:"finish,omitzero"`
 
 	Bars []StatBar `json:"bars"`
 }
@@ -7026,9 +6985,6 @@ type DuelSideDay struct {
 
 	HasLine bool `json:"hasLine"`
 
-	// A category league: that with what is expected of the games still to finish (`DayTotal::line`).
-	Expected *BoxScore `json:"expected,omitzero"`
-
 	Live int `json:"live"`
 
 	Done int `json:"done"`
@@ -7103,9 +7059,6 @@ type WeekScorer struct {
 	Counted float64 `json:"counted"`
 
 	Games int `json:"games"`
-
-	// A category league: the box scores of those games, added up.
-	Line *BoxScore `json:"line,omitzero"`
 
 	// Points scored on the bench or IR: shown, never counted.
 	Benched float64 `json:"benched"`
