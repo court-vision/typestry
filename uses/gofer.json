@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2026-12-31T00:30:40Z",
+ "at": "2026-12-31T01:28:04Z",
  "searched": [
   "backend",
   "data-platform",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
+     "pinned": "4444385f78f79ca87076f840a1ae53ab063c3c4f",
      "names": [
       "ApiStatus",
       "GamePlay",
@@ -168,7 +168,7 @@
     },
     {
      "document": "features",
-     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
+     "pinned": "4444385f78f79ca87076f840a1ae53ab063c3c4f",
      "names": [
       "RerunAnswer"
      ],
@@ -187,7 +187,7 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
+     "pinned": "4444385f78f79ca87076f840a1ae53ab063c3c4f",
      "names": [
       "Account/save",
       "Ask/cancel",
@@ -418,7 +418,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
+     "pinned": "4444385f78f79ca87076f840a1ae53ab063c3c4f",
      "names": [
       "ApiStatus",
       "CameIn",
@@ -443,8 +443,14 @@
       "NightMemory",
       "NightPricesKept",
       "NightState",
+      "Outcome",
+      "Plan",
+      "PlanAnswer",
+      "PlanStep",
       "PlaysChange",
       "Poke",
+      "RunAnswer",
+      "RunPipeline",
       "Source/tick",
       "Taken",
       "Tick",
@@ -459,7 +465,9 @@
       "look_at_night",
       "look_at_source",
       "look_at_unread_news",
-      "read_timers"
+      "read_plan",
+      "read_timers",
+      "run_planned"
      ],
      "fields": {
       "CameIn": {
@@ -581,8 +589,11 @@
         "timed"
        ],
        "sent": [
+        "came_in",
         "did",
-        "due_at"
+        "due_at",
+        "reprice",
+        "timed"
        ]
       },
       "NightMemory": {
@@ -605,6 +616,33 @@
         "night"
        ]
       },
+      "Plan": {
+       "read": [
+        "closes_at",
+        "steps"
+       ]
+      },
+      "PlanAnswer": {
+       "read": [
+        "plan",
+        "said",
+        "until"
+       ]
+      },
+      "PlanStep": {
+       "read": [
+        "after",
+        "mark",
+        "not_before",
+        "pipeline",
+        "retry_minutes",
+        "tries",
+        "without_them_at"
+       ],
+       "sent": [
+        "not_before"
+       ]
+      },
       "PlaysChange": {
        "read": [
         "final",
@@ -619,6 +657,31 @@
        ],
        "sent": [
         "why"
+       ]
+      },
+      "RunAnswer": {
+       "read": [
+        "came_in",
+        "outcome",
+        "reprice",
+        "said",
+        "then",
+        "timed",
+        "until"
+       ],
+       "sent": [
+        "outcome",
+        "said",
+        "until"
+       ]
+      },
+      "RunPipeline": {
+       "read": [
+        "pipeline"
+       ],
+       "sent": [
+        "mark",
+        "pipeline"
        ]
       },
       "Taken": {
@@ -653,7 +716,7 @@
     },
     {
      "document": "features",
-     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
+     "pinned": "4444385f78f79ca87076f840a1ae53ab063c3c4f",
      "names": [
       "RerunAnswer",
       "RerunRequest",
@@ -674,7 +737,7 @@
     },
     {
      "document": "metrics",
-     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
+     "pinned": "4444385f78f79ca87076f840a1ae53ab063c3c4f",
      "names": [
       "Job",
       "JobDone",
@@ -713,7 +776,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "4c7e1ad8e729695bd331fce78d200cb95e4a9a5a",
+     "pinned": "4444385f78f79ca87076f840a1ae53ab063c3c4f",
      "names": [
       "GamePlay",
       "LeagueAt",
