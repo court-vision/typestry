@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-01T00:34:42Z",
+ "at": "2027-01-01T01:49:35Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -1877,6 +1877,7 @@
         "email",
         "may_move",
         "name",
+        "signed_in_at",
         "user_id"
        ]
       },
