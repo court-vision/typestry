@@ -12143,6 +12143,17 @@
           "projected": {
             "type": "boolean",
             "description": "A projection, not a result."
+          },
+          "without": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlagPerSide"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sides with no number in it, which is sent as a 0: an ERA before the first out. Nobody leads it. Left out\nwhere both have one."
           }
         },
         "required": [

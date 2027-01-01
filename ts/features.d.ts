@@ -5345,6 +5345,11 @@ export interface StatBar {
   headline: boolean;
   /** A projection, not a result. */
   projected: boolean;
+  /**
+   * The sides with no number in it, which is sent as a 0: an ERA before the first out. Nobody leads
+   * it. Left out where both have one.
+   */
+  without?: FlagPerSide | null;
 }
 
 /** The matchup so far, player by player. */
