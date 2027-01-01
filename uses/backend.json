@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2027-01-01T03:13:46Z",
+ "at": "2027-01-01T03:16:15Z",
  "searched": [
   "fantasy-writer",
   "features",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "fantasy-writer",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "18613d810acbd46bd8263ff6608c1f976dbcbc95",
      "names": [
       "EspnCredentials",
       "LineupMoveIn",
@@ -89,7 +89,7 @@
     },
     {
      "document": "features",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "18613d810acbd46bd8263ff6608c1f976dbcbc95",
      "names": [
       "AppliedMove",
       "Benchmark",
@@ -804,6 +804,7 @@
         "engine",
         "final_matchup",
         "free_agents",
+        "lineup_tiers",
         "rostered",
         "season_end",
         "starters",
@@ -2030,7 +2031,7 @@
     },
     {
      "document": "notifier",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "18613d810acbd46bd8263ff6608c1f976dbcbc95",
      "names": [
       "Notification",
       "PushKey",
@@ -2070,7 +2071,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "18613d810acbd46bd8263ff6608c1f976dbcbc95",
      "names": [
       "DeleteTableRequest",
       "DeleteTableResponse",
