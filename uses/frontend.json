@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-01T19:23:53Z",
+ "at": "2027-01-01T21:29:02Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -446,6 +446,7 @@
       "OverviewSeason",
       "OverviewSeat",
       "OverviewTonight",
+      "OwnershipDay",
       "OwnershipTrend",
       "OwnershipTrendingData",
       "OwnershipTrendingResp",
@@ -4820,6 +4821,12 @@
         "seats"
        ]
       },
+      "OwnershipDay": {
+       "read": [
+        "day",
+        "pct"
+       ]
+      },
       "OwnershipTrend": {
        "read": [
         "change_7d"
@@ -4966,6 +4973,7 @@
        "read": [
         "change",
         "current_ownership",
+        "history",
         "snapshot_date"
        ]
       },
