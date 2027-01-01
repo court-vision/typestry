@@ -5155,6 +5155,8 @@ export interface ActUnmove {
 export interface WeekChoices {
   /** The add kept in the tray */
   add?: WeekAdd | null;
+  /** Per held day, the places its plan had for those whom an earlier day's IR move puts elsewhere */
+  before_ir?: { [key: string]: { [key: string]: number } };
   /** Players staged to drop now */
   drops?: number[];
   /** Days autoslot planned whole */

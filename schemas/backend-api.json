@@ -40138,6 +40138,19 @@
             ],
             "description": "The add kept in the tray"
           },
+          "before_ir": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "description": "Player id -> slot id",
+              "maxProperties": 40,
+              "type": "object"
+            },
+            "description": "Per held day, the places its plan had for those whom an earlier day's IR move puts elsewhere",
+            "title": "Before Ir",
+            "type": "object"
+          },
           "drops": {
             "description": "Players staged to drop now",
             "items": {
