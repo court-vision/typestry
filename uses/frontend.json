@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-01T06:31:13Z",
+ "at": "2027-01-01T19:15:04Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -6005,7 +6005,6 @@
         "lineup_period",
         "name",
         "positions",
-        "slots",
         "stats"
        ]
       },
@@ -6866,7 +6865,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "a53a7e58ec6b5c916ee6f08a418ecd1f3e645e13",
      "names": [
       "GamePlay",
       "LeagueAt",
@@ -6969,7 +6968,7 @@
     },
     {
      "document": "features",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "a53a7e58ec6b5c916ee6f08a418ecd1f3e645e13",
      "names": [
       "AddPick",
       "AddTiming",
@@ -7528,6 +7527,9 @@
         "end",
         "fromEspn",
         "points"
+       ],
+       "sent": [
+        "columns"
        ]
       },
       "RaceDay": {
@@ -7637,7 +7639,12 @@
         "lowerIsBetter",
         "opp",
         "projected",
+        "without",
         "you"
+       ],
+       "sent": [
+        "key",
+        "label"
        ]
       },
       "TeamWeek": {
@@ -7829,7 +7836,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "a53a7e58ec6b5c916ee6f08a418ecd1f3e645e13",
      "names": [
       "DeleteTableResponse",
       "GetTableDataResponse",
