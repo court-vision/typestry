@@ -3990,6 +3990,14 @@
             "type": "number",
             "format": "double"
           },
+          "over": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "His season's value over that of the last starter the league has at his position, before anybody is drafted:\nwhat the board is ordered by where no slot takes everybody. Left out in basketball, where it goes by\n`season_value`."
+          },
           "value_source": {
             "type": "string",
             "description": "projection | baseline | season | live"
@@ -4097,7 +4105,8 @@
                 "null"
               ],
               "format": "double"
-            }
+            },
+            "description": "Per game in basketball, and over his season in baseball."
           },
           "category_z": {
             "type": [
@@ -4889,7 +4898,7 @@
               "null"
             ],
             "format": "double",
-            "description": "What our board says he is worth; None when nothing values him."
+            "description": "What our board says he is worth: a game of his in basketball, and in baseball his season over that of the last\nstarter at his position. None when nothing values him."
           },
           "cv_rank": {
             "type": [
@@ -15095,7 +15104,7 @@
           "start",
           "days"
         ],
-        "description": "One fantasy week of the season calendar: its number, its first day, and the NBA teams that play\non each of its days (the All-Star week is two weeks long)."
+        "description": "One fantasy week of the season calendar: its number, its first day, and the teams that play on each of its days\n(the All-Star week is two weeks long). In baseball a team with two games on a day is named twice."
       },
       "StandardScoring": {
         "type": "object",
@@ -16027,6 +16036,11 @@
       "DraftRequest": {
         "type": "object",
         "properties": {
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "The sport the league plays; basketball when it isn't said.",
+            "default": "nba"
+          },
           "season": {
             "type": "string"
           },
@@ -16055,7 +16069,7 @@
             "items": {
               "$ref": "#/components/schemas/PriorIn"
             },
-            "description": "The pool before this season's games, in the backend's order."
+            "description": "The pool before this season's games, in the backend's order. Basketball's only, like `season_rows`: any\nother sport's players are priced here, and sending some is refused."
           },
           "season_rows": {
             "type": "array",
@@ -16089,8 +16103,7 @@
         },
         "required": [
           "season",
-          "league",
-          "players"
+          "league"
         ],
         "description": "`POST /v1/draft/board`."
       },
@@ -16119,6 +16132,18 @@
             },
             "description": "A points league's own weights, in its order.",
             "default": []
+          },
+          "position_weights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "What it pays a position in place of those, by the position's name. Basketball pays every position alike.",
+            "default": {}
           },
           "default_weights": {
             "type": "array",
@@ -16246,6 +16271,24 @@
               "string",
               "null"
             ],
+            "default": null
+          },
+          "per": {
+            "type": "number",
+            "format": "double",
+            "description": "What a rate is counted per: 27 for an ERA. Basketball's are all 1.",
+            "default": 1.0
+          },
+          "plus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ratio"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A second rate that is added to it: slugging, where the category is OPS. Basketball has none.",
             "default": null
           }
         },
@@ -16382,7 +16425,7 @@
               "string",
               "null"
             ],
-            "description": "His coarse position (G, F-C): what a cap falls back to.",
+            "description": "His coarse position in basketball (G, F-C): what a cap falls back to.",
             "default": null
           },
           "in_market": {
@@ -16432,7 +16475,7 @@
               "string",
               "null"
             ],
-            "description": "His ESPN primary position (PG ... C).",
+            "description": "His ESPN primary position (PG ... C, or his sport's own).",
             "default": null
           },
           "slots": {
@@ -16636,6 +16679,11 @@
       "MockRequest": {
         "type": "object",
         "properties": {
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "The sport the league plays; basketball when it isn't said.",
+            "default": "nba"
+          },
           "session_id": {
             "type": "integer",
             "format": "int64"
@@ -16671,12 +16719,31 @@
             "description": "Hard caps by primary position.",
             "default": {}
           },
+          "roster_slots": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "The league's lineup, its bench included. Read only in a sport where no slot takes everybody, for a seat to draft\na team that can fill it; the sport's usual one when it isn't sent.",
+            "default": []
+          },
           "people": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PersonIn"
             },
-            "description": "Each player's primary and coarse position: what a cap counts."
+            "description": "Each player's primary and coarse position: what a cap counts. And his slots, where `roster_slots` is read."
           },
           "candidates": {
             "type": [

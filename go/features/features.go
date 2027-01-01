@@ -1735,8 +1735,9 @@ type DailyRequest struct {
 	Live *LiveIn `json:"live,omitzero"`
 }
 
-// CalendarWeek: One fantasy week of the season calendar: its number, its first day, and the NBA teams
-// that play on each of its days (the All-Star week is two weeks long).
+// CalendarWeek: One fantasy week of the season calendar: its number, its first day, and the teams that
+// play on each of its days (the All-Star week is two weeks long). In baseball a team with two games on
+// a day is named twice.
 type CalendarWeek struct {
 	Number int `json:"number"`
 
@@ -2336,6 +2337,9 @@ type IrAction struct {
 
 // DraftRequest: `POST /v1/draft/board`.
 type DraftRequest struct {
+	// The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+	Sport *Sport `json:"sport,omitzero"`
+
 	Season string `json:"season"`
 
 	// The day an in-season board counts from (the backend's rule: after opening night, and not an
@@ -2347,8 +2351,9 @@ type DraftRequest struct {
 
 	League LeagueIn `json:"league"`
 
-	// The pool before this season's games, in the backend's order.
-	Players []PriorIn `json:"players"`
+	// The pool before this season's games, in the backend's order. Basketball's only, like `season_rows`:
+	// any other sport's players are priced here, and sending some is refused.
+	Players []PriorIn `json:"players,omitzero"`
 
 	SeasonRows []SeasonRowIn `json:"season_rows,omitzero"`
 
@@ -2367,6 +2372,10 @@ type LeagueIn struct {
 
 	// A points league's own weights, in its order. Left out, it reads as [].
 	Weights []json.RawMessage `json:"weights,omitzero"`
+
+	// What it pays a position in place of those, by the position's name. Basketball pays every position
+	// alike. Left out, it reads as {}.
+	PositionWeights map[string]map[string]float64 `json:"position_weights,omitzero"`
 
 	// ESPN's default points weights: every row's points per game, and the volume a category board seeds
 	// its cohort on.
@@ -2408,6 +2417,12 @@ type CategoryIn struct {
 	Numerator *string `json:"numerator,omitzero"`
 
 	Denominator *string `json:"denominator,omitzero"`
+
+	// What a rate is counted per: 27 for an ERA. Basketball's are all 1. Left out, it reads as 1.0.
+	Per *float64 `json:"per,omitzero"`
+
+	// A second rate that is added to it: slugging, where the category is OPS. Basketball has none.
+	Plus *Ratio `json:"plus,omitzero"`
 }
 
 // PriorIn: One player of the pool before this season's games: a projection, else his last season.
@@ -2455,7 +2470,7 @@ type PersonIn struct {
 	// Where he plays now (`nba.player_profiles`).
 	CurrentTeam *string `json:"current_team,omitzero"`
 
-	// His coarse position (G, F-C): what a cap falls back to.
+	// His coarse position in basketball (G, F-C): what a cap falls back to.
 	Coarse *string `json:"coarse,omitzero"`
 
 	// ESPN's market snapshot carries him.
@@ -2476,7 +2491,7 @@ type PersonIn struct {
 	// ESPN's auction value on the same list as `rank`: what the recap prices a pick on.
 	Auction *float64 `json:"auction,omitzero"`
 
-	// His ESPN primary position (PG ... C).
+	// His ESPN primary position (PG ... C, or his sport's own).
 	Primary *string `json:"primary,omitzero"`
 
 	// The lineup slots he can start in, by ESPN's names.
@@ -2570,6 +2585,11 @@ type DraftPlayer struct {
 
 	SeasonValue float64 `json:"season_value"`
 
+	// His season's value over that of the last starter the league has at his position, before anybody is
+	// drafted: what the board is ordered by where no slot takes everybody. Left out in basketball, where
+	// it goes by `season_value`.
+	Over *float64 `json:"over,omitzero"`
+
 	// projection | baseline | season | live
 	ValueSource string `json:"value_source"`
 
@@ -2603,6 +2623,7 @@ type DraftPlayer struct {
 
 	InjuryStatus *string `json:"injury_status"`
 
+	// Per game in basketball, and over his season in baseball.
 	Categories map[string]*float64 `json:"categories"`
 
 	CategoryZ map[string]float64 `json:"category_z"`
@@ -2922,7 +2943,8 @@ type RecapPick struct {
 	// The team the pool valued him on.
 	Team *string `json:"team"`
 
-	// What our board says he is worth; None when nothing values him.
+	// What our board says he is worth: a game of his in basketball, and in baseball his season over that
+	// of the last starter at his position. None when nothing values him.
 	Value *float64 `json:"value"`
 
 	CvRank *int `json:"cv_rank"`
@@ -3038,6 +3060,9 @@ type H2HCell struct {
 
 // MockRequest: `POST /v1/draft/mock`.
 type MockRequest struct {
+	// The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+	Sport *Sport `json:"sport,omitzero"`
+
 	SessionID int `json:"session_id"`
 
 	// The picks to make, in order: from the front to where the run should stop, the spent ones (keepers,
@@ -3050,7 +3075,13 @@ type MockRequest struct {
 	// Hard caps by primary position. Left out, it reads as {}.
 	PositionLimits map[string]int `json:"position_limits,omitzero"`
 
-	// Each player's primary and coarse position: what a cap counts.
+	// The league's lineup, its bench included. Read only in a sport where no slot takes everybody, for a
+	// seat to draft a team that can fill it; the sport's usual one when it isn't sent. Left out, it reads
+	// as [].
+	RosterSlots []json.RawMessage `json:"roster_slots,omitzero"`
+
+	// Each player's primary and coarse position: what a cap counts. And his slots, where `roster_slots`
+	// is read.
 	People []PersonIn `json:"people,omitzero"`
 
 	// The market's queue, everyone already drafted left out. None with no market snapshot: the queue is
