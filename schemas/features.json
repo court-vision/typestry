@@ -10658,6 +10658,23 @@
             "description": "The days autoslot planned whole: each keeps its plan, whatever an earlier day's edit carries in.",
             "default": []
           },
+          "before_ir": {
+            "type": "object",
+            "additionalProperties": false,
+            "patternProperties": {
+              "^\\d+$": {
+                "type": "object",
+                "additionalProperties": false,
+                "patternProperties": {
+                  "^-?\\d+$": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            },
+            "description": "The places held days' plans had for the players whom an earlier day's IR move puts elsewhere (day index ->\nplayer -> slot). They have them back once that move is taken back."
+          },
           "drops": {
             "type": "array",
             "items": {
@@ -20789,6 +20806,23 @@
             },
             "description": "The days autoslot planned whole: each keeps its plan, whatever an earlier day's edit carries in.",
             "default": []
+          },
+          "before_ir": {
+            "type": "object",
+            "additionalProperties": false,
+            "patternProperties": {
+              "^\\d+$": {
+                "type": "object",
+                "additionalProperties": false,
+                "patternProperties": {
+                  "^-?\\d+$": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            },
+            "description": "The places held days' plans had for the players whom an earlier day's IR move puts elsewhere (day index ->\nplayer -> slot). They have them back once that move is taken back."
           },
           "drops": {
             "type": "array",
