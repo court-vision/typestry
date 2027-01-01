@@ -1296,6 +1296,13 @@
             ],
             "format": "double"
           },
+          "average": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
           "teams": {
             "type": "integer",
             "format": "uint",
@@ -1312,6 +1319,7 @@
           "line",
           "best",
           "worst",
+          "average",
           "teams"
         ],
         "description": "One measure across the league, and where your team stands in it. Null where there is nothing to\nmeasure."
@@ -1560,6 +1568,13 @@
             ],
             "format": "double"
           },
+          "average": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
           "teams": {
             "type": "integer",
             "format": "uint",
@@ -1605,6 +1620,13 @@
             ],
             "format": "double",
             "description": "Your chance to win; null once it is final."
+          },
+          "scores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamScore"
+            },
+            "description": "What every roster has or is heading for, in the rosters' order: what the benchmark is of."
           }
         },
         "required": [
@@ -1623,12 +1645,14 @@
           "line",
           "best",
           "worst",
+          "average",
           "teams",
           "opponent",
           "opponent_league_team_id",
           "opponent_score",
           "result",
-          "win_chance"
+          "win_chance",
+          "scores"
         ],
         "description": "One matchup of the season: the league's scores once it is final, its projections until then."
       },
@@ -1649,6 +1673,31 @@
           "T"
         ],
         "description": "How a finished matchup went for your team."
+      },
+      "TeamScore": {
+        "type": "object",
+        "properties": {
+          "league_team_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "score": {
+            "type": "number",
+            "format": "double",
+            "description": "Its score once it is final; before that, what it has and what the rest is expected to add."
+          },
+          "so_far": {
+            "type": "number",
+            "format": "double",
+            "description": "What of that it has already."
+          }
+        },
+        "required": [
+          "league_team_id",
+          "score",
+          "so_far"
+        ],
+        "description": "A roster's points in one matchup."
       },
       "EngineState": {
         "type": "object",
@@ -1751,6 +1800,13 @@
             },
             "description": "Best players first."
           },
+          "lineup_tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tier"
+            },
+            "description": "The same by what each player adds to his own roster's lineup (`started`): one roster's come to\nwhat its lineup scores, so what is ahead or behind here is of the teams' points."
+          },
           "engine": {
             "$ref": "#/components/schemas/EngineState",
             "description": "The engine state it was priced from."
@@ -1771,6 +1827,7 @@
           "tracks",
           "edge",
           "tiers",
+          "lineup_tiers",
           "engine",
           "ms"
         ],
@@ -2602,13 +2659,22 @@
               "null"
             ],
             "format": "double"
+          },
+          "partner": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The projected score of the team you trade with, whoever it plays; null without a trade."
           }
         },
         "required": [
           "you",
           "rank",
           "opponent_score",
-          "win_chance"
+          "win_chance",
+          "partner"
         ],
         "description": "How a matchup looks for you."
       },
