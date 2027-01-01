@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2026-12-31T22:55:37Z",
+ "at": "2027-01-01T00:33:58Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -7053,6 +7053,7 @@
       "DuelPlayer": {
        "read": [
         "counts",
+        "finishFpts",
         "fpts",
         "game",
         "id",
