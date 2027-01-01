@@ -8282,6 +8282,17 @@
             ],
             "title": "Audit Id"
           },
+          "ir_counts_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ir Counts From"
+          },
           "lineup": {
             "$ref": "#/components/schemas/LineupState"
           },
@@ -8294,6 +8305,7 @@
           "lineup",
           "applied_moves",
           "verified",
+          "ir_counts_from",
           "audit_id"
         ],
         "title": "ApplyLineupMovesData",
@@ -11128,6 +11140,108 @@
           "opponent_categories"
         ],
         "title": "DailyScorePoint",
+        "type": "object"
+      },
+      "DayRefusal": {
+        "description": "Why a day wasn't made: what the answer would be, were it the only day.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status_code": {
+            "title": "Status Code",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status_code",
+          "code",
+          "message",
+          "data"
+        ],
+        "title": "DayRefusal",
+        "type": "object"
+      },
+      "DaySent": {
+        "properties": {
+          "ir_counts_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ir Counts From"
+          },
+          "lineup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineupState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "sent",
+              "had_it",
+              "waits",
+              "refused",
+              "not_sent"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayRefusal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scoring_period_id": {
+            "title": "Scoring Period Id",
+            "type": "integer"
+          },
+          "verified": {
+            "default": false,
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scoring_period_id",
+          "outcome",
+          "lineup",
+          "verified",
+          "ir_counts_from",
+          "refusal"
+        ],
+        "title": "DaySent",
         "type": "object"
       },
       "DimeDraftChatReq": {
@@ -19352,6 +19466,55 @@
         "title": "LineSpot",
         "type": "object"
       },
+      "LineupDayReq": {
+        "description": "Who goes where on one ESPN day, from wherever ESPN has him by then. Who isn't named stays where he is.",
+        "properties": {
+          "proposal_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Id"
+          },
+          "roster_version": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roster Version"
+          },
+          "scoring_period_id": {
+            "exclusiveMinimum": 0.0,
+            "title": "Scoring Period Id",
+            "type": "integer"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/LineupSlotReq"
+            },
+            "maxItems": 60,
+            "title": "Slots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scoring_period_id",
+          "slots"
+        ],
+        "title": "LineupDayReq",
+        "type": "object"
+      },
       "LineupEvaluateReq": {
         "properties": {
           "apply": {
@@ -19980,6 +20143,27 @@
           "count"
         ],
         "title": "LineupSlotDef",
+        "type": "object"
+      },
+      "LineupSlotReq": {
+        "properties": {
+          "player_id": {
+            "exclusiveMinimum": 0.0,
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "to_slot_id": {
+            "maximum": 25.0,
+            "minimum": 0.0,
+            "title": "To Slot Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "to_slot_id"
+        ],
+        "title": "LineupSlotReq",
         "type": "object"
       },
       "LineupSnapshot": {
@@ -33576,6 +33760,97 @@
           "timestamp"
         ],
         "title": "SeasonSummaryResp",
+        "type": "object"
+      },
+      "SendLineupsData": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DaySent"
+            },
+            "title": "Days",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "SendLineupsData",
+        "type": "object"
+      },
+      "SendLineupsReq": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/LineupDayReq"
+            },
+            "maxItems": 21,
+            "minItems": 1,
+            "title": "Days",
+            "type": "array"
+          },
+          "leave_full_days": {
+            "default": false,
+            "title": "Leave Full Days",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "SendLineupsReq",
+        "type": "object"
+      },
+      "SendLineupsResp": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SendLineupsData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "SendLineupsResp",
         "type": "object"
       },
       "SentCancel": {
@@ -47559,6 +47834,7 @@
     },
     "/v1/internal/teams/{team_id}/lineup/moves": {
       "post": {
+        "deprecated": true,
         "description": "Send slot moves to ESPN as one transaction for the board's day (`expected_scoring_period_id`,\ntoday or later), then return the re-read board.",
         "operationId": "apply_lineup_moves",
         "parameters": [
@@ -47658,6 +47934,64 @@
           }
         ],
         "summary": "Get Lineup Plan",
+        "tags": [
+          "lineup editor"
+        ]
+      }
+    },
+    "/v1/internal/teams/{team_id}/lineups": {
+      "post": {
+        "description": "Send one or several days' lineups to ESPN, soonest first, each worked out on the board ESPN has by then. The\nanswer says how each day went: a refused day ends the send, and the days before it stay made. When it is the first,\nit is an error, as for a single day.",
+        "operationId": "send_lineups",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team_id",
+            "required": true,
+            "schema": {
+              "title": "Team Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendLineupsReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendLineupsResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Lineups",
         "tags": [
           "lineup editor"
         ]

@@ -5894,6 +5894,7 @@ export interface ApplyLineupMovesResp {
 export interface ApplyLineupMovesData {
   applied_moves: LineupMoveResult[];
   audit_id: number | null;
+  ir_counts_from: string | null;
   lineup: LineupState;
   verified: boolean;
 }
@@ -5913,6 +5914,56 @@ export interface LineupPlanData {
   scoring_period_id: number | null;
   summary: string;
   unfilled: LineupUnfilled[];
+}
+
+export interface SendLineupsReq {
+  days: LineupDayReq[];
+  leave_full_days?: boolean;
+}
+
+/**
+ * Who goes where on one ESPN day, from wherever ESPN has him by then. Who isn't named stays where he
+ * is.
+ */
+export interface LineupDayReq {
+  proposal_id?: number | null;
+  roster_version?: string | null;
+  scoring_period_id: number;
+  slots: LineupSlotReq[];
+}
+
+export interface LineupSlotReq {
+  player_id: number;
+  to_slot_id: number;
+}
+
+export interface SendLineupsResp {
+  data: SendLineupsData | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface SendLineupsData {
+  days: DaySent[];
+}
+
+export interface DaySent {
+  ir_counts_from: string | null;
+  lineup: LineupState | null;
+  outcome: "sent" | "had_it" | "waits" | "refused" | "not_sent";
+  refusal: DayRefusal | null;
+  scoring_period_id: number;
+  verified: boolean;
+}
+
+/** Why a day wasn't made: what the answer would be, were it the only day. */
+export interface DayRefusal {
+  code: string;
+  data: { [key: string]: unknown } | null;
+  message: string;
+  status_code: number;
 }
 
 export interface MoveOutcomeListResp {
