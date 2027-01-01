@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-01T01:49:35Z",
+ "at": "2027-01-01T02:02:38Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -2672,6 +2672,7 @@
         "overall_pick",
         "player_id",
         "player_name",
+        "position",
         "round",
         "slot",
         "source"
@@ -2685,6 +2686,7 @@
         "overall_pick",
         "player_id",
         "player_name",
+        "position",
         "round",
         "slot",
         "source"
@@ -2755,16 +2757,23 @@
       },
       "DraftRosterEntry": {
        "read": [
+        "categories",
         "name",
         "player_id",
-        "positions"
+        "positions",
+        "primary_position",
+        "projected_gp",
+        "team",
+        "value"
        ],
        "sent": [
+        "categories",
         "injury_status",
         "name",
         "player_id",
         "positions",
         "primary_position",
+        "projected_gp",
         "team",
         "value",
         "value_source"
@@ -2812,6 +2821,7 @@
       },
       "DraftSessionResp": {
        "read": [
+        "completed_at",
         "created_at",
         "draft_type",
         "espn_league_id",
@@ -2833,6 +2843,7 @@
         "rounds",
         "scoring_format",
         "status",
+        "team_id",
         "total_picks",
         "updated_at"
        ],
@@ -5223,6 +5234,7 @@
       "RecapCategoryLine": {
        "read": [
         "key",
+        "label",
         "rank",
         "z_sum"
        ],
