@@ -22058,7 +22058,7 @@
                 "type": "null"
               }
             ],
-            "description": "The day ESPN expects him back as of now, for a flagged player; null when it gives none",
+            "description": "The day he is expected back: a note's when there is one, as his price goes by it, and ESPN's otherwise. A day after the regular season means not this season. Null when nobody gives one, or he carries no flag",
             "title": "Expected Return"
           },
           "games": {
@@ -24591,7 +24591,7 @@
                 "type": "null"
               }
             ],
-            "description": "The day ESPN expects him back, while he is hurt; null when it gives none",
+            "description": "The day he is expected back, while he is hurt: a note's when there is one, and ESPN's otherwise. Null when nobody gives one",
             "title": "Expected Return"
           },
           "fg3_pct": {
@@ -32291,7 +32291,7 @@
           },
           "sport": {
             "default": "nba",
-            "description": "Whose sample week: football's is the one week, to look at",
+            "description": "Whose sample week: any but basketball's is one week, to look at",
             "enum": [
               "nba",
               "nfl",

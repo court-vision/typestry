@@ -7546,8 +7546,9 @@ export interface LiveRankingsCompared {
 export interface LiveRankingsPlayer {
   categories: LiveBoardPlace | null;
   /**
-   * The day ESPN expects him back as of now, for a flagged player; null when it gives none
-   * (YYYY-MM-DD)
+   * The day he is expected back: a note's when there is one, as his price goes by it, and ESPN's
+   * otherwise. A day after the regular season means not this season. Null when nobody gives one, or he
+   * carries no flag (YYYY-MM-DD)
    */
   expected_return: string | null;
   /** Games he is expected to play from the board's day to the end of the season */
@@ -7852,7 +7853,10 @@ export interface NBATeamRosterData {
 export interface NBATeamRosterPlayer {
   ast: number;
   blk: number;
-  /** The day ESPN expects him back, while he is hurt; null when it gives none (YYYY-MM-DD) */
+  /**
+   * The day he is expected back, while he is hurt: a note's when there is one, and ESPN's otherwise.
+   * Null when nobody gives one (YYYY-MM-DD)
+   */
   expected_return: string | null;
   fg3_pct: number | null;
   fg_pct: number | null;
@@ -8061,7 +8065,7 @@ export interface SampleDeskReq {
   rows?: WeekRow[];
   /** What was sent in the demo so far, oldest first */
   sent?: (SentCancel | SentLane | SentLineup | SentLineups | SentPickup | SentProtect | SentRoster | SentLaneStop | SentLaneUpdate)[];
-  /** Whose sample week: football's is the one week, to look at. Left out, it reads as "nba". */
+  /** Whose sample week: any but basketball's is one week, to look at. Left out, it reads as "nba". */
   sport?: "nba" | "nfl" | "mlb";
 }
 
