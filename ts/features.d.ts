@@ -1207,8 +1207,9 @@ export interface DailyRequest {
 }
 
 /**
- * One fantasy week of the season calendar: its number, its first day, and the NBA teams that play on
- * each of its days (the All-Star week is two weeks long).
+ * One fantasy week of the season calendar: its number, its first day, and the teams that play on each
+ * of its days (the All-Star week is two weeks long). In baseball a team with two games on a day is
+ * named twice.
  */
 export interface CalendarWeek {
   number: number;

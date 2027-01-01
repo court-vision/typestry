@@ -1735,8 +1735,9 @@ type DailyRequest struct {
 	Live *LiveIn `json:"live,omitzero"`
 }
 
-// CalendarWeek: One fantasy week of the season calendar: its number, its first day, and the NBA teams
-// that play on each of its days (the All-Star week is two weeks long).
+// CalendarWeek: One fantasy week of the season calendar: its number, its first day, and the teams that
+// play on each of its days (the All-Star week is two weeks long). In baseball a team with two games on
+// a day is named twice.
 type CalendarWeek struct {
 	Number int `json:"number"`
 
