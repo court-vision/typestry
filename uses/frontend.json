@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-01T03:46:06Z",
+ "at": "2027-01-01T03:50:45Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -968,6 +968,7 @@
       "AiAskBlock": {
        "read": [
         "ask_id",
+        "checkin_id",
         "conversation_id",
         "due_at",
         "id",
@@ -1001,10 +1002,12 @@
        ],
        "sent": [
         "ask_id",
+        "checkin_id",
         "conversation_id",
         "due_at",
         "reason",
         "state",
+        "team_id",
         "what"
        ]
       },
@@ -1282,7 +1285,10 @@
       },
       "AiConversationSummary": {
        "read": [
+        "created_at",
         "id",
+        "kind",
+        "team_id",
         "title",
         "turns",
         "updated_at"
@@ -1374,6 +1380,7 @@
         "kind",
         "player",
         "reason",
+        "share",
         "starts_on"
        ]
       },
@@ -1582,12 +1589,25 @@
         "nba_player_id",
         "note",
         "role",
+        "team",
         "to_slot",
         "to_slot_id"
+       ],
+       "sent": [
+        "espn_id",
+        "name",
+        "nba_player_id",
+        "team"
        ]
       },
       "AiProposalPlayer": {
        "read": [
+        "espn_id",
+        "name",
+        "nba_player_id",
+        "team"
+       ],
+       "sent": [
         "espn_id",
         "name",
         "nba_player_id",
