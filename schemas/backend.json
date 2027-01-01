@@ -1289,6 +1289,45 @@
           }
         }
       }
+    },
+    "League/moved": {
+      "post": {
+        "summary": "League.moved",
+        "description": "Somebody here has made a move in the league: ask ESPN about it then, whatever was timed. The key is the league's id.",
+        "operationId": "league_moved",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeagueMoved"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Told"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1973,6 +2012,22 @@
         ],
         "title": "LaneStepResp",
         "description": "The envelope around a lane step's answer."
+      },
+      "LeagueMoved": {
+        "properties": {
+          "look_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Look At",
+            "description": "from when on whatever ESPN answers has it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "look_at"
+        ],
+        "title": "LeagueMoved",
+        "description": "Somebody here has made a move in a league."
       },
       "Look": {
         "properties": {

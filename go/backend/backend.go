@@ -608,6 +608,12 @@ type OpenLeague struct {
 	Until time.Time `json:"until"`
 }
 
+// LeagueMoved: Somebody here has made a move in a league.
+type LeagueMoved struct {
+	// from when on whatever ESPN answers has it
+	LookAt time.Time `json:"look_at"`
+}
+
 // PickupStepResp: The envelope around a pickup step's answer.
 type PickupStepResp struct {
 	Status APIStatus `json:"status"`
@@ -969,10 +975,14 @@ const (
 	// Somebody has the league open: ask ESPN whether it has changed every few seconds until then. The key
 	// is the league's id. Takes an OpenLeague, answers a Told.
 	LeagueOpenCommand = "open"
+
+	// Somebody here has made a move in the league: ask ESPN about it then, whatever was timed. The key is
+	// the league's id. Takes a LeagueMoved, answers a Told.
+	LeagueMovedCommand = "moved"
 )
 
 // LeagueCommands is every one of them, for the service that serves League to check itself against.
-var LeagueCommands = []string{LeagueOpenCommand}
+var LeagueCommands = []string{LeagueOpenCommand, LeagueMovedCommand}
 
 // WritePickupPath is where WritePickup is served (POST). Store the checked row under its id. Run
 // again, it answers the row it stored. Takes a SchedulePickup, answers a PickupStepResp.
