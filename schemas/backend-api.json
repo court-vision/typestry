@@ -10686,6 +10686,11 @@
             "title": "Position",
             "type": "string"
           },
+          "starts": {
+            "default": false,
+            "title": "Starts",
+            "type": "boolean"
+          },
           "team": {
             "title": "Team",
             "type": "string"
@@ -10701,6 +10706,7 @@
           "opponent",
           "game_time_et",
           "game_date",
+          "starts",
           "injured",
           "injury_status"
         ],
@@ -10905,6 +10911,11 @@
             ],
             "title": "Opponent"
           },
+          "over_limit": {
+            "default": false,
+            "title": "Over Limit",
+            "type": "boolean"
+          },
           "player_id": {
             "title": "Player Id",
             "type": "integer"
@@ -10934,6 +10945,11 @@
               }
             ],
             "title": "Reb"
+          },
+          "starts": {
+            "default": false,
+            "title": "Starts",
+            "type": "boolean"
           },
           "stats": {
             "anyOf": [
@@ -11003,7 +11019,9 @@
           "fg3a",
           "ftm",
           "fta",
-          "stats"
+          "stats",
+          "starts",
+          "over_limit"
         ],
         "title": "DailyMatchupPlayerStats",
         "type": "object"
@@ -19739,6 +19757,47 @@
         "title": "LineupEvaluationResp",
         "type": "object"
       },
+      "LineupLimit": {
+        "description": "The most of a stat the league counts for this team in the board's matchup, a baseball league's starts:\na day that begins with all of it used counts no more of it.",
+        "properties": {
+          "before": {
+            "title": "Before",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "most": {
+            "title": "Most",
+            "type": "number"
+          },
+          "stat": {
+            "title": "Stat",
+            "type": "string"
+          },
+          "today": {
+            "default": 0.0,
+            "title": "Today",
+            "type": "number"
+          }
+        },
+        "required": [
+          "stat",
+          "label",
+          "most",
+          "before",
+          "today",
+          "last_day"
+        ],
+        "title": "LineupLimit",
+        "type": "object"
+      },
       "LineupMoveReq": {
         "properties": {
           "from_slot_id": {
@@ -20089,6 +20148,11 @@
             "title": "Player Id",
             "type": "integer"
           },
+          "starts": {
+            "default": false,
+            "title": "Starts",
+            "type": "boolean"
+          },
           "team": {
             "title": "Team",
             "type": "string"
@@ -20131,6 +20195,7 @@
           "opponent",
           "game_time_et",
           "game_date",
+          "starts",
           "game_started",
           "locked",
           "playable",
@@ -20614,6 +20679,16 @@
             ],
             "title": "First Game Time Et"
           },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineupLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "lock_type": {
             "anyOf": [
               {
@@ -20753,7 +20828,8 @@
           "write_blocked_reason",
           "roster_version",
           "fetched_at",
-          "acquisitions"
+          "acquisitions",
+          "limit"
         ],
         "title": "LineupState",
         "type": "object"
@@ -20927,6 +21003,16 @@
             "title": "Game Date",
             "type": "string"
           },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchupLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "live_age_ms": {
             "anyOf": [
               {
@@ -20949,6 +21035,16 @@
           "matchup_period_start": {
             "title": "Matchup Period Start",
             "type": "string"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchupMinimum"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "opponent_team": {
             "$ref": "#/components/schemas/LiveMatchupTeam"
@@ -21021,7 +21117,9 @@
           "category_comparison",
           "live_age_ms",
           "provider_read_ms",
-          "projection_available"
+          "projection_available",
+          "limit",
+          "minimum"
         ],
         "title": "LiveMatchupData",
         "type": "object"
@@ -21126,6 +21224,11 @@
             "title": "Projected Points",
             "type": "number"
           },
+          "starts": {
+            "default": false,
+            "title": "Starts",
+            "type": "boolean"
+          },
           "team": {
             "title": "Team",
             "type": "string"
@@ -21146,7 +21249,8 @@
           "live",
           "opponent",
           "game_time_et",
-          "game_date"
+          "game_date",
+          "starts"
         ],
         "title": "LiveMatchupPlayer",
         "type": "object"
@@ -22542,6 +22646,16 @@
               }
             ]
           },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchupLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "matchup_period": {
             "title": "Matchup Period",
             "type": "integer"
@@ -22553,6 +22667,16 @@
           "matchup_period_start": {
             "title": "Matchup Period Start",
             "type": "string"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchupMinimum"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "opponent_team": {
             "$ref": "#/components/schemas/MatchupTeamResp"
@@ -22656,9 +22780,85 @@
           "settings_synced",
           "category_comparison",
           "projected_category_comparison",
-          "projection_available"
+          "projection_available",
+          "limit",
+          "minimum"
         ],
         "title": "MatchupData",
+        "type": "object"
+      },
+      "MatchupLimit": {
+        "description": "The most of a stat a side may use in the matchup: a baseball league's starts. A day that begins with\nall of it used counts no more of it.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "most": {
+            "title": "Most",
+            "type": "number"
+          },
+          "opponent": {
+            "$ref": "#/components/schemas/StatUse"
+          },
+          "stat": {
+            "title": "Stat",
+            "type": "string"
+          },
+          "you": {
+            "$ref": "#/components/schemas/StatUse"
+          }
+        },
+        "required": [
+          "stat",
+          "label",
+          "most",
+          "you",
+          "opponent"
+        ],
+        "title": "MatchupLimit",
+        "type": "object"
+      },
+      "MatchupMinimum": {
+        "description": "The least of a stat a side needs in the matchup: a baseball league's innings, in outs.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "least": {
+            "title": "Least",
+            "type": "number"
+          },
+          "loses": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Loses",
+            "type": "array"
+          },
+          "opponent": {
+            "title": "Opponent",
+            "type": "number"
+          },
+          "stat": {
+            "title": "Stat",
+            "type": "string"
+          },
+          "you": {
+            "title": "You",
+            "type": "number"
+          }
+        },
+        "required": [
+          "stat",
+          "label",
+          "least",
+          "you",
+          "opponent",
+          "loses"
+        ],
+        "title": "MatchupMinimum",
         "type": "object"
       },
       "MatchupPeriods": {
@@ -34862,6 +35062,26 @@
           "timestamp"
         ],
         "title": "SportsResp",
+        "type": "object"
+      },
+      "StatUse": {
+        "description": "What a side has used of a stat its league limits.",
+        "properties": {
+          "before": {
+            "title": "Before",
+            "type": "number"
+          },
+          "today": {
+            "default": 0.0,
+            "title": "Today",
+            "type": "number"
+          }
+        },
+        "required": [
+          "before",
+          "today"
+        ],
+        "title": "StatUse",
         "type": "object"
       },
       "StreamLane": {
