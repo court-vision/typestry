@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-01T03:14:35Z",
+ "at": "2027-01-01T03:46:06Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -294,6 +294,7 @@
       "GET /v1/live/players/today",
       "GET /v1/ownership/trending",
       "GET /v1/players/search",
+      "GET /v1/players/season",
       "GET /v1/players/stats",
       "GET /v1/players/{player_id}/news",
       "GET /v1/players/{player_id}/ownership",
@@ -309,6 +310,7 @@
       "GET /v1/rankings/live/players/{player_id}",
       "GET /v1/schedule/weeks",
       "GET /v1/sqlmate/schema",
+      "GET /v1/teams/",
       "GET /v1/teams/{team_abbrev}/live-game",
       "GET /v1/teams/{team_abbrev}/roster",
       "GET /v1/teams/{team_abbrev}/schedule",
@@ -408,6 +410,8 @@
       "NBATeamRosterResp",
       "NBATeamStatsData",
       "NBATeamStatsResp",
+      "NBATeamsData",
+      "NBATeamsResp",
       "NewsItemResp",
       "NewsListData",
       "NewsListResp",
@@ -586,6 +590,9 @@
       "ScheduledPickupPlayer",
       "ScheduledPickupResp",
       "SeasonInfo",
+      "SeasonPlayer",
+      "SeasonPlayersData",
+      "SeasonPlayersResp",
       "SentCancel",
       "SentDay",
       "SentLane",
@@ -3099,9 +3106,12 @@
        "read": [
         "ast",
         "blk",
+        "fg3m",
         "fga",
         "fgm",
         "fpts",
+        "fta",
+        "ftm",
         "min",
         "player_id",
         "player_name",
@@ -3134,6 +3144,10 @@
         "stl",
         "team_score",
         "tov"
+       ],
+       "sent": [
+        "home",
+        "opponent"
        ]
       },
       "GamePlay": {
@@ -3959,6 +3973,7 @@
         "history",
         "injury_status",
         "points",
+        "position",
         "season_gp"
        ],
        "sent": [
@@ -4364,6 +4379,7 @@
         "reb",
         "season",
         "stl",
+        "team",
         "team_name",
         "tov",
         "ts_pct",
@@ -4372,6 +4388,16 @@
        ]
       },
       "NBATeamStatsResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "NBATeamsData": {
+       "read": [
+        "teams"
+       ]
+      },
+      "NBATeamsResp": {
        "read": [
         "data"
        ]
@@ -4962,6 +4988,7 @@
         "status"
        ],
        "sent": [
+        "expected_return",
         "report_date"
        ]
       },
@@ -5596,6 +5623,10 @@
         "opponent_score",
         "status",
         "team_score"
+       ],
+       "sent": [
+        "home",
+        "opponent"
        ]
       },
       "SchedulePickupReq": {
@@ -5706,6 +5737,42 @@
         "label",
         "regular_season_end",
         "regular_season_start"
+       ]
+      },
+      "SeasonPlayer": {
+       "read": [
+        "ast",
+        "blk",
+        "expected_return",
+        "fg3m",
+        "fg_pct",
+        "fpts",
+        "ft_pct",
+        "gp",
+        "injury_status",
+        "min",
+        "name",
+        "nba_player_id",
+        "position",
+        "pts",
+        "reb",
+        "stl",
+        "team",
+        "tov"
+       ],
+       "sent": [
+        "expected_return",
+        "injury_status"
+       ]
+      },
+      "SeasonPlayersData": {
+       "read": [
+        "players"
+       ]
+      },
+      "SeasonPlayersResp": {
+       "read": [
+        "data"
        ]
       },
       "SentCancel": {
