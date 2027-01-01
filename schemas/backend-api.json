@@ -1079,6 +1079,21 @@
         "title": "AiActingPolicy",
         "type": "object"
       },
+      "AiAskApprovalReq": {
+        "description": "Body for PUT /v1/internal/ai/asks/{ask_id}/approval.",
+        "properties": {
+          "approved": {
+            "description": "true: Dime may send the ask's move itself; false takes that back",
+            "title": "Approved",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "approved"
+        ],
+        "title": "AiAskApprovalReq",
+        "type": "object"
+      },
       "AiAskBlock": {
         "description": "Something the user asked Dime to do at a time, saved (or cancelled) in this chat: shown with its time,\na Cancel while it waits, and its check-in's conversation once it ran. Shown as it stands now.",
         "properties": {
@@ -1119,6 +1134,17 @@
             "description": "Unique within its turn, e.g. 'a1'",
             "title": "Id",
             "type": "string"
+          },
+          "move": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiAskMove"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The move it comes down to, when the user named one"
           },
           "reason": {
             "anyOf": [
@@ -1171,13 +1197,48 @@
           "state",
           "reason",
           "checkin_id",
-          "conversation_id"
+          "conversation_id",
+          "move"
         ],
         "title": "AiAskBlock",
         "type": "object"
       },
+      "AiAskMove": {
+        "description": "The one move an ask comes down to, which the user may let Dime send itself when the ask runs.",
+        "properties": {
+          "approved": {
+            "description": "The user lets Dime send it; until then it waits for them as a chip, unless `automatic`",
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "automatic": {
+            "description": "Dime may send it unapproved as well: the automation it counts under is at AI on the team",
+            "title": "Automatic",
+            "type": "boolean"
+          },
+          "date": {
+            "description": "The day it is for",
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "summary": {
+            "description": "The move in plain words, e.g. 'Add Kel'el Ware, drop Jalen Green, for Fri 1/1'",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "date",
+          "approved",
+          "automatic"
+        ],
+        "title": "AiAskMove",
+        "type": "object"
+      },
       "AiAskResp": {
-        "description": "Response for DELETE /v1/internal/ai/asks/{ask_id}.",
+        "description": "Response for DELETE /v1/internal/ai/asks/{ask_id} and PUT /v1/internal/ai/asks/{ask_id}/approval.",
         "properties": {
           "data": {
             "anyOf": [
@@ -1282,6 +1343,17 @@
             "title": "Due At",
             "type": "string"
           },
+          "move": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiAskMove"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The move it comes down to, when the user named one"
+          },
           "reason": {
             "anyOf": [
               {
@@ -1327,7 +1399,8 @@
           "created_at",
           "asked_in",
           "checkin_id",
-          "conversation_id"
+          "conversation_id",
+          "move"
         ],
         "title": "AiAskView",
         "type": "object"
@@ -42211,6 +42284,77 @@
           }
         ],
         "summary": "Cancel an ask that hasn't run",
+        "tags": [
+          "AI"
+        ]
+      }
+    },
+    "/v1/internal/ai/asks/{ask_id}/approval": {
+      "put": {
+        "description": "While the ask waits. Once approved, Dime sends that very move itself when the ask runs and what the user asked holds, whatever the team's automations say. Any other move, and this one unapproved, waits as a chip.",
+        "operationId": "approve_ask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ask_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "title": "Ask Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiAskApprovalReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAskResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "The caller is not on the invite list (AI_INVITE_ONLY)"
+          },
+          "404": {
+            "description": "No such ask for this caller (AI_ASK_NOT_FOUND)"
+          },
+          "409": {
+            "description": "It names no move (AI_ASK_NO_MOVE), or it ran or closed already (AI_ASK_CLOSED)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Turned off (AI_DISABLED)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Let Dime send the move an ask names, or take that back",
         "tags": [
           "AI"
         ]
