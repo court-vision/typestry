@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-01T00:33:58Z",
+ "at": "2027-01-01T00:34:42Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -3673,6 +3673,7 @@
       "LineupMoveResult": {
        "read": [
         "from_slot",
+        "from_slot_id",
         "name",
         "player_id",
         "role",
@@ -6113,10 +6114,12 @@
         "items",
         "league_name",
         "matchup",
+        "missing",
         "nba_date",
         "next",
         "provider",
         "scoring_format",
+        "scoring_period_id",
         "season",
         "season_state",
         "sport",
