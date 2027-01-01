@@ -13061,7 +13061,7 @@
             "type": "integer"
           },
           "header_applied": {
-            "description": "Whether pick order / slot / rounds / type were written from ESPN (only on an empty session)",
+            "description": "Whether pick order / slot / rounds / type were written from ESPN (only on an empty session). An empty `my_slot` is filled on any session with the same pick order, and alone it doesn't count here",
             "title": "Header Applied",
             "type": "boolean"
           },
@@ -13305,7 +13305,7 @@
             "type": "integer"
           },
           "header_applied": {
-            "description": "Whether pick order / slot / rounds / type were written from INIT (only on an empty session)",
+            "description": "Whether pick order / slot / rounds / type were written from INIT (only on an empty session). An empty `my_slot` is filled on any session with the same pick order, and alone it doesn't count here",
             "title": "Header Applied",
             "type": "boolean"
           },
@@ -14558,7 +14558,7 @@
         "type": "object"
       },
       "DraftSessionCreate": {
-        "description": "Everything omitted here is prefilled from the team's synced league.\n\n`my_slot` is the exception: `pick_order` holds ESPN team ids we cannot map\nback to `usr.teams`, so the user confirms their own slot at create time.",
+        "description": "Everything omitted here is prefilled from the team's synced league.\n\n`my_slot` is the exception. A room that follows an ESPN draft can go without:\nthe draft says which seat is yours on the first INIT. In any other room only\nthe user knows.",
         "properties": {
           "draft_type": {
             "anyOf": [
@@ -44484,7 +44484,7 @@
         ]
       },
       "post": {
-        "description": "Creates a draft room. With a `team_id`, everything the provider already told us is prefilled from that team's synced league: draft type, pick order, rounds (the league's draftable roster spots, starters plus bench) and the keeper allowance. Omit `team_id` for generic settings: a snake of 13 rounds.\n\nA `live` room without a `team_id` is `league_pending`: for a league joined minutes before its draft. It opens on the generic settings and, when the Draft Tap connects, links to that ESPN draft, syncs the league and adds your team there (`sync/init`).\n\n`kind` says where the picks come from. `live` follows the team's own ESPN draft and is linked to it at once — one active live room per league, so a second is refused with the first's id. `mock` follows an ESPN mock lobby and links to the first one it reconciles with. `manual` follows nothing.\n\n`my_slot` is the one thing the caller must supply: `pick_order` holds ESPN team ids that nothing maps back to our teams, so the room asks which seat is yours.",
+        "description": "Creates a draft room. With a `team_id`, everything the provider already told us is prefilled from that team's synced league: draft type, pick order, rounds (the league's draftable roster spots, starters plus bench) and the keeper allowance. Omit `team_id` for generic settings: a snake of 13 rounds.\n\nA `live` room without a `team_id` is `league_pending`: for a league joined minutes before its draft. It opens on the generic settings and, when the Draft Tap connects, links to that ESPN draft, syncs the league and adds your team there (`sync/init`).\n\n`kind` says where the picks come from. `live` follows the team's own ESPN draft and is linked to it at once — one active live room per league, so a second is refused with the first's id. `mock` follows an ESPN mock lobby and links to the first one it reconciles with. `manual` follows nothing.\n\n`my_slot` is never prefilled. A room that follows an ESPN draft can go without it: ESPN says which seat is yours when the Draft Tap connects. In any other room only the caller knows.",
         "operationId": "create_draft_session",
         "requestBody": {
           "content": {
@@ -45458,7 +45458,7 @@
     },
     "/v1/internal/drafts/{session_id}/sync/init": {
       "post": {
-        "description": "Decodes the ESPN draft room's INIT snapshot and folds it into this session. On a session with no picks yet it sets the pick order, slot, rounds and draft type from the room; then it records every pick the room has made, at that pick's ESPN number, skipping the ones already recorded and reporting (never overwriting) any that disagree.\n\nIdempotent by design: the room's tab posts this on every connect, so a reconnect re-posts the whole snapshot and only the newly-made picks are inserted.\n\nA `league_pending` room (a live room started without a team) links to the ESPN draft this INIT came from and then adopts its league: the league's settings are synced and your team in it is added to your account, as the add-team flow would, and the room takes the league's scoring and roster. `league_adopted` reports it; when ESPN cannot be read `league_adoption_error` says why and the next connect tries again.",
+        "description": "Decodes the ESPN draft room's INIT snapshot and folds it into this session. On a session with no picks yet it sets the pick order, slot, rounds and draft type from the room; on one that has picks it fills in an empty slot, if its pick order is the same, and only reports the rest. Then it records every pick the room has made, at that pick's ESPN number, skipping the ones already recorded and reporting (never overwriting) any that disagree.\n\nIdempotent by design: the room's tab posts this on every connect, so a reconnect re-posts the whole snapshot and only the newly-made picks are inserted.\n\nA `league_pending` room (a live room started without a team) links to the ESPN draft this INIT came from and then adopts its league: the league's settings are synced and your team in it is added to your account, as the add-team flow would, and the room takes the league's scoring and roster. `league_adopted` reports it; when ESPN cannot be read `league_adoption_error` says why and the next connect tries again.",
         "operationId": "sync_draft_init",
         "parameters": [
           {

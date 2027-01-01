@@ -2074,9 +2074,9 @@ export interface DraftPickResp {
 }
 
 /**
- * Everything omitted here is prefilled from the team's synced league. `my_slot` is the exception:
- * `pick_order` holds ESPN team ids we cannot map back to `usr.teams`, so the user confirms their own
- * slot at create time.
+ * Everything omitted here is prefilled from the team's synced league. `my_slot` is the exception. A
+ * room that follows an ESPN draft can go without: the draft says which seat is yours on the first
+ * INIT. In any other room only the user knows.
  */
 export interface DraftSessionCreate {
   /** Defaults to the league's draft type, else snake */
@@ -2963,7 +2963,10 @@ export interface DraftImportResp {
   espn_league_id: number;
   /** The session team's ESPN team id — what `by_me` is counted against */
   espn_team_id: number;
-  /** Whether pick order / slot / rounds / type were written from ESPN (only on an empty session) */
+  /**
+   * Whether pick order / slot / rounds / type were written from ESPN (only on an empty session). An
+   * empty `my_slot` is filled on any session with the same pick order, and alone it doesn't count here
+   */
   header_applied: boolean;
   /** Picks newly recorded from this import */
   inserted: number;
@@ -3293,7 +3296,10 @@ export interface DraftInitSyncResp {
   espn_league_id: number;
   /** The connecting user's ESPN team id (INIT.teamId) — what `by_me` is counted against */
   espn_team_id: number;
-  /** Whether pick order / slot / rounds / type were written from INIT (only on an empty session) */
+  /**
+   * Whether pick order / slot / rounds / type were written from INIT (only on an empty session). An
+   * empty `my_slot` is filled on any session with the same pick order, and alone it doesn't count here
+   */
   header_applied: boolean;
   /** Picks newly recorded from this INIT */
   inserted: number;
