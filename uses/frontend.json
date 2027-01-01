@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-01T03:50:45Z",
+ "at": "2027-01-01T03:56:53Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -349,6 +349,9 @@
       "LeagueGetResp",
       "LeagueInfoPublic",
       "LeagueInfoWrite",
+      "LeagueMoveReq",
+      "LeagueMoveTestData",
+      "LeagueMoveTestResp",
       "LeagueProjectionData",
       "LeagueProjectionResp",
       "LeagueSummary",
@@ -396,12 +399,14 @@
       "MockAdvanceResp",
       "MockAdvanceResponse",
       "MoveForecast",
+      "MoveMatchup",
       "MoveOutcome",
       "MoveOutcomeListData",
       "MoveOutcomeListResp",
       "MoveOutcomePlayer",
       "MovePlayer",
       "MoveSourceSummary",
+      "MoveSummary",
       "MoveWindows",
       "NBATeamLiveGameData",
       "NBATeamLiveGameResp",
@@ -480,6 +485,7 @@
       "POST /v1/internal/teams/{team_id}/desk",
       "POST /v1/internal/teams/{team_id}/desk/market",
       "POST /v1/internal/teams/{team_id}/holds",
+      "POST /v1/internal/teams/{team_id}/league/moves/test",
       "POST /v1/internal/teams/{team_id}/league/sync",
       "POST /v1/internal/teams/{team_id}/lineup/moves",
       "POST /v1/internal/teams/{team_id}/pickups",
@@ -635,6 +641,7 @@
       "TeamResponse",
       "TeamScheduleData",
       "TeamScheduleResp",
+      "TeamScore",
       "TeamUpdateReq",
       "TeamUpdateResp",
       "TeamsOverviewData",
@@ -3469,9 +3476,28 @@
         "year"
        ]
       },
+      "LeagueMoveReq": {
+       "sent": [
+        "get",
+        "give",
+        "partner_league_team_id"
+       ]
+      },
+      "LeagueMoveTestData": {
+       "read": [
+        "matchups",
+        "move"
+       ]
+      },
+      "LeagueMoveTestResp": {
+       "read": [
+        "data"
+       ]
+      },
       "LeagueProjectionData": {
        "read": [
         "benchmarks",
+        "in_playoffs",
         "incomplete_weeks",
         "league_name",
         "matchups",
@@ -3584,6 +3610,7 @@
         "notes",
         "partner_free_agent_moves",
         "protections_read",
+        "today",
         "trades",
         "tried",
         "window"
@@ -3619,10 +3646,12 @@
         "edge",
         "format",
         "league_name",
+        "lineup_tiers",
         "notes",
         "players",
         "projection_as_of",
         "regular_season_matchups",
+        "season_end",
         "starters",
         "tiers",
         "today",
@@ -3636,6 +3665,7 @@
         "format",
         "free_agents_read",
         "league_name",
+        "lineup_tiers",
         "notes",
         "players",
         "projection_as_of",
@@ -4099,6 +4129,7 @@
       },
       "MatchupBenchmark": {
        "read": [
+        "average",
         "best",
         "end",
         "high",
@@ -4112,6 +4143,7 @@
         "rank",
         "result",
         "schedule_incomplete",
+        "scores",
         "start",
         "status",
         "teams",
@@ -4120,6 +4152,7 @@
         "you"
        ],
        "sent": [
+        "average",
         "best",
         "end",
         "high",
@@ -4134,6 +4167,7 @@
         "rank",
         "result",
         "schedule_incomplete",
+        "scores",
         "start",
         "status",
         "teams",
@@ -4232,6 +4266,13 @@
         "change"
        ]
       },
+      "MoveMatchup": {
+       "read": [
+        "after",
+        "before",
+        "matchup"
+       ]
+      },
       "MoveOutcome": {
        "read": [
         "add",
@@ -4312,6 +4353,14 @@
         "net_points",
         "settled",
         "source"
+       ]
+      },
+      "MoveSummary": {
+       "read": [
+        "add",
+        "drop",
+        "partner_adds",
+        "partner_drops"
        ]
       },
       "MoveWindows": {
@@ -5032,13 +5081,17 @@
       "PlayerWindowValue": {
        "read": [
         "espn_id",
+        "expected_return",
         "games",
         "injury_status",
+        "league_team_id",
         "mine",
         "name",
         "nba_team",
+        "per_game",
         "player_id",
         "positions",
+        "started",
         "team_games",
         "value",
         "window_rank"
@@ -5046,6 +5099,7 @@
        "sent": [
         "availability",
         "espn_id",
+        "expected_return",
         "games",
         "injury_status",
         "league_team_id",
@@ -6323,6 +6377,18 @@
         "data"
        ]
       },
+      "TeamScore": {
+       "read": [
+        "league_team_id",
+        "score",
+        "so_far"
+       ],
+       "sent": [
+        "league_team_id",
+        "score",
+        "so_far"
+       ]
+      },
       "TeamUpdateReq": {
        "sent": [
         "league_info",
@@ -6452,6 +6518,7 @@
        "read": [
         "average",
         "rank",
+        "teams",
         "tier",
         "vs_average",
         "you"
@@ -6498,6 +6565,9 @@
        "read": [
         "days",
         "end",
+        "first_matchup",
+        "key",
+        "last_matchup",
         "start"
        ]
       },
