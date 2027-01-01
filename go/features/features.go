@@ -906,6 +906,8 @@ type Benchmark struct {
 
 	Worst *float64 `json:"worst"`
 
+	Average *float64 `json:"average"`
+
 	// The teams measured.
 	Teams int `json:"teams"`
 }
@@ -997,6 +999,8 @@ type MatchupProjection struct {
 
 	Worst *float64 `json:"worst"`
 
+	Average *float64 `json:"average"`
+
 	// The teams measured.
 	Teams int `json:"teams"`
 
@@ -1012,6 +1016,20 @@ type MatchupProjection struct {
 
 	// Your chance to win; null once it is final.
 	WinChance *float64 `json:"win_chance"`
+
+	// What every roster has or is heading for, in the rosters' order: what the benchmark is of.
+	Scores []TeamScore `json:"scores"`
+}
+
+// TeamScore: A roster's points in one matchup.
+type TeamScore struct {
+	LeagueTeamID int `json:"league_team_id"`
+
+	// Its score once it is final; before that, what it has and what the rest is expected to add.
+	Score float64 `json:"score"`
+
+	// What of that it has already.
+	SoFar float64 `json:"so_far"`
 }
 
 // EngineState: The engine state an answer was priced from.
@@ -1074,6 +1092,10 @@ type LeagueValues struct {
 
 	// Best players first.
 	Tiers []Tier `json:"tiers"`
+
+	// The same by what each player adds to his own roster's lineup (`started`): one roster's come to what
+	// its lineup scores, so what is ahead or behind here is of the teams' points.
+	LineupTiers []Tier `json:"lineup_tiers"`
 
 	// The engine state it was priced from.
 	Engine EngineState `json:"engine"`
@@ -1409,6 +1431,9 @@ type MatchupOutlook struct {
 	OpponentScore *float64 `json:"opponent_score"`
 
 	WinChance *float64 `json:"win_chance"`
+
+	// The projected score of the team you trade with, whoever it plays; null without a trade.
+	Partner *float64 `json:"partner"`
 }
 
 // LineAsk: The streaming line over a window of a league.

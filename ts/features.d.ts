@@ -606,6 +606,7 @@ export interface Benchmark {
   line: number | null;
   best: number | null;
   worst: number | null;
+  average: number | null;
   /** The teams measured. */
   teams: number;
 }
@@ -663,6 +664,7 @@ export interface MatchupProjection {
   line: number | null;
   best: number | null;
   worst: number | null;
+  average: number | null;
   /** The teams measured. */
   teams: number;
   /** Your opponent's name; null when it isn't known yet. */
@@ -673,6 +675,17 @@ export interface MatchupProjection {
   result: MatchupResult | null;
   /** Your chance to win; null once it is final. */
   win_chance: number | null;
+  /** What every roster has or is heading for, in the rosters' order: what the benchmark is of. */
+  scores: TeamScore[];
+}
+
+/** A roster's points in one matchup. */
+export interface TeamScore {
+  league_team_id: number;
+  /** Its score once it is final; before that, what it has and what the rest is expected to add. */
+  score: number;
+  /** What of that it has already. */
+  so_far: number;
 }
 
 /** The engine state an answer was priced from. */
@@ -725,6 +738,11 @@ export interface LeagueValues {
   edge: StartersEdge | null;
   /** Best players first. */
   tiers: Tier[];
+  /**
+   * The same by what each player adds to his own roster's lineup (`started`): one roster's come to
+   * what its lineup scores, so what is ahead or behind here is of the teams' points.
+   */
+  lineup_tiers: Tier[];
   /** The engine state it was priced from. */
   engine: EngineState;
   /** How long it took to work out, in milliseconds. */
@@ -958,6 +976,8 @@ export interface MatchupOutlook {
   rank: number | null;
   opponent_score: number | null;
   win_chance: number | null;
+  /** The projected score of the team you trade with, whoever it plays; null without a trade. */
+  partner: number | null;
 }
 
 /** The streaming line over a window of a league. */
