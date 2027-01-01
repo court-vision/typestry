@@ -1681,6 +1681,8 @@ export interface IrAction {
 
 /** `POST /v1/draft/board`. */
 export interface DraftRequest {
+  /** The sport the league plays; basketball when it isn't said. Left out, it reads as "nba". */
+  sport?: Sport;
   season: string;
   /**
    * The day an in-season board counts from (the backend's rule: after opening night, and not an
@@ -1690,8 +1692,11 @@ export interface DraftRequest {
   /** The whole season, every week, in order. Left out, it reads as []. */
   calendar?: CalendarWeek[];
   league: LeagueIn;
-  /** The pool before this season's games, in the backend's order. */
-  players: PriorIn[];
+  /**
+   * The pool before this season's games, in the backend's order. Basketball's only, like
+   * `season_rows`: any other sport's players are priced here, and sending some is refused.
+   */
+  players?: PriorIn[];
   season_rows?: SeasonRowIn[];
   people?: PersonIn[];
   /** Today's injury report, in season: every player not cleared to play. None before it. */
@@ -1705,6 +1710,11 @@ export interface LeagueIn {
   format: string;
   /** A points league's own weights, in its order. Left out, it reads as []. */
   weights?: [string, number][];
+  /**
+   * What it pays a position in place of those, by the position's name. Basketball pays every position
+   * alike. Left out, it reads as {}.
+   */
+  position_weights?: { [key: string]: { [key: string]: number } };
   /**
    * ESPN's default points weights: every row's points per game, and the volume a category board seeds
    * its cohort on.
@@ -1737,6 +1747,10 @@ export interface CategoryIn {
   higher_is_better?: boolean;
   numerator?: string | null;
   denominator?: string | null;
+  /** What a rate is counted per: 27 for an ERA. Basketball's are all 1. Left out, it reads as 1.0. */
+  per?: number;
+  /** A second rate that is added to it: slugging, where the category is OPS. Basketball has none. */
+  plus?: Ratio | null;
 }
 
 /** One player of the pool before this season's games: a projection, else his last season. */
@@ -1771,7 +1785,7 @@ export interface PersonIn {
   player_id: number;
   /** Where he plays now (`nba.player_profiles`). */
   current_team?: string | null;
-  /** His coarse position (G, F-C): what a cap falls back to. */
+  /** His coarse position in basketball (G, F-C): what a cap falls back to. */
   coarse?: string | null;
   /** ESPN's market snapshot carries him. */
   in_market?: boolean;
@@ -1789,7 +1803,7 @@ export interface PersonIn {
   adp?: number | null;
   /** ESPN's auction value on the same list as `rank`: what the recap prices a pick on. */
   auction?: number | null;
-  /** His ESPN primary position (PG ... C). */
+  /** His ESPN primary position (PG ... C, or his sport's own). */
   primary?: string | null;
   /** The lineup slots he can start in, by ESPN's names. */
   slots?: string[] | null;
@@ -1857,6 +1871,12 @@ export interface DraftPlayer {
   /** Points per game under the league's weights, or the category index. */
   value: number;
   season_value: number;
+  /**
+   * His season's value over that of the last starter the league has at his position, before anybody is
+   * drafted: what the board is ordered by where no slot takes everybody. Left out in basketball, where
+   * it goes by `season_value`.
+   */
+  over?: number | null;
   /** projection | baseline | season | live */
   value_source: string;
   team: string | null;
@@ -1875,6 +1895,7 @@ export interface DraftPlayer {
   room_rank: number | null;
   room_score: number | null;
   injury_status: string | null;
+  /** Per game in basketball, and over his season in baseball. */
   categories: { [key: string]: number | null } | null;
   category_z: { [key: string]: number } | null;
   score: number | null;
@@ -2112,7 +2133,10 @@ export interface RecapPick {
   player_id: number | null;
   /** The team the pool valued him on. */
   team: string | null;
-  /** What our board says he is worth; None when nothing values him. */
+  /**
+   * What our board says he is worth: a game of his in basketball, and in baseball his season over that
+   * of the last starter at his position. None when nothing values him.
+   */
   value: number | null;
   cv_rank: number | null;
   /** ESPN's rank, on the list the room is priced on (`rank` as it was sent). */
@@ -2191,6 +2215,8 @@ export interface H2HCell {
 
 /** `POST /v1/draft/mock`. */
 export interface MockRequest {
+  /** The sport the league plays; basketball when it isn't said. Left out, it reads as "nba". */
+  sport?: Sport;
   session_id: number;
   /**
    * The picks to make, in order: from the front to where the run should stop, the spent ones (keepers,
@@ -2201,7 +2227,16 @@ export interface MockRequest {
   seats?: { [key: number]: number[] };
   /** Hard caps by primary position. Left out, it reads as {}. */
   position_limits?: { [key: string]: number };
-  /** Each player's primary and coarse position: what a cap counts. */
+  /**
+   * The league's lineup, its bench included. Read only in a sport where no slot takes everybody, for a
+   * seat to draft a team that can fill it; the sport's usual one when it isn't sent. Left out, it
+   * reads as [].
+   */
+  roster_slots?: [string, number][];
+  /**
+   * Each player's primary and coarse position: what a cap counts. And his slots, where `roster_slots`
+   * is read.
+   */
   people?: PersonIn[];
   /**
    * The market's queue, everyone already drafted left out. None with no market snapshot: the queue is

@@ -1755,6 +1755,8 @@ class IrAction(TypedDict):
 class DraftRequest(TypedDict):
     """`POST /v1/draft/board`."""
 
+    # The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
     season: str
     # The day an in-season board counts from (the backend's rule: after opening night, and not an imported
     # room or one that started before it); None values the preseason. (YYYY-MM-DD)
@@ -1762,8 +1764,9 @@ class DraftRequest(TypedDict):
     # The whole season, every week, in order. Left out, it reads as [].
     calendar: NotRequired[list[CalendarWeek]]
     league: LeagueIn
-    # The pool before this season's games, in the backend's order.
-    players: list[PriorIn]
+    # The pool before this season's games, in the backend's order. Basketball's only, like `season_rows`: any
+    # other sport's players are priced here, and sending some is refused.
+    players: NotRequired[list[PriorIn]]
     season_rows: NotRequired[list[SeasonRowIn]]
     people: NotRequired[list[PersonIn]]
     # Today's injury report, in season: every player not cleared to play. None before it. Its keys are whole
@@ -1779,6 +1782,9 @@ class LeagueIn(TypedDict):
     format: str
     # A points league's own weights, in its order. Left out, it reads as [].
     weights: NotRequired[list[tuple[str, float]]]
+    # What it pays a position in place of those, by the position's name. Basketball pays every position alike.
+    # Left out, it reads as {}.
+    position_weights: NotRequired[dict[str, dict[str, float]]]
     # ESPN's default points weights: every row's points per game, and the volume a category board seeds its
     # cohort on.
     default_weights: list[tuple[str, float]]
@@ -1808,6 +1814,10 @@ class CategoryIn(TypedDict):
     higher_is_better: NotRequired[bool]
     numerator: NotRequired[str | None]
     denominator: NotRequired[str | None]
+    # What a rate is counted per: 27 for an ERA. Basketball's are all 1. Left out, it reads as 1.0.
+    per: NotRequired[float]
+    # A second rate that is added to it: slugging, where the category is OPS. Basketball has none.
+    plus: NotRequired[Ratio | None]
 
 
 class PriorIn(TypedDict):
@@ -1845,7 +1855,7 @@ class PersonIn(TypedDict):
     player_id: int
     # Where he plays now (`nba.player_profiles`).
     current_team: NotRequired[str | None]
-    # His coarse position (G, F-C): what a cap falls back to.
+    # His coarse position in basketball (G, F-C): what a cap falls back to.
     coarse: NotRequired[str | None]
     # ESPN's market snapshot carries him.
     in_market: NotRequired[bool]
@@ -1859,7 +1869,7 @@ class PersonIn(TypedDict):
     adp: NotRequired[float | None]
     # ESPN's auction value on the same list as `rank`: what the recap prices a pick on.
     auction: NotRequired[float | None]
-    # His ESPN primary position (PG ... C).
+    # His ESPN primary position (PG ... C, or his sport's own).
     primary: NotRequired[str | None]
     # The lineup slots he can start in, by ESPN's names.
     slots: NotRequired[list[str] | None]
@@ -1929,6 +1939,10 @@ class DraftPlayer(TypedDict):
     # Points per game under the league's weights, or the category index.
     value: float
     season_value: float
+    # His season's value over that of the last starter the league has at his position, before anybody is
+    # drafted: what the board is ordered by where no slot takes everybody. Left out in basketball, where it
+    # goes by `season_value`.
+    over: NotRequired[float | None]
     # projection | baseline | season | live
     value_source: str
     team: str | None
@@ -1947,6 +1961,7 @@ class DraftPlayer(TypedDict):
     room_rank: int | None
     room_score: float | None
     injury_status: str | None
+    # Per game in basketball, and over his season in baseball.
     categories: dict[str, float | None] | None
     category_z: dict[str, float] | None
     score: float | None
@@ -2195,7 +2210,8 @@ class RecapPick(TypedDict):
     player_id: int | None
     # The team the pool valued him on.
     team: str | None
-    # What our board says he is worth; None when nothing values him.
+    # What our board says he is worth: a game of his in basketball, and in baseball his season over that of
+    # the last starter at his position. None when nothing values him.
     value: float | None
     cv_rank: int | None
     # ESPN's rank, on the list the room is priced on (`rank` as it was sent).
@@ -2279,6 +2295,8 @@ class H2HCell(TypedDict):
 class MockRequest(TypedDict):
     """`POST /v1/draft/mock`."""
 
+    # The sport the league plays; basketball when it isn't said. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
     session_id: int
     # The picks to make, in order: from the front to where the run should stop, the spent ones (keepers, picks
     # already recorded) left out.
@@ -2287,7 +2305,11 @@ class MockRequest(TypedDict):
     seats: NotRequired[dict[str, list[int]]]
     # Hard caps by primary position. Left out, it reads as {}.
     position_limits: NotRequired[dict[str, int]]
-    # Each player's primary and coarse position: what a cap counts.
+    # The league's lineup, its bench included. Read only in a sport where no slot takes everybody, for a seat
+    # to draft a team that can fill it; the sport's usual one when it isn't sent. Left out, it reads as [].
+    roster_slots: NotRequired[list[tuple[str, int]]]
+    # Each player's primary and coarse position: what a cap counts. And his slots, where `roster_slots` is
+    # read.
     people: NotRequired[list[PersonIn]]
     # The market's queue, everyone already drafted left out. None with no market snapshot: the queue is then
     # `board`'s pool in our own order.
