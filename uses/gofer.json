@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2026-12-31T22:47:27Z",
+ "at": "2027-01-01T00:36:06Z",
  "searched": [
   "backend",
   "data-platform",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
      "names": [
       "ApiStatus",
       "GamePlay",
@@ -168,7 +168,7 @@
     },
     {
      "document": "features",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
      "names": [
       "RerunAnswer"
      ],
@@ -187,7 +187,7 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
      "names": [
       "Account/save",
       "Ask/cancel",
@@ -206,7 +206,9 @@
       "Lane/change",
       "Lane/start",
       "LaneAnswer",
+      "League/moved",
       "League/open",
+      "LeagueMoved",
       "Look",
       "LookAtTeam",
       "NbaPlayerId",
@@ -291,6 +293,14 @@
         "dropped",
         "due_at",
         "timed"
+       ]
+      },
+      "LeagueMoved": {
+       "read": [
+        "look_at"
+       ],
+       "sent": [
+        "look_at"
        ]
       },
       "Look": {
@@ -407,7 +417,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
      "names": [
       "ApiStatus",
       "CameIn",
@@ -704,7 +714,7 @@
     },
     {
      "document": "features",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
      "names": [
       "RerunAnswer",
       "RerunRequest",
@@ -725,7 +735,7 @@
     },
     {
      "document": "metrics",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
      "names": [
       "Job",
       "JobDone",
@@ -764,7 +774,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "da7591b954cba6e959dd2ac10bbd0585e11b76f9",
+     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
      "names": [
       "GamePlay",
       "LeagueAt",
