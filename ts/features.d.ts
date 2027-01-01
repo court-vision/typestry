@@ -4795,6 +4795,11 @@ export interface ChoicesIn {
    * Left out, it reads as [].
    */
   held?: number[];
+  /**
+   * The places held days' plans had for the players whom an earlier day's IR move puts elsewhere (day
+   * index -> player -> slot). They have them back once that move is taken back.
+   */
+  before_ir?: { [key: number]: { [key: number]: number } };
   /** The players staged to drop now, in the order they were. Left out, it reads as []. */
   drops?: number[];
   /** The add (and the drop it makes) kept in the tray. */
@@ -4955,6 +4960,11 @@ export interface Choices {
   staged: { [key: number]: { [key: number]: number } };
   /** The days autoslot planned whole: each keeps its plan, whatever an earlier day's edit carries in. */
   held: number[];
+  /**
+   * The places held days' plans had for the players whom an earlier day's IR move puts elsewhere (day
+   * index -> player -> slot). They have them back once that move is taken back.
+   */
+  before_ir?: { [key: number]: { [key: number]: number } };
   /** The players staged to drop now, in the order they were. */
   drops: number[];
   /** The add (and the drop it makes) kept in the tray. */
@@ -5335,6 +5345,11 @@ export interface StatBar {
   headline: boolean;
   /** A projection, not a result. */
   projected: boolean;
+  /**
+   * The sides with no number in it, which is sent as a 0: an ERA before the first out. Nobody leads
+   * it. Left out where both have one.
+   */
+  without?: FlagPerSide | null;
 }
 
 /** The matchup so far, player by player. */

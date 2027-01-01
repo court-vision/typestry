@@ -6396,6 +6396,10 @@ type ChoicesIn struct {
 	// Left out, it reads as [].
 	Held []int `json:"held,omitzero"`
 
+	// The places held days' plans had for the players whom an earlier day's IR move puts elsewhere (day
+	// index -> player -> slot). They have them back once that move is taken back.
+	BeforeIr map[int]map[int]int `json:"before_ir,omitzero"`
+
 	// The players staged to drop now, in the order they were. Left out, it reads as [].
 	Drops []int `json:"drops,omitzero"`
 
@@ -6608,6 +6612,10 @@ type Choices struct {
 
 	// The days autoslot planned whole: each keeps its plan, whatever an earlier day's edit carries in.
 	Held []int `json:"held"`
+
+	// The places held days' plans had for the players whom an earlier day's IR move puts elsewhere (day
+	// index -> player -> slot). They have them back once that move is taken back.
+	BeforeIr map[int]map[int]int `json:"before_ir,omitzero"`
 
 	// The players staged to drop now, in the order they were.
 	Drops []int `json:"drops"`
@@ -7105,6 +7113,10 @@ type StatBar struct {
 
 	// A projection, not a result.
 	Projected bool `json:"projected"`
+
+	// The sides with no number in it, which is sent as a 0: an ERA before the first out. Nobody leads it.
+	// Left out where both have one.
+	Without *FlagPerSide `json:"without,omitzero"`
 }
 
 // WeekSummary: The matchup so far, player by player.

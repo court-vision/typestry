@@ -10658,6 +10658,23 @@
             "description": "The days autoslot planned whole: each keeps its plan, whatever an earlier day's edit carries in.",
             "default": []
           },
+          "before_ir": {
+            "type": "object",
+            "additionalProperties": false,
+            "patternProperties": {
+              "^\\d+$": {
+                "type": "object",
+                "additionalProperties": false,
+                "patternProperties": {
+                  "^-?\\d+$": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            },
+            "description": "The places held days' plans had for the players whom an earlier day's IR move puts elsewhere (day index ->\nplayer -> slot). They have them back once that move is taken back."
+          },
           "drops": {
             "type": "array",
             "items": {
@@ -12126,6 +12143,17 @@
           "projected": {
             "type": "boolean",
             "description": "A projection, not a result."
+          },
+          "without": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlagPerSide"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sides with no number in it, which is sent as a 0: an ERA before the first out. Nobody leads it. Left out\nwhere both have one."
           }
         },
         "required": [
@@ -20789,6 +20817,23 @@
             },
             "description": "The days autoslot planned whole: each keeps its plan, whatever an earlier day's edit carries in.",
             "default": []
+          },
+          "before_ir": {
+            "type": "object",
+            "additionalProperties": false,
+            "patternProperties": {
+              "^\\d+$": {
+                "type": "object",
+                "additionalProperties": false,
+                "patternProperties": {
+                  "^-?\\d+$": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            },
+            "description": "The places held days' plans had for the players whom an earlier day's IR move puts elsewhere (day index ->\nplayer -> slot). They have them back once that move is taken back."
           },
           "drops": {
             "type": "array",

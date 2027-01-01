@@ -4922,6 +4922,10 @@ class ChoicesIn(TypedDict):
     # The days autoslot planned whole: each keeps its plan, whatever an earlier day's edit carries in. Left
     # out, it reads as [].
     held: NotRequired[list[int]]
+    # The places held days' plans had for the players whom an earlier day's IR move puts elsewhere (day index
+    # -> player -> slot). They have them back once that move is taken back. Its keys are whole numbers, as
+    # text.
+    before_ir: NotRequired[dict[str, dict[str, int]]]
     # The players staged to drop now, in the order they were. Left out, it reads as [].
     drops: NotRequired[list[int]]
     # The add (and the drop it makes) kept in the tray.
@@ -5093,6 +5097,10 @@ class Choices(TypedDict):
     staged: dict[str, dict[str, int]]
     # The days autoslot planned whole: each keeps its plan, whatever an earlier day's edit carries in.
     held: list[int]
+    # The places held days' plans had for the players whom an earlier day's IR move puts elsewhere (day index
+    # -> player -> slot). They have them back once that move is taken back. Its keys are whole numbers, as
+    # text.
+    before_ir: NotRequired[dict[str, dict[str, int]]]
     # The players staged to drop now, in the order they were.
     drops: list[int]
     # The add (and the drop it makes) kept in the tray.
@@ -5478,6 +5486,9 @@ class StatBar(TypedDict):
     headline: bool
     # A projection, not a result.
     projected: bool
+    # The sides with no number in it, which is sent as a 0: an ERA before the first out. Nobody leads it. Left
+    # out where both have one.
+    without: NotRequired[FlagPerSide | None]
 
 
 class WeekSummary(TypedDict):
