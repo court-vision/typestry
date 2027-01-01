@@ -7238,8 +7238,21 @@ export interface PlayerOwnershipResp {
 export interface PlayerOwnershipData {
   change: number | null;
   current_ownership: number;
+  /**
+   * His reading on every stored day since this season's opening night, oldest first, whatever `days`
+   * is. A day without a reading is left out. Empty before opening night.
+   */
+  history: OwnershipDay[];
   prev_ownership: number | null;
   snapshot_date: string;
+}
+
+/** The share of ESPN leagues that rostered a player on one stored day. */
+export interface OwnershipDay {
+  /** (YYYY-MM-DD) */
+  day: string;
+  /** Percent of ESPN leagues that roster him, 0 to 100, to one decimal */
+  pct: number;
 }
 
 export interface PlayerPercentilesResp {

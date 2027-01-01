@@ -26894,6 +26894,27 @@
         "title": "OverviewTonight",
         "type": "object"
       },
+      "OwnershipDay": {
+        "description": "The share of ESPN leagues that rostered a player on one stored day.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "pct": {
+            "description": "Percent of ESPN leagues that roster him, 0 to 100, to one decimal",
+            "title": "Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "day",
+          "pct"
+        ],
+        "title": "OwnershipDay",
+        "type": "object"
+      },
       "OwnershipTrend": {
         "description": "Ownership trend data.",
         "properties": {
@@ -27979,6 +28000,14 @@
             "title": "Current Ownership",
             "type": "number"
           },
+          "history": {
+            "description": "His reading on every stored day since this season's opening night, oldest first, whatever `days` is. A day without a reading is left out. Empty before opening night.",
+            "items": {
+              "$ref": "#/components/schemas/OwnershipDay"
+            },
+            "title": "History",
+            "type": "array"
+          },
           "prev_ownership": {
             "anyOf": [
               {
@@ -27999,7 +28028,8 @@
           "current_ownership",
           "prev_ownership",
           "change",
-          "snapshot_date"
+          "snapshot_date",
+          "history"
         ],
         "title": "PlayerOwnershipData",
         "type": "object"
@@ -51852,7 +51882,7 @@
     },
     "/v1/players/{player_id}/ownership": {
       "get": {
-        "description": "Get the current fantasy ownership percentage for a player.",
+        "description": "Get the current fantasy ownership percentage for a player, its change over the last `days`, and every day's reading of this season.",
         "operationId": "get_player_ownership",
         "parameters": [
           {
