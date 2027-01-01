@@ -1019,6 +1019,8 @@ class MatchupOutlook(TypedDict):
     rank: int | None
     opponent_score: float | None
     win_chance: float | None
+    # The projected score of the team you trade with, whoever it plays; null without a trade.
+    partner: float | None
 
 
 class LineAsk(TypedDict):

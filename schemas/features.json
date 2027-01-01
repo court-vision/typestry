@@ -2659,13 +2659,22 @@
               "null"
             ],
             "format": "double"
+          },
+          "partner": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The projected score of the team you trade with, whoever it plays; null without a trade."
           }
         },
         "required": [
           "you",
           "rank",
           "opponent_score",
-          "win_chance"
+          "win_chance",
+          "partner"
         ],
         "description": "How a matchup looks for you."
       },

@@ -1431,6 +1431,9 @@ type MatchupOutlook struct {
 	OpponentScore *float64 `json:"opponent_score"`
 
 	WinChance *float64 `json:"win_chance"`
+
+	// The projected score of the team you trade with, whoever it plays; null without a trade.
+	Partner *float64 `json:"partner"`
 }
 
 // LineAsk: The streaming line over a window of a league.

@@ -976,6 +976,8 @@ export interface MatchupOutlook {
   rank: number | null;
   opponent_score: number | null;
   win_chance: number | null;
+  /** The projected score of the team you trade with, whoever it plays; null without a trade. */
+  partner: number | null;
 }
 
 /** The streaming line over a window of a league. */
