@@ -6948,6 +6948,45 @@ export interface PlayerSearchItem {
   team: string | null;
 }
 
+/** Response for GET /v1/players/season. */
+export interface SeasonPlayersResp {
+  data: SeasonPlayersData | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface SeasonPlayersData {
+  /** (YYYY-MM-DD) */
+  as_of_date: string | null;
+  players: SeasonPlayer[];
+  season: string;
+}
+
+/** A player and his averages a game this season, fantasy points under the standard scoring. */
+export interface SeasonPlayer {
+  ast: number;
+  blk: number;
+  /** (YYYY-MM-DD) */
+  expected_return: string | null;
+  fg3m: number;
+  fg_pct: number | null;
+  fpts: number | null;
+  ft_pct: number | null;
+  gp: number;
+  injury_status: string | null;
+  min: number;
+  name: string;
+  nba_player_id: number;
+  position: string | null;
+  pts: number;
+  reb: number;
+  stl: number;
+  team: string | null;
+  tov: number;
+}
+
 export interface PlayerStatsResp {
   data: PlayerStats | null;
   error_code: string | null;
@@ -7617,6 +7656,53 @@ export interface SportStat {
   label: string;
 }
 
+/** Response for GET /v1/teams. */
+export interface NBATeamsResp {
+  data: NBATeamsData | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+/** Every NBA team's season-to-date stats. */
+export interface NBATeamsData {
+  /** Season the stats are from; null when none are stored */
+  season: string | null;
+  /** One entry per team with games in that season, by abbreviation */
+  teams: NBATeamStatsData[];
+}
+
+/** Season-to-date stats for an NBA team. */
+export interface NBATeamStatsData {
+  as_of_date: string;
+  ast: number | null;
+  blk: number | null;
+  conference: string;
+  def_rating: number | null;
+  division: string;
+  efg_pct: number | null;
+  fg3_pct: number | null;
+  fg_pct: number | null;
+  ft_pct: number | null;
+  gp: number | null;
+  l: number | null;
+  net_rating: number | null;
+  off_rating: number | null;
+  pace: number | null;
+  pie: number | null;
+  pts: number | null;
+  reb: number | null;
+  season: string;
+  stl: number | null;
+  team: string;
+  team_name: string;
+  tov: number | null;
+  ts_pct: number | null;
+  w: number | null;
+  w_pct: number | null;
+}
+
 /** Response for GET /v1/teams/{abbrev}/live-game. */
 export interface NBATeamLiveGameResp {
   data: NBATeamLiveGameData | null;
@@ -7763,36 +7849,6 @@ export interface NBATeamStatsResp {
   message: string;
   status: ApiStatus;
   timestamp: string | null;
-}
-
-/** Season-to-date stats for an NBA team. */
-export interface NBATeamStatsData {
-  as_of_date: string;
-  ast: number | null;
-  blk: number | null;
-  conference: string;
-  def_rating: number | null;
-  division: string;
-  efg_pct: number | null;
-  fg3_pct: number | null;
-  fg_pct: number | null;
-  ft_pct: number | null;
-  gp: number | null;
-  l: number | null;
-  net_rating: number | null;
-  off_rating: number | null;
-  pace: number | null;
-  pie: number | null;
-  pts: number | null;
-  reb: number | null;
-  season: string;
-  stl: number | null;
-  team: string;
-  team_name: string;
-  tov: number | null;
-  ts_pct: number | null;
-  w: number | null;
-  w_pct: number | null;
 }
 
 /** One beacon: the calls that finished since the last. */

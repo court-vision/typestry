@@ -24834,6 +24834,90 @@
         "title": "NBATeamStatsResp",
         "type": "object"
       },
+      "NBATeamsData": {
+        "description": "Every NBA team's season-to-date stats.",
+        "properties": {
+          "season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Season the stats are from; null when none are stored",
+            "title": "Season"
+          },
+          "teams": {
+            "description": "One entry per team with games in that season, by abbreviation",
+            "items": {
+              "$ref": "#/components/schemas/NBATeamStatsData"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "season",
+          "teams"
+        ],
+        "title": "NBATeamsData",
+        "type": "object"
+      },
+      "NBATeamsResp": {
+        "description": "Response for GET /v1/teams.",
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NBATeamsData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "NBATeamsResp",
+        "type": "object"
+      },
       "NewsItemResp": {
         "properties": {
           "attribution": {
@@ -33630,6 +33714,243 @@
           "week_count"
         ],
         "title": "SeasonInfo",
+        "type": "object"
+      },
+      "SeasonPlayer": {
+        "description": "A player and his averages a game this season, fantasy points under the standard scoring.",
+        "properties": {
+          "ast": {
+            "title": "Ast",
+            "type": "number"
+          },
+          "blk": {
+            "title": "Blk",
+            "type": "number"
+          },
+          "expected_return": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Return"
+          },
+          "fg3m": {
+            "title": "Fg3M",
+            "type": "number"
+          },
+          "fg_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fg Pct"
+          },
+          "fpts": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fpts"
+          },
+          "ft_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ft Pct"
+          },
+          "gp": {
+            "title": "Gp",
+            "type": "integer"
+          },
+          "injury_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Injury Status"
+          },
+          "min": {
+            "title": "Min",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nba_player_id": {
+            "title": "Nba Player Id",
+            "type": "integer"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "pts": {
+            "title": "Pts",
+            "type": "number"
+          },
+          "reb": {
+            "title": "Reb",
+            "type": "number"
+          },
+          "stl": {
+            "title": "Stl",
+            "type": "number"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "tov": {
+            "title": "Tov",
+            "type": "number"
+          }
+        },
+        "required": [
+          "nba_player_id",
+          "gp",
+          "fpts",
+          "min",
+          "pts",
+          "reb",
+          "ast",
+          "stl",
+          "blk",
+          "tov",
+          "fg3m",
+          "fg_pct",
+          "ft_pct",
+          "name",
+          "team",
+          "position",
+          "injury_status",
+          "expected_return"
+        ],
+        "title": "SeasonPlayer",
+        "type": "object"
+      },
+      "SeasonPlayersData": {
+        "properties": {
+          "as_of_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of Date"
+          },
+          "players": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SeasonPlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          }
+        },
+        "required": [
+          "season",
+          "as_of_date",
+          "players"
+        ],
+        "title": "SeasonPlayersData",
+        "type": "object"
+      },
+      "SeasonPlayersResp": {
+        "description": "Response for GET /v1/players/season.",
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeasonPlayersData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "SeasonPlayersResp",
         "type": "object"
       },
       "SeasonSummaryData": {
@@ -50914,6 +51235,31 @@
         ]
       }
     },
+    "/v1/players/season": {
+      "get": {
+        "description": "Returns every NBA player with a game this season: his team, his averages a game and whether he is hurt, in one answer. Before opening night it is last season's.",
+        "operationId": "get_season_players",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonPlayersResp"
+                }
+              }
+            },
+            "description": "Averages retrieved successfully"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "summary": "Get every player's season averages",
+        "tags": [
+          "Players"
+        ]
+      }
+    },
     "/v1/players/stats": {
       "get": {
         "description": "Retrieve detailed statistics for a player by ID or name/team combination. Use the `window` parameter to get averages over a specific game window.",
@@ -52150,6 +52496,31 @@
         "summary": "Get the query-builder schema",
         "tags": [
           "SQLMate"
+        ]
+      }
+    },
+    "/v1/teams/": {
+      "get": {
+        "description": "Returns the latest season-to-date statistics of all NBA teams in one answer, for records, standings and league ranks.",
+        "operationId": "get_nba_teams",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NBATeamsResp"
+                }
+              }
+            },
+            "description": "Stats retrieved successfully"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "summary": "Get every team's season stats",
+        "tags": [
+          "Teams"
         ]
       }
     },
