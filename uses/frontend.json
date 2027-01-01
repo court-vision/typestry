@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-01T21:29:02Z",
+ "at": "2027-01-01T21:29:25Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -35,7 +35,9 @@
       "AdvancedStatsData",
       "AiActing",
       "AiActingPolicy",
+      "AiAskApprovalReq",
       "AiAskBlock",
+      "AiAskMove",
       "AiAskResp",
       "AiAskView",
       "AiAsksData",
@@ -504,6 +506,7 @@
       "POST /v1/week/sample/terminal/plans",
       "POST /v1/week/sample/terminal/week",
       "POST /v1/week/sample/terminal/{what}",
+      "PUT /v1/internal/ai/asks/{ask_id}/approval",
       "PUT /v1/internal/ai/autopilot/{team_id}",
       "PUT /v1/internal/ai/decisions/{decision_id}/verdict",
       "PUT /v1/internal/ai/settings",
@@ -976,6 +979,11 @@
         "seed_protected"
        ]
       },
+      "AiAskApprovalReq": {
+       "sent": [
+        "approved"
+       ]
+      },
       "AiAskBlock": {
        "read": [
         "ask_id",
@@ -983,6 +991,7 @@
         "conversation_id",
         "due_at",
         "id",
+        "move",
         "reason",
         "state",
         "team_id",
@@ -997,6 +1006,13 @@
         "type"
        ]
       },
+      "AiAskMove": {
+       "read": [
+        "approved",
+        "automatic",
+        "summary"
+       ]
+      },
       "AiAskResp": {
        "read": [
         "data"
@@ -1005,8 +1021,10 @@
       "AiAskView": {
        "read": [
         "ask_id",
+        "asked_in",
         "conversation_id",
         "due_at",
+        "move",
         "reason",
         "state",
         "what"
@@ -1016,6 +1034,7 @@
         "checkin_id",
         "conversation_id",
         "due_at",
+        "move",
         "reason",
         "state",
         "team_id",
