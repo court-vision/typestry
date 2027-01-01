@@ -8574,6 +8574,17 @@
       "Benchmark": {
         "description": "One measure across the league, and where your team stands in it (rank 1 = best).",
         "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
           "best": {
             "anyOf": [
               {
@@ -8677,6 +8688,7 @@
           "line",
           "best",
           "worst",
+          "average",
           "teams"
         ],
         "title": "Benchmark",
@@ -19137,6 +19149,14 @@
             ],
             "title": "League Name"
           },
+          "lineup_tiers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TierBenchmark"
+            },
+            "title": "Lineup Tiers",
+            "type": "array"
+          },
           "notes": {
             "default": [],
             "items": {
@@ -19224,6 +19244,7 @@
           "ranked_players",
           "starters",
           "tiers",
+          "lineup_tiers",
           "edge",
           "tracks",
           "notes"
@@ -22265,6 +22286,17 @@
       "MatchupBenchmark": {
         "description": "One matchup across the league: scores when final, ESPN's settled score (through\nyesterday) plus the days left when current, projections when to come.",
         "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
           "best": {
             "anyOf": [
               {
@@ -22400,6 +22432,14 @@
             "title": "Schedule Incomplete",
             "type": "boolean"
           },
+          "scores": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TeamScore"
+            },
+            "title": "Scores",
+            "type": "array"
+          },
           "start": {
             "anyOf": [
               {
@@ -22470,6 +22510,7 @@
           "line",
           "best",
           "worst",
+          "average",
           "teams",
           "matchup",
           "weeks",
@@ -22482,7 +22523,8 @@
           "opponent_league_team_id",
           "opponent_score",
           "win_chance",
-          "result"
+          "result",
+          "scores"
         ],
         "title": "MatchupBenchmark",
         "type": "object"
@@ -23135,6 +23177,17 @@
             ],
             "title": "Opponent Score"
           },
+          "partner": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner"
+          },
           "rank": {
             "anyOf": [
               {
@@ -23173,7 +23226,8 @@
           "you",
           "rank",
           "opponent_score",
-          "win_chance"
+          "win_chance",
+          "partner"
         ],
         "title": "MatchupView",
         "type": "object"
@@ -28881,6 +28935,17 @@
             ],
             "title": "Espn Id"
           },
+          "expected_return": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Return"
+          },
           "games": {
             "title": "Games",
             "type": "number"
@@ -29025,6 +29090,7 @@
           "slot",
           "availability",
           "injury_status",
+          "expected_return",
           "per_game",
           "team_games",
           "games",
@@ -37194,6 +37260,30 @@
           "timestamp"
         ],
         "title": "TeamScheduleResp",
+        "type": "object"
+      },
+      "TeamScore": {
+        "description": "A roster's points in one matchup: its score when final, else what it has (`so_far`) plus\nwhat the rest is expected to add.",
+        "properties": {
+          "league_team_id": {
+            "title": "League Team Id",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "so_far": {
+            "title": "So Far",
+            "type": "number"
+          }
+        },
+        "required": [
+          "league_team_id",
+          "score",
+          "so_far"
+        ],
+        "title": "TeamScore",
         "type": "object"
       },
       "TeamUpdateReq": {
