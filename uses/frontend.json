@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-01T03:56:53Z",
+ "at": "2027-01-01T06:31:13Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -3790,6 +3790,7 @@
         "opponent",
         "playable",
         "player_id",
+        "starts",
         "team",
         "value_kind",
         "value_source"
@@ -3816,6 +3817,7 @@
         "opponent",
         "playable",
         "player_id",
+        "starts",
         "team",
         "value_kind",
         "value_source"
@@ -3849,6 +3851,7 @@
         "final_scoring_period_id",
         "first_game_date",
         "first_game_time_et",
+        "limit",
         "lock_type",
         "nba_date",
         "players",
@@ -3890,10 +3893,12 @@
         "baseline_stale_days",
         "category_comparison",
         "game_date",
+        "limit",
         "live_age_ms",
         "matchup_period",
         "matchup_period_end",
         "matchup_period_start",
+        "minimum",
         "opponent_team",
         "projected_margin",
         "projected_winner",
@@ -3934,6 +3939,7 @@
         "player_id",
         "position",
         "projected_points",
+        "starts",
         "team"
        ]
       },
