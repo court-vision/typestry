@@ -7105,6 +7105,10 @@ type StatBar struct {
 
 	// A projection, not a result.
 	Projected bool `json:"projected"`
+
+	// The sides with no number in it, which is sent as a 0: an ERA before the first out. Nobody leads it.
+	// Left out where both have one.
+	Without *FlagPerSide `json:"without,omitzero"`
 }
 
 // WeekSummary: The matchup so far, player by player.

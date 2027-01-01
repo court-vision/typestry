@@ -5478,6 +5478,9 @@ class StatBar(TypedDict):
     headline: bool
     # A projection, not a result.
     projected: bool
+    # The sides with no number in it, which is sent as a 0: an ERA before the first out. Nobody leads it. Left
+    # out where both have one.
+    without: NotRequired[FlagPerSide | None]
 
 
 class WeekSummary(TypedDict):
