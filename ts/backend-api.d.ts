@@ -2061,6 +2061,8 @@ export interface DraftPickResp {
   /** NBA player id, when the pick resolved to one */
   player_id: number | null;
   player_name: string | null;
+  /** His primary position on ESPN (PG, SG, SF, PF or C); null while ESPN's market has no word on him */
+  position: string | null;
   /** 1-based round; None for auction drafts */
   round: number | null;
   /**
@@ -2748,11 +2750,15 @@ export interface RecommendationComponent {
  * taken.
  */
 export interface DraftRosterEntry {
+  /** As on his board row: per-game stats in the league's categories. Null in a points league */
+  categories: { [key: string]: number | null } | null;
   injury_status: string | null;
   name: string;
   player_id: number;
   positions: string[] | null;
   primary_position: string | null;
+  /** As on his board row: projected games this season */
+  projected_gp: number | null;
   team: string | null;
   value: number | null;
   value_source: "projection" | "baseline" | "season" | "live" | "market";
