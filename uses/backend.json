@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2027-01-01T23:24:03Z",
+ "at": "2027-01-02T00:29:45Z",
  "searched": [
   "fantasy-writer",
   "features",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "fantasy-writer",
-     "pinned": "1128ae4bd5613e32b5f1bbc87ef308a7b5a57b62",
+     "pinned": "5cd4112275b425566bb2454d7310e9fa49bf2c8b",
      "names": [
       "EspnCredentials",
       "LineupMoveIn",
@@ -89,7 +89,7 @@
     },
     {
      "document": "features",
-     "pinned": "1128ae4bd5613e32b5f1bbc87ef308a7b5a57b62",
+     "pinned": "5cd4112275b425566bb2454d7310e9fa49bf2c8b",
      "names": [
       "AppliedMove",
       "Benchmark",
@@ -371,7 +371,9 @@
         "denominator",
         "higher_is_better",
         "key",
-        "numerator"
+        "numerator",
+        "per",
+        "plus"
        ],
        "sent": [
         "denominator",
@@ -395,7 +397,9 @@
         "higher_is_better",
         "key",
         "label",
-        "numerator"
+        "numerator",
+        "per",
+        "plus"
        ]
       },
       "CategoryRecord": {
@@ -577,6 +581,7 @@
        "read": [
         "congestion",
         "counts",
+        "engine",
         "fit",
         "in_season",
         "lineup",
@@ -606,6 +611,7 @@
         "injury_status",
         "live_parts",
         "market_delta",
+        "over",
         "player_id",
         "playoff",
         "room_rank",
@@ -757,6 +763,7 @@
         "matchup_periods",
         "playoff_weight",
         "position_limits",
+        "position_weights",
         "provider",
         "roster_slots",
         "rounds",
@@ -1036,6 +1043,7 @@
         "drafted",
         "people",
         "position_limits",
+        "roster_slots",
         "seats",
         "session_id",
         "turns"
@@ -1157,7 +1165,8 @@
         "coarse",
         "player_id",
         "primary",
-        "rank"
+        "rank",
+        "slots"
        ],
        "sent": [
         "adp",
@@ -1414,6 +1423,7 @@
       },
       "RecapAnswer": {
        "read": [
+        "engine",
         "graded_by",
         "picks",
         "seats",
@@ -2068,7 +2078,7 @@
     },
     {
      "document": "notifier",
-     "pinned": "1128ae4bd5613e32b5f1bbc87ef308a7b5a57b62",
+     "pinned": "5cd4112275b425566bb2454d7310e9fa49bf2c8b",
      "names": [
       "Notification",
       "PushKey",
@@ -2108,7 +2118,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "1128ae4bd5613e32b5f1bbc87ef308a7b5a57b62",
+     "pinned": "5cd4112275b425566bb2454d7310e9fa49bf2c8b",
      "names": [
       "DeleteTableRequest",
       "DeleteTableResponse",
