@@ -580,11 +580,18 @@ type PlanRequest struct {
 	// The rest of the roster on each day.
 	RestByDay [][]RestPlayer `json:"rest_by_day"`
 
+	// The sport whose slots these are; basketball when it isn't said. Left out, it reads as "nba".
+	Sport *Sport `json:"sport,omitzero"`
+
 	// Each lineup slot and how many the league has.
 	SlotCounts [][2]int `json:"slot_counts"`
 
 	// The adds left; None: no limit.
 	Adds *int `json:"adds,omitzero"`
+
+	// How many more starts the league's limit has room for when the first day begins (`stream_limit`);
+	// None: no limit.
+	StartsLeft *float64 `json:"starts_left,omitzero"`
 
 	// The adds each day allows; None: no limit.
 	DayLimits []*int `json:"day_limits,omitzero"`
@@ -620,6 +627,10 @@ type PlanStreamer struct {
 
 	// The days he may not leave his spot; a free agent's are ignored. Left out, it reads as [].
 	Kept []int `json:"kept,omitzero"`
+
+	// The chance that he starts on each day, for a pitcher in a league that limits starts
+	// (`starts_left`); none without. Left out, it reads as [].
+	Starts []float64 `json:"starts,omitzero"`
 }
 
 // RestPlayer: A player in the rest of the roster on one day.
@@ -629,6 +640,9 @@ type RestPlayer struct {
 	Value float64 `json:"value"`
 
 	Eligible []int `json:"eligible"`
+
+	// The chance that he starts that day, as a spot's player has it (`PlanStreamer`).
+	Starts float64 `json:"starts"`
 }
 
 // StreamPlan: Who should hold each streamed spot on each day.
@@ -3447,6 +3461,19 @@ type SeasonPrice struct {
 	// With the request's `days`: his expected points on each. Left out when no days were asked or the
 	// engine doesn't price him.
 	Nights []*float64 `json:"nights,omitzero"`
+
+	// In a sport whose players take turns: what he is on each of `nights`.
+	NightsAs []*NightAs `json:"nights_as,omitzero"`
+}
+
+// NightAs: What a player is on a night, in a sport whose players take turns.
+type NightAs struct {
+	// The kind of player whose slots he is worth it in (`sport::slots::Slots::player_kind`): of
+	// baseball's, 0 for the hitters' and 1 for the pitchers'.
+	Kind int `json:"kind"`
+
+	// The chance that he starts the game, for a pitcher who is there to start.
+	Starts float64 `json:"starts"`
 }
 
 // MatchupRequest: A matchup under way, and the roster moves to try on it.
@@ -5711,6 +5738,10 @@ type MarketFreeAgent struct {
 	LiveValues []float64 `json:"live_values,omitzero"`
 
 	GamesRemaining int `json:"games_remaining"`
+
+	// What each of `game_days` holds for him, where the asker knows it better than the sport's model
+	// does.
+	Holds [][]DayHeld `json:"holds,omitzero"`
 }
 
 // WeekAnswer: The matchup's week, worked out.
@@ -6886,6 +6917,9 @@ type TrayAdd struct {
 
 	Games int `json:"games"`
 
+	// How often he is expected to play from then, in a sport whose players take turns.
+	Turns *FreeAgentTurns `json:"turns,omitzero"`
+
 	// When a scheduled one is made, in words.
 	Timing *string `json:"timing"`
 
@@ -6906,6 +6940,19 @@ type TrayAdd struct {
 
 	// Why it can't be made as it stands: one of its day's `problems`.
 	Refusal *string `json:"refusal"`
+}
+
+// FreeAgentTurns: How often a free agent is expected to play on the days a pickup reaches, in a sport
+// whose players take turns.
+type FreeAgentTurns struct {
+	// The games he is expected to play.
+	Games float64 `json:"games"`
+
+	// The starts he is expected to make as a pitcher: as many as his games for one who only starts.
+	Starts float64 `json:"starts"`
+
+	// The chance that he plays, day by day: 0 on a day that isn't his.
+	Days []float64 `json:"days"`
 }
 
 // AddTiming: What an add gains made on one day.
@@ -7394,6 +7441,10 @@ type PoolAnswer struct {
 	// Each day's active spots no game fills.
 	Open []int `json:"open"`
 
+	// The same by the kind of player a spot is for, in a sport with more than one: baseball's hitters,
+	// then its pitchers.
+	OpenByKind [][]int `json:"open_by_kind,omitzero"`
+
 	// The roster is priced over the rest of the season, so a row assumes the cheapest player to lose.
 	Priced bool `json:"priced"`
 
@@ -7412,6 +7463,10 @@ type PoolRow struct {
 	Player int `json:"player"`
 
 	Worth FreeAgentWorth `json:"worth"`
+
+	// How often he is expected to play, in a sport whose players take turns. `worth` is then a game he
+	// plays.
+	Turns *FreeAgentTurns `json:"turns,omitzero"`
 
 	Strip []FreeAgentDay `json:"strip"`
 
