@@ -885,14 +885,73 @@
         }
       }
     },
+    "/v1/internal/flows/accounts/{user_id}/write": {
+      "post": {
+        "tags": [
+          "internal flows"
+        ],
+        "summary": "Write Settings",
+        "description": "Store the settings a user saved, and say which objects have to look again. Run again, it answers as it\ndid.",
+        "operationId": "write_settings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsStepResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/internal/flows/accounts/{user_id}/save": {
       "post": {
         "tags": [
           "internal flows"
         ],
         "summary": "Save Settings",
-        "description": "Store the settings a user saved, and say which objects have to look again. Run again, it answers as it\ndid.",
+        "description": "write_settings, as it was asked for before TakeSettings.",
         "operationId": "save_settings",
+        "deprecated": true,
         "security": [
           {
             "HTTPBearer": []
@@ -1350,16 +1409,16 @@
         }
       }
     },
-    "Account/save": {
+    "Account/take": {
       "post": {
-        "summary": "Account.save",
-        "description": "Save a user's settings, and have what follows from them look again. The key is the user's id: the account's own settings reach every team of the user's, so one save at a time.",
-        "operationId": "account_save",
+        "summary": "Account.take",
+        "description": "Store settings a user saved, however long that takes, and have what follows from them look again. The key is the user's id: the account's own settings reach every team of theirs, so one save at a time.",
+        "operationId": "account_take",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveSettings"
+                "$ref": "#/components/schemas/TakeSettings"
               }
             }
           },
@@ -1728,6 +1787,46 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AskAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "Account/save": {
+      "post": {
+        "summary": "Account.save",
+        "description": "Save a user's settings, and have what follows from them look again.",
+        "operationId": "account_save",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsAnswer"
                 }
               }
             }
@@ -2846,7 +2945,7 @@
           "good_until"
         ],
         "title": "SaveSettings",
-        "description": "Settings a user saved, checked by the backend, to store and to act on: what is due on a team follows\nfrom them."
+        "description": "Settings to store, as they were sent before TakeSettings."
       },
       "ScheduleAsk": {
         "properties": {
@@ -3273,7 +3372,7 @@
         "x-enum-descriptions": [
           "it is in (by this call, or an earlier run of it)",
           "it can't be saved, and why",
-          "the caller had stopped waiting by the time it ran, so nothing was done"
+          "save: the caller had stopped waiting by the time it ran, so nothing was done"
         ]
       },
       "SettingsRefusal": {
@@ -3674,6 +3773,45 @@
         ],
         "title": "TakePickup",
         "description": "A checked pickup to have stored and made. Its key is the team's id, so what a team asks for goes in order."
+      },
+      "TakeSettings": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SettingsKind",
+            "description": "which settings"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the team they are for; none for the account's"
+          },
+          "values": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Values",
+            "description": "the fields that were sent, as the backend stores them, passed on unread"
+          },
+          "asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asked At",
+            "description": "when they were saved, to the microsecond, which says which of the user's saves this is: it is stored once"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "values",
+          "asked_at"
+        ],
+        "title": "TakeSettings",
+        "description": "Settings a user saved, checked by the backend, to store and to act on: what is due on a team follows from them. Its key\nis the user's id, so what they save is stored in the order they saved it."
       },
       "TeamAnswer": {
         "properties": {
