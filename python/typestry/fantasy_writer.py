@@ -1,5 +1,5 @@
 # Generated from schemas/fantasy-writer.json by python -m gen. Do not edit.
-"""The contract of the fantasy-writer. Writes a team's lineup moves, adds and drops to ESPN"""
+"""The contract of the fantasy-writer. Writes a team's lineup moves, adds, drops and waiver claims to ESPN"""
 
 from __future__ import annotations
 
@@ -72,6 +72,8 @@ class WriteResponse(TypedDict):
     espn_message: NotRequired[str | None]
     # ESPN's error type for a refused transaction
     espn_error_code: NotRequired[str | None]
+    # A claim's id, for taking it back and for finding how it ended. Only a claim's answer has one
+    claim_id: NotRequired[str | None]
     idempotent_replay: NotRequired[bool]
 
 
@@ -95,6 +97,46 @@ class TransactionWriteRequest(TypedDict):
     drop_player_id: NotRequired[int | None]
 
 
+class ClaimWriteRequest(TypedDict):
+    """A waiver claim: a player on waivers, and who is dropped for him if the claim is won. ESPN settles
+    claims early in the morning. Until then the roster is as it was, and the claim can be taken back. A
+    league that bids for its players isn't covered: a claim there needs an amount.
+    """
+
+    # What the league plays. ESPN numbers each sport's leagues on their own, so league_id means nothing
+    # without it. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
+    season: int
+    league_id: int
+    espn_team_id: int
+    member_id: str
+    credentials: EspnCredentials
+    scoring_period_id: int
+    # Printable ASCII, no whitespace; one key per intended change
+    idempotency_key: str
+    # ESPN player ID (not an NBA ID). A football defense's is below zero
+    add_player_id: int
+    drop_player_id: NotRequired[int | None]
+
+
+class ClaimCancelRequest(TypedDict):
+    """Take a pending waiver claim back."""
+
+    # What the league plays. ESPN numbers each sport's leagues on their own, so league_id means nothing
+    # without it. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
+    season: int
+    league_id: int
+    espn_team_id: int
+    member_id: str
+    credentials: EspnCredentials
+    scoring_period_id: int
+    # Printable ASCII, no whitespace; one key per intended change
+    idempotency_key: str
+    # The claim's id, as the claim's own answer gave it
+    claim_id: str
+
+
 # One day's slot moves (one week's in football), sent to ESPN once. Never retried; a 504 means the outcome is
 # unknown.
 ESPN_LINEUP: Route[LineupWriteRequest, WriteResponse] = Route(
@@ -104,3 +146,13 @@ ESPN_LINEUP: Route[LineupWriteRequest, WriteResponse] = Route(
 # outcome is unknown.
 ESPN_TRANSACTION: Route[TransactionWriteRequest, WriteResponse] = Route(
     "espn_transaction", "POST", "/v1/espn/transaction", TransactionWriteRequest, WriteResponse)
+
+# A 200 means that the claim is in, not that it is won. Sent to ESPN once. Never retried; a 504 means the
+# outcome is unknown, and the team's pending claims say it.
+ESPN_CLAIM: Route[ClaimWriteRequest, WriteResponse] = Route(
+    "espn_claim", "POST", "/v1/espn/claim", ClaimWriteRequest, WriteResponse)
+
+# A claim that isn't pending any more, settled or taken back before, is a 409. Sent to ESPN once. Never
+# retried; a 504 means the outcome is unknown.
+ESPN_CLAIM_CANCEL: Route[ClaimCancelRequest, WriteResponse] = Route(
+    "espn_claim_cancel", "POST", "/v1/espn/claim/cancel", ClaimCancelRequest, WriteResponse)

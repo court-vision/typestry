@@ -9214,6 +9214,18 @@
             ],
             "description": "A category league, a game that isn't over: what he is expected to record in all of it (`week::expected`)."
           },
+          "starts": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The chance that he starts it, for a pitcher in line to."
+          },
+          "rests": {
+            "type": "boolean",
+            "description": "His team plays, and he isn't expected to: a starting pitcher between two turns."
+          },
           "ruling": {
             "anyOf": [
               {
@@ -9628,6 +9640,26 @@
           },
           "startsLeft": {
             "$ref": "#/components/schemas/CountPerSide"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekMinimum"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -9791,6 +9823,14 @@
             ],
             "description": "The day the tip is on: the game's own date where it says one, else the lineup day's."
           },
+          "starts": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "A game to come: the chance that he starts it, for a pitcher in line to. `value` is at that chance."
+          },
           "counts": {
             "type": "boolean"
           },
@@ -9826,24 +9866,44 @@
         "description": "One player's day."
       },
       "CellState": {
-        "type": "string",
-        "enum": [
-          "none",
-          "final",
-          "live",
-          "upcoming",
-          "out",
-          "dnp"
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "none",
+              "final",
+              "live",
+              "upcoming",
+              "out",
+              "dnp"
+            ]
+          },
+          {
+            "type": "string",
+            "const": "rests",
+            "description": "His team plays and he isn't expected to: a starting pitcher between two turns. Said only of a sport whose\nplayers take turns.",
+            "x-readers-first": true
+          }
         ],
         "description": "How a player's day stands."
       },
       "CellTag": {
-        "type": "string",
-        "enum": [
-          "BENCH",
-          "SITS",
-          "IR",
-          "DROP"
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "BENCH",
+              "SITS",
+              "IR",
+              "DROP"
+            ]
+          },
+          {
+            "type": "string",
+            "const": "LIMIT",
+            "description": "A start the league's limit has no room for by then. Said only in a league with one.",
+            "x-readers-first": true
+          }
         ],
         "description": "Why a game doesn't count."
       },
@@ -10067,6 +10127,59 @@
           "you",
           "opp"
         ]
+      },
+      "WeekLimit": {
+        "type": "object",
+        "properties": {
+          "stat": {
+            "type": "string"
+          },
+          "most": {
+            "type": "number",
+            "format": "double",
+            "description": "A day that begins with this many used counts no more of it."
+          },
+          "used": {
+            "$ref": "#/components/schemas/PointsPerSide",
+            "description": "What each side has used so far, and what its lineups are expected to use of it from here."
+          },
+          "toCome": {
+            "$ref": "#/components/schemas/PointsPerSide"
+          }
+        },
+        "required": [
+          "stat",
+          "most",
+          "used",
+          "toCome"
+        ],
+        "description": "A stat the league limits over the matchup, as a side's lineups stand: a baseball league's starts."
+      },
+      "WeekMinimum": {
+        "type": "object",
+        "properties": {
+          "stat": {
+            "type": "string"
+          },
+          "least": {
+            "type": "number",
+            "format": "double"
+          },
+          "soFar": {
+            "$ref": "#/components/schemas/PointsPerSide",
+            "description": "What each side has so far, and what is expected of its lineups from here."
+          },
+          "toCome": {
+            "$ref": "#/components/schemas/PointsPerSide"
+          }
+        },
+        "required": [
+          "stat",
+          "least",
+          "soFar",
+          "toCome"
+        ],
+        "description": "The least of a stat the league asks of a side over the matchup, or it loses categories: a baseball league's outs."
       },
       "TeamWeek": {
         "type": "object",
@@ -19088,9 +19201,46 @@
               "null"
             ],
             "description": "YYYY-MM-DD: the date his game is on, where a day covers more than one. None: the day's own."
+          },
+          "holds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayHeld"
+            },
+            "description": "What the day holds for him in a slot for each kind of player, from an asker whose players no model knows: the\nsample week's. Empty: the sport's model is asked."
           }
         },
         "description": "One player on one side's day: a finished day's box score (`had_game`) or a later day's\nschedule (`has_game`). Both kinds share this one shape; `had_game` tells them apart."
+      },
+      "DayHeld": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "The kind of player the slot is for, by its place among his sport's: 0 a hitter, 1 a pitcher.",
+            "default": 0
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "description": "What a game of his is worth there, and how many he is expected to play.",
+            "default": 0.0
+          },
+          "chance": {
+            "type": "number",
+            "format": "double",
+            "default": 0.0
+          },
+          "starts": {
+            "type": "number",
+            "format": "double",
+            "description": "The chance that he starts, for a pitcher.",
+            "default": 0.0
+          }
+        },
+        "description": "What a day holds for a player in a slot for one kind of player."
       },
       "WeekFinal": {
         "type": "object",
@@ -19221,6 +19371,27 @@
               }
             ],
             "default": null
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchupLimit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The most of a stat a side may use in it, and the least of one it has to reach: a baseball league's starts and\ninnings. None where the league has none."
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchupMinimum"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "description": "`/matchups/live` or `/matchups/current`: both rosters, live's rows carrying tonight's box score."
@@ -19436,6 +19607,94 @@
           }
         },
         "description": "A player's box score tonight."
+      },
+      "MatchupLimit": {
+        "type": "object",
+        "properties": {
+          "stat": {
+            "type": "string",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "default": ""
+          },
+          "most": {
+            "type": "number",
+            "format": "double",
+            "default": 0.0
+          },
+          "you": {
+            "$ref": "#/components/schemas/StatUse",
+            "default": {
+              "before": 0.0,
+              "today": 0.0
+            }
+          },
+          "opponent": {
+            "$ref": "#/components/schemas/StatUse",
+            "default": {
+              "before": 0.0,
+              "today": 0.0
+            }
+          }
+        },
+        "description": "The most of a stat each side may use in the matchup (`limits::Limit`)."
+      },
+      "StatUse": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": "number",
+            "format": "double",
+            "description": "On the matchup's days before today.",
+            "default": 0.0
+          },
+          "today": {
+            "type": "number",
+            "format": "double",
+            "default": 0.0
+          }
+        },
+        "description": "What a side has used of a stat its league limits."
+      },
+      "MatchupMinimum": {
+        "type": "object",
+        "properties": {
+          "stat": {
+            "type": "string",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "default": ""
+          },
+          "least": {
+            "type": "number",
+            "format": "double",
+            "default": 0.0
+          },
+          "you": {
+            "type": "number",
+            "format": "double",
+            "description": "What each side has so far.",
+            "default": 0.0
+          },
+          "opponent": {
+            "type": "number",
+            "format": "double",
+            "default": 0.0
+          },
+          "loses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The categories a side that ends short of it loses.",
+            "default": []
+          }
+        },
+        "description": "The least of a stat each side has to reach in the matchup (`limits::Minimum`)."
       },
       "LineupState": {
         "type": "object",
@@ -19987,6 +20246,18 @@
             ],
             "description": "A category league, a game that isn't over: what he is expected to record in all of it (`week::expected`)."
           },
+          "starts": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The chance that he starts it, for a pitcher in line to."
+          },
+          "rests": {
+            "type": "boolean",
+            "description": "His team plays, and he isn't expected to: a starting pitcher between two turns."
+          },
           "ruling": {
             "anyOf": [
               {
@@ -20400,6 +20671,26 @@
             },
             "description": "A category league's categories, with what each rate is made of: what a day and the week come to is\nworked out stat by stat from them. Without them only his value is shown.",
             "default": []
+          },
+          "weights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "A points league's weights by the sport's stat keys, and those of one position only: what a day holds for a\nplayer is priced with them, in a sport whose players take turns (`week::worth`).",
+            "default": {}
+          },
+          "position_weights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "default": {}
           }
         },
         "description": "What the desk reads beside the week's own facts."

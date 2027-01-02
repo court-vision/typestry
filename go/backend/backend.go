@@ -9,6 +9,9 @@ import (
 	"time"
 )
 
+// PickupID is a scheduled pickup (usr.scheduled_pickups.id).
+type PickupID int
+
 // UserID is a Court Vision user (usr.users.id).
 type UserID int
 
@@ -23,9 +26,6 @@ type ESPNDayID int
 
 // LaneID is a stream lane (usr.stream_lanes.id).
 type LaneID int
-
-// PickupID is a scheduled pickup (usr.scheduled_pickups.id).
-type PickupID int
 
 // AskID is something a user asked Dime to do at a time (usr.ai_asks.id).
 type AskID int
@@ -50,16 +50,16 @@ const (
 	// write: the row is in (this call's, or an earlier run of it)
 	PickupOutcomeStored PickupOutcome = "stored"
 
-	// write: that player already has a pending pickup on the team
+	// write: that player already has a pending pickup on the team, so this one is kept as failed
 	PickupOutcomeDuplicate PickupOutcome = "duplicate"
 
-	// write: the player to drop holds an active stream lane
+	// write: the player to drop holds an active stream lane, so this one is kept as failed
 	PickupOutcomeRefused PickupOutcome = "refused"
 
 	// write: the id is another pickup's, or one the table's sequence never handed out
 	PickupOutcomeConflict PickupOutcome = "conflict"
 
-	// cancel: it was pending, and now it is off
+	// cancel: it is off, by this call or an earlier one
 	PickupOutcomeCancelled PickupOutcome = "cancelled"
 
 	// cancel: it had already ended
@@ -79,6 +79,10 @@ const (
 
 	// attempt: it had already ended
 	PickupOutcomeSettled PickupOutcome = "settled"
+
+	// cancel: its waiver claim is in, and the provider couldn't be reached to take it back, so the pickup
+	// stays as it is
+	PickupOutcomeClaimKept PickupOutcome = "claim_kept"
 )
 
 // LaneNotify: Where the owner hears what a lane did.
@@ -97,25 +101,25 @@ const (
 type LaneOutcome string
 
 const (
-	// start: the lane is in (this call's, or an earlier run of it)
+	// take: the lane is in (this call's, or an earlier run of it)
 	LaneOutcomeStored LaneOutcome = "stored"
 
-	// start: that spot already has an open lane
+	// take: that spot already has an open lane, so this one is kept as ended
 	LaneOutcomeExists LaneOutcome = "exists"
 
-	// start: the team has as many open lanes as it may
+	// take: the team has as many open lanes as it may, so this one is kept as ended
 	LaneOutcomeLimit LaneOutcome = "limit"
 
-	// change: done (by this call, or an earlier run of it)
+	// update: done (by this call, or an earlier run of it)
 	LaneOutcomeChanged LaneOutcome = "changed"
 
-	// change: the lane's pickup is being made right now, so it can't be called off
+	// update: the lane's pickup is being made right now, so it can't be called off
 	LaneOutcomeBusy LaneOutcome = "busy"
 
-	// change: the lane had already ended
+	// update: the lane had already ended
 	LaneOutcomeEnded LaneOutcome = "ended"
 
-	// change: no such lane of this team's
+	// update: no such lane of this team's. take: the team is gone
 	LaneOutcomeNotFound LaneOutcome = "not_found"
 
 	// start, change: the caller had stopped waiting by the time it ran, so nothing was done
@@ -144,7 +148,7 @@ const (
 type AskOutcome string
 
 const (
-	// schedule: the ask is in (this call's, or an earlier run of it)
+	// take: the ask is in (this call's, or an earlier run of it)
 	AskOutcomeStored AskOutcome = "stored"
 
 	// schedule: the team has as many asks waiting as it may
@@ -156,7 +160,7 @@ const (
 	// cancel: it had already run or closed
 	AskOutcomeClosed AskOutcome = "closed"
 
-	// cancel: no such ask of this team's
+	// cancel: no such ask of this team's. take: the team is gone
 	AskOutcomeNotFound AskOutcome = "not_found"
 
 	// schedule: the caller had stopped waiting by the time it ran, so nothing was done
@@ -213,7 +217,7 @@ const (
 	// it can't be saved, and why
 	SettingsOutcomeRefused SettingsOutcome = "refused"
 
-	// the caller had stopped waiting by the time it ran, so nothing was done
+	// save: the caller had stopped waiting by the time it ran, so nothing was done
 	SettingsOutcomeLate SettingsOutcome = "late"
 )
 
@@ -283,6 +287,16 @@ const (
 	ScratchOutcomeKnown ScratchOutcome = "known"
 )
 
+// TakePickup: A checked pickup to have stored and made. Its key is the team's id, so what a team asks
+// for goes in order.
+type TakePickup struct {
+	// the id it will have, taken from the table's sequence
+	PickupID PickupID `json:"pickup_id"`
+
+	// what to store
+	Pickup SchedulePickup `json:"pickup"`
+}
+
 // SchedulePickup: A pickup the backend has checked against the board and the pool, to store and to
 // make at its time.
 type SchedulePickup struct {
@@ -327,6 +341,9 @@ type SchedulePickup struct {
 
 	// whether he starts over a starter with no game when that day's lineup is full
 	StartOverIdle bool `json:"start_over_idle"`
+
+	// whether to put in a waiver claim when he is still on waivers at the first attempt
+	ClaimOnWaivers bool `json:"claim_on_waivers"`
 }
 
 // PickupAnswer: What a step or a command answers about one pickup.
@@ -356,22 +373,21 @@ type PickupRefusal struct {
 	Data json.RawMessage `json:"data,omitzero"`
 }
 
-// CancelPickup: Call a pickup off, if it is this team's and nothing is making it right now.
-type CancelPickup struct {
-	// the team the caller owns
-	TeamID TeamID `json:"team_id"`
+// CallOffPickup: Call one of the team's pickups off. Its key is the team's id, so it comes after the
+// pickup itself.
+type CallOffPickup struct {
+	// the pickup
+	PickupID PickupID `json:"pickup_id"`
 }
 
-// StartLane: A stream lane the backend has checked and planned, to store and to decide day by day.
-type StartLane struct {
+// TakeLane: A stream lane the backend has checked and planned, to have stored and decided day by day.
+// Its key is the team's id.
+type TakeLane struct {
 	// the id it will have, taken from the table's sequence before the call
 	LaneID LaneID `json:"lane_id"`
 
 	// whose lane it is
 	UserID UserID `json:"user_id"`
-
-	// the team it is on
-	TeamID TeamID `json:"team_id"`
 
 	// the player whose spot it streams
 	HolderPlayerID ESPNPlayerID `json:"holder_player_id"`
@@ -411,9 +427,6 @@ type StartLane struct {
 
 	// Dime's own words for that
 	Detail *string `json:"detail,omitzero"`
-
-	// when the caller stops waiting: a write that would land later doesn't
-	GoodUntil time.Time `json:"good_until"`
 }
 
 // LanePlan: The projection of a lane that is planned together with one that starts now.
@@ -455,14 +468,11 @@ type PickupTimer struct {
 	DueAt time.Time `json:"due_at"`
 }
 
-// ChangeLane: Pause, resume or stop one of the team's stream lanes, or change where its owner hears of
-// it.
-type ChangeLane struct {
+// UpdateLane: Pause, resume or stop one of the team's stream lanes, or change where its owner hears of
+// it. Its key is the team's id, so what a team asks for is done in order.
+type UpdateLane struct {
 	// which lane
 	LaneID LaneID `json:"lane_id"`
-
-	// the team the caller owns
-	TeamID TeamID `json:"team_id"`
 
 	// what it becomes; none: it stays as it is
 	Status *LaneStatus `json:"status,omitzero"`
@@ -481,22 +491,16 @@ type ChangeLane struct {
 
 	// resuming: when that decision is made
 	NextDecisionAt *time.Time `json:"next_decision_at,omitzero"`
-
-	// when the caller stops waiting: a change that would land later doesn't
-	GoodUntil time.Time `json:"good_until"`
 }
 
-// ScheduleAsk: Something the user asked Dime to do at a time, checked by the backend, to store and to
-// run then.
-type ScheduleAsk struct {
+// TakeAsk: Something the user asked Dime to do at a time, checked by the backend, to have stored and
+// run then. Its key is the id of the team it is about.
+type TakeAsk struct {
 	// the id it will have, taken from the table's sequence before the call
 	AskID AskID `json:"ask_id"`
 
 	// who asked
 	UserID UserID `json:"user_id"`
-
-	// the team it is about
-	TeamID TeamID `json:"team_id"`
 
 	// the chat it was asked in
 	ConversationID ConversationID `json:"conversation_id"`
@@ -507,8 +511,8 @@ type ScheduleAsk struct {
 	// when to do it
 	DueAt time.Time `json:"due_at"`
 
-	// when the caller stops waiting: a write that would land later doesn't
-	GoodUntil time.Time `json:"good_until"`
+	// the one move it comes down to, as the backend stores it, passed on unread
+	Move json.RawMessage `json:"move,omitzero"`
 }
 
 // AskAnswer: What a step or a command answers about a team's asks.
@@ -550,9 +554,10 @@ type CheckinAnswer struct {
 	Outcome CheckinOutcome `json:"outcome"`
 }
 
-// SaveSettings: Settings a user saved, checked by the backend, to store and to act on: what is due on
-// a team follows from them.
-type SaveSettings struct {
+// TakeSettings: Settings a user saved, checked by the backend, to store and to act on: what is due on
+// a team follows from them. Its key is the user's id, so what they save is stored in the order they
+// saved it.
+type TakeSettings struct {
 	// which settings
 	Kind SettingsKind `json:"kind"`
 
@@ -562,8 +567,9 @@ type SaveSettings struct {
 	// the fields that were sent, as the backend stores them, passed on unread
 	Values json.RawMessage `json:"values"`
 
-	// when the caller stops waiting: a write that would land later doesn't
-	GoodUntil time.Time `json:"good_until"`
+	// when they were saved, to the microsecond, which says which of the user's saves this is: it is
+	// stored once
+	AskedAt time.Time `json:"asked_at"`
 }
 
 // SettingsAnswer: What a save did, and the times that follow from it.
@@ -612,6 +618,138 @@ type OpenLeague struct {
 type LeagueMoved struct {
 	// from when on whatever ESPN answers has it
 	LookAt time.Time `json:"look_at"`
+}
+
+// CancelPickup: Call a pickup off, if it is this team's and nothing is making it right now.
+type CancelPickup struct {
+	// the team the caller owns
+	TeamID TeamID `json:"team_id"`
+}
+
+// StartLane: A lane to store, as it was asked for before TakeLane.
+type StartLane struct {
+	// the id it will have, taken from the table's sequence before the call
+	LaneID LaneID `json:"lane_id"`
+
+	// whose lane it is
+	UserID UserID `json:"user_id"`
+
+	// the player whose spot it streams
+	HolderPlayerID ESPNPlayerID `json:"holder_player_id"`
+
+	// his name, for the emails and the desk
+	HolderName string `json:"holder_name"`
+
+	// his NBA team, abbreviated
+	HolderTeam *string `json:"holder_team,omitzero"`
+
+	// the first day it decides
+	StartPeriod ESPNDayID `json:"start_period"`
+
+	// that day on the calendar (YYYY-MM-DD)
+	StartDate string `json:"start_date"`
+
+	// the matchup's last day, and the lane's
+	EndPeriod ESPNDayID `json:"end_period"`
+
+	// that day on the calendar (YYYY-MM-DD)
+	EndDate string `json:"end_date"`
+
+	// when the first decision is made: the first moment a pickup for its first day can go
+	FirstDecisionAt time.Time `json:"first_decision_at"`
+
+	// where the owner hears what it did
+	Notify LaneNotify `json:"notify"`
+
+	// who holds the spot each day, as the backend stores it, passed on unread
+	Projection json.RawMessage `json:"projection"`
+
+	// the team's other lanes that were planned again with it
+	Others []LanePlan `json:"others"`
+
+	// why it was started, when Dime proposed it
+	Reason *string `json:"reason,omitzero"`
+
+	// Dime's own words for that
+	Detail *string `json:"detail,omitzero"`
+
+	// the team it is on
+	TeamID TeamID `json:"team_id"`
+
+	// when the caller stops waiting: a write that would land later doesn't
+	GoodUntil time.Time `json:"good_until"`
+}
+
+// ChangeLane: A change to a lane, as it was asked for before UpdateLane.
+type ChangeLane struct {
+	// which lane
+	LaneID LaneID `json:"lane_id"`
+
+	// what it becomes; none: it stays as it is
+	Status *LaneStatus `json:"status,omitzero"`
+
+	// where its owner hears of it from now on; none: as before
+	Notify *LaneNotify `json:"notify,omitzero"`
+
+	// why, for the lane's history (paused_by_user, stopped, matchup_over, ...)
+	Reason *string `json:"reason,omitzero"`
+
+	// more about why, in words
+	Detail *string `json:"detail,omitzero"`
+
+	// resuming: the next day it decides
+	NextPeriod *ESPNDayID `json:"next_period,omitzero"`
+
+	// resuming: when that decision is made
+	NextDecisionAt *time.Time `json:"next_decision_at,omitzero"`
+
+	// the team the caller owns
+	TeamID TeamID `json:"team_id"`
+
+	// when the caller stops waiting: a change that would land later doesn't
+	GoodUntil time.Time `json:"good_until"`
+}
+
+// ScheduleAsk: An ask to store, as it was asked for before TakeAsk.
+type ScheduleAsk struct {
+	// the id it will have, taken from the table's sequence before the call
+	AskID AskID `json:"ask_id"`
+
+	// who asked
+	UserID UserID `json:"user_id"`
+
+	// the chat it was asked in
+	ConversationID ConversationID `json:"conversation_id"`
+
+	// what to do, in the user's words
+	What string `json:"what"`
+
+	// when to do it
+	DueAt time.Time `json:"due_at"`
+
+	// the one move it comes down to, as the backend stores it, passed on unread
+	Move json.RawMessage `json:"move,omitzero"`
+
+	// the team it is about
+	TeamID TeamID `json:"team_id"`
+
+	// when the caller stops waiting: a write that would land later doesn't
+	GoodUntil time.Time `json:"good_until"`
+}
+
+// SaveSettings: Settings to store, as they were sent before TakeSettings.
+type SaveSettings struct {
+	// which settings
+	Kind SettingsKind `json:"kind"`
+
+	// the team they are for; none for the account's
+	TeamID *TeamID `json:"team_id,omitzero"`
+
+	// the fields that were sent, as the backend stores them, passed on unread
+	Values json.RawMessage `json:"values"`
+
+	// when the caller stops waiting: a write that would land later doesn't
+	GoodUntil time.Time `json:"good_until"`
 }
 
 // PickupStepResp: The envelope around a pickup step's answer.
@@ -865,55 +1003,81 @@ type Timers struct {
 	Timers []Timer `json:"timers"`
 }
 
-// PickupObject is the Restate object that these commands go to.
-const PickupObject = "Pickup"
+// PickupsObject is the Restate object that these commands go to.
+const PickupsObject = "Pickups"
 
-// The commands the Court Vision backend sends to Pickup, by the handler that takes each.
+// The commands the Court Vision backend sends to Pickups, by the handler that takes each.
 const (
-	// Store the pickup and time its first attempt. Takes a SchedulePickup, answers a PickupAnswer.
-	PickupScheduleCommand = "schedule"
+	// Store one of the team's pickups, however long that takes, and have it made at its time. The key is
+	// the team's id. Takes a TakePickup, answers a PickupAnswer.
+	PickupsTakeCommand = "take"
 
-	// Call it off and drop its timer. Takes a CancelPickup, answers a PickupAnswer.
-	PickupCancelCommand = "cancel"
+	// Call one of the team's pickups off and drop its timer. The key is the team's id. Takes a
+	// CallOffPickup, answers a PickupAnswer.
+	PickupsCancelCommand = "cancel"
 )
 
-// PickupCommands is every one of them, for the service that serves Pickup to check itself against.
-var PickupCommands = []string{PickupScheduleCommand, PickupCancelCommand}
+// PickupsCommands is every one of them, for the service that serves Pickups to check itself against.
+var PickupsCommands = []string{PickupsTakeCommand, PickupsCancelCommand}
 
 // LaneObject is the Restate object that these commands go to.
 const LaneObject = "Lane"
 
 // The commands the Court Vision backend sends to Lane, by the handler that takes each.
 const (
+	// Store one of the team's lanes, however long that takes, and time the team's next decision. The key
+	// is the team's id. Takes a TakeLane, answers a LaneAnswer.
+	LaneTakeCommand = "take"
+
+	// Pause, resume or stop a lane, however long that takes, and time what is left. A pause or a stop
+	// calls off its pickup. The key is the team's id. Takes a UpdateLane, answers a LaneAnswer.
+	LaneUpdateCommand = "update"
+
 	// Store the lane and time the team's next decision. Takes a StartLane, answers a LaneAnswer.
+	//
+	// Deprecated: it is going away.
 	LaneStartCommand = "start"
 
 	// Pause, resume or stop a lane, and time what is left. A pause or a stop calls off its pickup. Takes
 	// a ChangeLane, answers a LaneAnswer.
+	//
+	// Deprecated: it is going away.
 	LaneChangeCommand = "change"
 )
 
 // LaneCommands is every one of them, for the service that serves Lane to check itself against.
-var LaneCommands = []string{LaneStartCommand, LaneChangeCommand}
+var LaneCommands = []string{LaneTakeCommand, LaneUpdateCommand, LaneStartCommand, LaneChangeCommand}
 
 // AskObject is the Restate object that these commands go to.
 const AskObject = "Ask"
 
 // The commands the Court Vision backend sends to Ask, by the handler that takes each.
 const (
-	// Store the ask and time it. Takes a ScheduleAsk, answers an AskAnswer.
-	AskScheduleCommand = "schedule"
+	// Store one of the team's asks, however long that takes, and have it run at its time. The key is the
+	// team's id. Takes a TakeAsk, answers an AskAnswer.
+	AskTakeCommand = "take"
 
-	// Call the ask off and time what is left. Takes a CancelAsk, answers an AskAnswer.
-	AskCancelCommand = "cancel"
+	// Call one of the team's asks off and time what is left. The key is the team's id. Takes a CancelAsk,
+	// answers an AskAnswer.
+	AskCallOffCommand = "call_off"
 
 	// Run the team's asks that are due: its check-in has ended, so the ones that waited for it can go.
 	// Takes a Look, answers an AskAnswer.
 	AskLookCommand = "look"
+
+	// Store the ask and time it. Takes a ScheduleAsk, answers an AskAnswer.
+	//
+	// Deprecated: it is going away.
+	AskScheduleCommand = "schedule"
+
+	// Call the ask off and time what is left. Takes a CancelAsk, answers an AskAnswer.
+	//
+	// Deprecated: it is going away.
+	AskCancelCommand = "cancel"
 )
 
 // AskCommands is every one of them, for the service that serves Ask to check itself against.
-var AskCommands = []string{AskScheduleCommand, AskCancelCommand, AskLookCommand}
+var AskCommands = []string{AskTakeCommand, AskCallOffCommand, AskLookCommand, AskScheduleCommand, AskCancelCommand}
 
 // TeamObject is the Restate object that these commands go to.
 const TeamObject = "Team"
@@ -946,14 +1110,20 @@ const AccountObject = "Account"
 
 // The commands the Court Vision backend sends to Account, by the handler that takes each.
 const (
-	// Save a user's settings, and have what follows from them look again. The key is the user's id: the
-	// account's own settings reach every team of the user's, so one save at a time. Takes a SaveSettings,
-	// answers a SettingsAnswer.
+	// Store settings a user saved, however long that takes, and have what follows from them look again.
+	// The key is the user's id: the account's own settings reach every team of theirs, so one save at a
+	// time. Takes a TakeSettings, answers a SettingsAnswer.
+	AccountTakeCommand = "take"
+
+	// Save a user's settings, and have what follows from them look again. Takes a SaveSettings, answers a
+	// SettingsAnswer.
+	//
+	// Deprecated: it is going away.
 	AccountSaveCommand = "save"
 )
 
 // AccountCommands is every one of them, for the service that serves Account to check itself against.
-var AccountCommands = []string{AccountSaveCommand}
+var AccountCommands = []string{AccountTakeCommand, AccountSaveCommand}
 
 // CalendarObject is the Restate object that these commands go to.
 const CalendarObject = "Calendar"
@@ -984,6 +1154,25 @@ const (
 // LeagueCommands is every one of them, for the service that serves League to check itself against.
 var LeagueCommands = []string{LeagueOpenCommand, LeagueMovedCommand}
 
+// PickupObject is the Restate object that these commands go to.
+const PickupObject = "Pickup"
+
+// The commands the Court Vision backend sends to Pickup, by the handler that takes each.
+const (
+	// Store the pickup and time its first attempt. Takes a SchedulePickup, answers a PickupAnswer.
+	//
+	// Deprecated: it is going away.
+	PickupScheduleCommand = "schedule"
+
+	// Call it off and drop its timer. Takes a CancelPickup, answers a PickupAnswer.
+	//
+	// Deprecated: it is going away.
+	PickupCancelCommand = "cancel"
+)
+
+// PickupCommands is every one of them, for the service that serves Pickup to check itself against.
+var PickupCommands = []string{PickupScheduleCommand, PickupCancelCommand}
+
 // WritePickupPath is where WritePickup is served (POST). Store the checked row under its id. Run
 // again, it answers the row it stored. Takes a SchedulePickup, answers a PickupStepResp.
 func WritePickupPath(pickupID string) string {
@@ -1002,14 +1191,30 @@ func AttemptPickupPath(pickupID string) string {
 	return "/v1/internal/flows/pickups/" + pickupID + "/attempt"
 }
 
-// StartLanePath is where StartLane is served (POST). Store the checked lane under its id. Run again,
-// it answers the lane it stored. Takes a StartLane, answers a LaneStepResp.
+// WriteLanePath is where WriteLane is served (POST). Store the checked lane under its id. Run again,
+// it answers the lane it stored. Takes a TakeLane, answers a LaneStepResp.
+func WriteLanePath(teamID string) string {
+	return "/v1/internal/flows/lanes/" + teamID + "/write"
+}
+
+// UpdateLanePath is where UpdateLane is served (POST). Pause, resume or stop a lane, or change where
+// its owner hears of it. Takes a UpdateLane, answers a LaneStepResp.
+func UpdateLanePath(teamID string) string {
+	return "/v1/internal/flows/lanes/" + teamID + "/update"
+}
+
+// StartLanePath is where StartLane is served (POST). write_lane, as it was asked for before TakeLane.
+// Takes a StartLane, answers a LaneStepResp.
+//
+// Deprecated: it is going away.
 func StartLanePath(teamID string) string {
 	return "/v1/internal/flows/lanes/" + teamID + "/start"
 }
 
-// ChangeLanePath is where ChangeLane is served (POST). Pause, resume or stop a lane, or change where
-// its owner hears of it. Takes a ChangeLane, answers a LaneStepResp.
+// ChangeLanePath is where ChangeLane is served (POST). update_lane, as it was asked for before
+// UpdateLane. Takes a ChangeLane, answers a LaneStepResp.
+//
+// Deprecated: it is going away.
 func ChangeLanePath(teamID string) string {
 	return "/v1/internal/flows/lanes/" + teamID + "/change"
 }
@@ -1020,8 +1225,16 @@ func DecideLanesPath(teamID string) string {
 	return "/v1/internal/flows/lanes/" + teamID + "/decide"
 }
 
-// StoreAskPath is where StoreAsk is served (POST). Store the ask under its id. Run again, it answers
-// as it did. Takes a ScheduleAsk, answers an AskStepResp.
+// WriteAskPath is where WriteAsk is served (POST). Store the ask under its id. Run again, it answers
+// as it did. Takes a TakeAsk, answers an AskStepResp.
+func WriteAskPath(teamID string) string {
+	return "/v1/internal/flows/asks/" + teamID + "/write"
+}
+
+// StoreAskPath is where StoreAsk is served (POST). write_ask, as it was asked for before TakeAsk.
+// Takes a ScheduleAsk, answers an AskStepResp.
+//
+// Deprecated: it is going away.
 func StoreAskPath(teamID string) string {
 	return "/v1/internal/flows/asks/" + teamID + "/store"
 }
@@ -1066,9 +1279,17 @@ func RunCheckinPath(checkinID string) string {
 	return "/v1/internal/flows/checkins/" + checkinID + "/run"
 }
 
-// SaveSettingsPath is where SaveSettings is served (POST). Store the settings a user saved, and say
-// which objects have to look again. Run again, it answers as it did. Takes a SaveSettings, answers a
+// WriteSettingsPath is where WriteSettings is served (POST). Store the settings a user saved, and say
+// which objects have to look again. Run again, it answers as it did. Takes a TakeSettings, answers a
 // SettingsStepResp.
+func WriteSettingsPath(userID string) string {
+	return "/v1/internal/flows/accounts/" + userID + "/write"
+}
+
+// SaveSettingsPath is where SaveSettings is served (POST). write_settings, as it was asked for before
+// TakeSettings. Takes a SaveSettings, answers a SettingsStepResp.
+//
+// Deprecated: it is going away.
 func SaveSettingsPath(userID string) string {
 	return "/v1/internal/flows/accounts/" + userID + "/save"
 }
