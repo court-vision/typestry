@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-02T09:39:35Z",
+ "at": "2027-01-02T10:11:22Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -6754,6 +6754,7 @@
       "WeekChoices": {
        "sent": [
         "add",
+        "before_ir",
         "drops",
         "held",
         "mode",
@@ -6965,7 +6966,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "a53a7e58ec6b5c916ee6f08a418ecd1f3e645e13",
+     "pinned": "6202b613b84725e7e1cb49e273a9d6e20e382efd",
      "names": [
       "GamePlay",
       "LeagueAt",
@@ -7068,7 +7069,7 @@
     },
     {
      "document": "features",
-     "pinned": "a53a7e58ec6b5c916ee6f08a418ecd1f3e645e13",
+     "pinned": "6202b613b84725e7e1cb49e273a9d6e20e382efd",
      "names": [
       "AddPick",
       "AddTiming",
@@ -7136,6 +7137,8 @@
       "WeekCategory",
       "WeekDay",
       "WeekGrid",
+      "WeekLimit",
+      "WeekMinimum",
       "WeekScorer",
       "WeekSide",
       "WeekSource",
@@ -7218,6 +7221,7 @@
       "Choices": {
        "read": [
         "add",
+        "before_ir",
         "drops",
         "held",
         "mode",
@@ -7264,6 +7268,8 @@
         "onCourt",
         "opp",
         "out",
+        "rests",
+        "starts",
         "status",
         "time"
        ]
@@ -7419,16 +7425,19 @@
         "onCourt",
         "opp",
         "ruling",
+        "starts",
         "state",
         "tag",
         "value"
        ],
        "sent": [
         "counts",
+        "date",
         "expected",
         "line",
         "note",
         "opp",
+        "starts",
         "state",
         "tag",
         "value"
@@ -7829,7 +7838,9 @@
       "WeekGrid": {
        "read": [
         "days",
+        "limit",
         "lineups",
+        "minimum",
         "now",
         "opp",
         "projected",
@@ -7840,12 +7851,30 @@
        ],
        "sent": [
         "days",
+        "limit",
+        "minimum",
         "now",
         "opp",
         "projected",
         "startsLeft",
         "viewDay",
         "you"
+       ]
+      },
+      "WeekLimit": {
+       "read": [
+        "most",
+        "stat",
+        "toCome",
+        "used"
+       ]
+      },
+      "WeekMinimum": {
+       "read": [
+        "least",
+        "soFar",
+        "stat",
+        "toCome"
        ]
       },
       "WeekScorer": {
@@ -7936,7 +7965,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "a53a7e58ec6b5c916ee6f08a418ecd1f3e645e13",
+     "pinned": "6202b613b84725e7e1cb49e273a9d6e20e382efd",
      "names": [
       "DeleteTableResponse",
       "GetTableDataResponse",
