@@ -12928,6 +12928,18 @@
             "description": "In a draft held after opening night (`meta.in_season`): games he has played this season, which is how much this season counts in his value. None before opening night, and for a player who hasn't played.",
             "title": "Season Gp"
           },
+          "season_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What he is worth over his season, in a sport where a game isn't worth the same to everybody (a starter's 28 games are not a hitter's 140): `value` over `season_games`, each of a two-way player's kinds over its own games. Null in basketball.",
+            "title": "Season Value"
+          },
           "team": {
             "anyOf": [
               {
@@ -12993,6 +13005,7 @@
           "room_score",
           "room_rank",
           "over",
+          "season_value",
           "value_season",
           "last_season_gp",
           "projected_gp",
@@ -14567,6 +14580,30 @@
             "description": "As on his board row: projected games this season",
             "title": "Projected Gp"
           },
+          "season_games": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As on his board row: the games `season_value` is over. Null in basketball",
+            "title": "Season Games"
+          },
+          "season_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As on his board row. Null in basketball",
+            "title": "Season Value"
+          },
           "team": {
             "anyOf": [
               {
@@ -14612,7 +14649,9 @@
           "value_source",
           "injury_status",
           "projected_gp",
-          "categories"
+          "categories",
+          "season_value",
+          "season_games"
         ],
         "title": "DraftRosterEntry",
         "type": "object"
