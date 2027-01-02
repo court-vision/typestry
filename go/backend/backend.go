@@ -79,6 +79,10 @@ const (
 
 	// attempt: it had already ended
 	PickupOutcomeSettled PickupOutcome = "settled"
+
+	// cancel: its waiver claim is in, and the provider couldn't be reached to take it back, so the pickup
+	// stays as it is
+	PickupOutcomeClaimKept PickupOutcome = "claim_kept"
 )
 
 // LaneNotify: Where the owner hears what a lane did.
@@ -337,6 +341,9 @@ type SchedulePickup struct {
 
 	// whether he starts over a starter with no game when that day's lineup is full
 	StartOverIdle bool `json:"start_over_idle"`
+
+	// whether to put in a waiver claim when he is still on waivers at the first attempt
+	ClaimOnWaivers bool `json:"claim_on_waivers"`
 }
 
 // PickupAnswer: What a step or a command answers about one pickup.

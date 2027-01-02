@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "fantasy-writer",
-    "description": "Writes a team's lineup moves, adds and drops to ESPN",
+    "description": "Writes a team's lineup moves, adds, drops and waiver claims to ESPN",
     "version": "dev"
   },
   "paths": {
@@ -109,10 +109,261 @@
           }
         ]
       }
+    },
+    "/v1/espn/claim": {
+      "post": {
+        "summary": "Put in a waiver claim",
+        "description": "A 200 means that the claim is in, not that it is won. Sent to ESPN once. Never retried; a 504 means the outcome is unknown, and the team's pending claims say it.",
+        "operationId": "espn_claim",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "ESPN accepted the transaction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bad or missing bearer token"
+          },
+          "403": {
+            "description": "ESPN rejected the cookies (ESPN_AUTH_REJECTED)"
+          },
+          "409": {
+            "description": "ESPN rejected the transaction (ESPN_REJECTED)"
+          },
+          "422": {
+            "description": "Request failed validation (INVALID_MOVES)"
+          },
+          "502": {
+            "description": "ESPN 5xx or unparseable reply (ESPN_UPSTREAM_ERROR)"
+          },
+          "504": {
+            "description": "Timeout or connection failure; outcome unknown (ESPN_TIMEOUT)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/espn/claim/cancel": {
+      "post": {
+        "summary": "Take a waiver claim back",
+        "description": "A claim that isn't pending any more, settled or taken back before, is a 409. Sent to ESPN once. Never retried; a 504 means the outcome is unknown.",
+        "operationId": "espn_claim_cancel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimCancelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "ESPN accepted the transaction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bad or missing bearer token"
+          },
+          "403": {
+            "description": "ESPN rejected the cookies (ESPN_AUTH_REJECTED)"
+          },
+          "409": {
+            "description": "ESPN rejected the transaction (ESPN_REJECTED)"
+          },
+          "422": {
+            "description": "Request failed validation (INVALID_MOVES)"
+          },
+          "502": {
+            "description": "ESPN 5xx or unparseable reply (ESPN_UPSTREAM_ERROR)"
+          },
+          "504": {
+            "description": "Timeout or connection failure; outcome unknown (ESPN_TIMEOUT)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "ClaimCancelRequest": {
+        "properties": {
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "What the league plays. ESPN numbers each sport's leagues on their own, so league_id means nothing without it",
+            "default": "nba"
+          },
+          "season": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Season"
+          },
+          "league_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "League Id"
+          },
+          "espn_team_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Espn Team Id"
+          },
+          "member_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "format": "password",
+            "title": "Member Id",
+            "writeOnly": true
+          },
+          "credentials": {
+            "$ref": "#/components/schemas/EspnCredentials"
+          },
+          "scoring_period_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Scoring Period Id"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 1,
+            "pattern": "^[\\x21-\\x7e]+$",
+            "title": "Idempotency Key",
+            "description": "Printable ASCII, no whitespace; one key per intended change"
+          },
+          "claim_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[0-9A-Za-z-]+$",
+            "title": "Claim Id",
+            "description": "The claim's id, as the claim's own answer gave it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "season",
+          "league_id",
+          "espn_team_id",
+          "member_id",
+          "credentials",
+          "scoring_period_id",
+          "idempotency_key",
+          "claim_id"
+        ],
+        "title": "ClaimCancelRequest",
+        "description": "Take a pending waiver claim back."
+      },
+      "ClaimWriteRequest": {
+        "properties": {
+          "sport": {
+            "$ref": "#/components/schemas/Sport",
+            "description": "What the league plays. ESPN numbers each sport's leagues on their own, so league_id means nothing without it",
+            "default": "nba"
+          },
+          "season": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Season"
+          },
+          "league_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "League Id"
+          },
+          "espn_team_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Espn Team Id"
+          },
+          "member_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "format": "password",
+            "title": "Member Id",
+            "writeOnly": true
+          },
+          "credentials": {
+            "$ref": "#/components/schemas/EspnCredentials"
+          },
+          "scoring_period_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Scoring Period Id"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 1,
+            "pattern": "^[\\x21-\\x7e]+$",
+            "title": "Idempotency Key",
+            "description": "Printable ASCII, no whitespace; one key per intended change"
+          },
+          "add_player_id": {
+            "type": "integer",
+            "title": "Add Player Id",
+            "description": "ESPN player ID (not an NBA ID). A football defense's is below zero"
+          },
+          "drop_player_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "ESPN player ID (not an NBA ID). A football defense's is below zero"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drop Player Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "season",
+          "league_id",
+          "espn_team_id",
+          "member_id",
+          "credentials",
+          "scoring_period_id",
+          "idempotency_key",
+          "add_player_id"
+        ],
+        "title": "ClaimWriteRequest",
+        "description": "A waiver claim: a player on waivers, and who is dropped for him if the claim is won.\n\nESPN settles claims early in the morning. Until then the roster is as it was, and the claim can be taken back. A league\nthat bids for its players isn't covered: a claim there needs an amount."
+      },
       "ErrorCode": {
         "type": "string",
         "enum": [
@@ -429,6 +680,18 @@
             ],
             "title": "Espn Error Code",
             "description": "ESPN's error type for a refused transaction"
+          },
+          "claim_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Id",
+            "description": "A claim's id, for taking it back and for finding how it ended. Only a claim's answer has one"
           },
           "idempotent_replay": {
             "type": "boolean",
