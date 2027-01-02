@@ -822,6 +822,84 @@
     }
   },
   "webhooks": {
+    "Pickups/take": {
+      "post": {
+        "summary": "Pickups.take",
+        "description": "Store one of the team's pickups, however long that takes, and have it made at its time. The key is the team's id.",
+        "operationId": "pickups_take",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakePickup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Pickups/cancel": {
+      "post": {
+        "summary": "Pickups.cancel",
+        "description": "Call one of the team's pickups off and drop its timer. The key is the team's id.",
+        "operationId": "pickups_cancel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallOffPickup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Pickup/schedule": {
       "post": {
         "summary": "Pickup.schedule",
@@ -1453,6 +1531,20 @@
         ],
         "title": "AskStepResp",
         "description": "The envelope around an ask step's answer."
+      },
+      "CallOffPickup": {
+        "properties": {
+          "pickup_id": {
+            "$ref": "#/components/schemas/PickupId",
+            "description": "the pickup"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pickup_id"
+        ],
+        "title": "CallOffPickup",
+        "description": "Call one of the team's pickups off. Its key is the team's id, so it comes after the pickup itself."
       },
       "CameIn": {
         "properties": {
@@ -2171,10 +2263,10 @@
         "description": "What a step did about a pickup. An answer, never an error, so nothing retries a step that gave one.",
         "x-enum-descriptions": [
           "write: the row is in (this call's, or an earlier run of it)",
-          "write: that player already has a pending pickup on the team",
-          "write: the player to drop holds an active stream lane",
+          "write: that player already has a pending pickup on the team, so this one is kept as failed",
+          "write: the player to drop holds an active stream lane, so this one is kept as failed",
           "write: the id is another pickup's, or one the table's sequence never handed out",
-          "cancel: it was pending, and now it is off",
+          "cancel: it is off, by this call or an earlier one",
           "cancel: it had already ended",
           "cancel: an attempt has its move out with no answer yet, so it can't be called back",
           "cancel, attempt: no such pickup of this team's",
@@ -3043,6 +3135,25 @@
         ],
         "title": "StartLane",
         "description": "A stream lane the backend has checked and planned, to store and to decide day by day."
+      },
+      "TakePickup": {
+        "properties": {
+          "pickup_id": {
+            "$ref": "#/components/schemas/PickupId",
+            "description": "the id it will have, taken from the table's sequence"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/SchedulePickup",
+            "description": "what to store"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pickup_id",
+          "pickup"
+        ],
+        "title": "TakePickup",
+        "description": "A checked pickup to have stored and made. Its key is the team's id, so what a team asks for goes in order."
       },
       "TeamAnswer": {
         "properties": {
