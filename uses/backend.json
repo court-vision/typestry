@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2027-01-02T02:41:12Z",
+ "at": "2027-01-02T04:47:30Z",
  "searched": [
   "fantasy-writer",
   "features",
@@ -620,6 +620,7 @@
         "season_fpts_avg",
         "season_games",
         "season_gp",
+        "season_value",
         "team",
         "value",
         "value_source"
@@ -644,6 +645,7 @@
       "EngineState": {
        "read": [
         "as_of",
+        "built_at",
         "version"
        ]
       },
