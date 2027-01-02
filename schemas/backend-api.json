@@ -4,6 +4,11 @@
       "AcquisitionState": {
         "description": "ESPN's limits on adds and what this team has used: `settings.acquisitionSettings`\n(mSettings) and the team's `transactionCounter` (mTeam). Either kind of limit is a matchup\ntotal the team may use on any day: `per` says how ESPN sets it.",
         "properties": {
+          "bids": {
+            "default": false,
+            "title": "Bids",
+            "type": "boolean"
+          },
           "game_days": {
             "anyOf": [
               {
@@ -124,7 +129,8 @@
           "matchup_used",
           "season_limit",
           "season_used",
-          "waiver_hours"
+          "waiver_hours",
+          "bids"
         ],
         "title": "AcquisitionState",
         "type": "object"
@@ -31820,7 +31826,7 @@
             "type": "array"
           },
           "not_cancelled": {
-            "description": "Protecting only: what would drop him and was already being sent to ESPN, so it could not be cancelled; the check before ESPN still refuses it unless it was out already",
+            "description": "Protecting only: what would drop him and was already being sent to ESPN, so it could not be cancelled; the check before ESPN still refuses it unless it was out already. A pickup whose waiver claim ESPN couldn't take back too: that one still drops him if it is won",
             "items": {
               "type": "string"
             },
@@ -33570,6 +33576,12 @@
             "title": "Add Player Id",
             "type": "integer"
           },
+          "claim_on_waivers": {
+            "default": false,
+            "description": "Put in a waiver claim when he is still on waivers the evening before and clears on that day; false: wait until he clears. Sent true only by what told the user that a won claim moves the team to the back of the waiver order. Refused in a league that bids for its claims",
+            "title": "Claim On Waivers",
+            "type": "boolean"
+          },
           "drop_player_id": {
             "anyOf": [
               {
@@ -33746,6 +33758,11 @@
             ],
             "title": "Audit Id"
           },
+          "claim_on_waivers": {
+            "default": false,
+            "title": "Claim On Waivers",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -33918,6 +33935,7 @@
           "next_attempt_at",
           "attempts",
           "start_over_idle",
+          "claim_on_waivers",
           "audit_id",
           "lineup_audit_id",
           "seated_slot_id",
@@ -34864,6 +34882,11 @@
           "add": {
             "title": "Add",
             "type": "integer"
+          },
+          "claim_on_waivers": {
+            "default": false,
+            "title": "Claim On Waivers",
+            "type": "boolean"
           },
           "day": {
             "exclusiveMaximum": 7.0,
@@ -49604,7 +49627,7 @@
         ]
       },
       "put": {
-        "description": "Protect `player_id` (ESPN) on this team. He must be on the roster: today's on ESPN, or\ntomorrow's once today's first game has tipped (a player added tonight). Protecting one\nalready protected changes nothing.\n\nWhat would drop him goes: the open stream lanes holding his spot are stopped and the\npending pickups dropping him are cancelled, each named in `cancelled`. One already being\nsent to ESPN can't be cancelled and is named in `not_cancelled` (the check before ESPN\nstill refuses it unless it was out already). 422 PROTECTION_NOT_ON_ROSTER.",
+        "description": "Protect `player_id` (ESPN) on this team. He must be on the roster: today's on ESPN, or\ntomorrow's once today's first game has tipped (a player added tonight). Protecting one\nalready protected changes nothing.\n\nWhat would drop him goes: the open stream lanes holding his spot are stopped and the\npending pickups dropping him are cancelled, each named in `cancelled`. One already being\nsent to ESPN can't be cancelled and is named in `not_cancelled` (the check before ESPN\nstill refuses it unless it was out already), and so is one whose waiver claim ESPN couldn't\ntake back. 422 PROTECTION_NOT_ON_ROSTER.",
         "operationId": "protect_player",
         "parameters": [
           {
