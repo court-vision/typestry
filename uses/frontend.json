@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-01T23:41:39Z",
+ "at": "2027-01-02T00:30:59Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -2923,6 +2923,7 @@
         "punts",
         "rounds",
         "scoring_format",
+        "sport",
         "started_at",
         "status",
         "team_id",
