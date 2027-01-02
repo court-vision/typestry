@@ -380,10 +380,15 @@ class PlanRequest(TypedDict):
     candidates: list[PlanStreamer]
     # The rest of the roster on each day.
     rest_by_day: list[list[RestPlayer]]
+    # The sport whose slots these are; basketball when it isn't said. Left out, it reads as "nba".
+    sport: NotRequired[Sport]
     # Each lineup slot and how many the league has.
     slot_counts: list[tuple[int, int]]
     # The adds left; None: no limit.
     adds: NotRequired[int | None]
+    # How many more starts the league's limit has room for when the first day begins (`stream_limit`); None:
+    # no limit.
+    starts_left: NotRequired[float | None]
     # The adds each day allows; None: no limit.
     day_limits: NotRequired[list[int | None] | None]
     # Days before a player the plan drops can hold a spot again. Left out, it reads as 2.
@@ -410,6 +415,9 @@ class PlanStreamer(TypedDict):
     no_add: NotRequired[list[int]]
     # The days he may not leave his spot; a free agent's are ignored. Left out, it reads as [].
     kept: NotRequired[list[int]]
+    # The chance that he starts on each day, for a pitcher in a league that limits starts (`starts_left`);
+    # none without. Left out, it reads as [].
+    starts: NotRequired[list[float]]
 
 
 class RestPlayer(TypedDict):
@@ -418,6 +426,8 @@ class RestPlayer(TypedDict):
     player_id: int
     value: float
     eligible: list[int]
+    # The chance that he starts that day, as a spot's player has it (`PlanStreamer`).
+    starts: NotRequired[float]
 
 
 class StreamPlan(TypedDict):
@@ -2613,6 +2623,18 @@ class SeasonPrice(TypedDict):
     # With the request's `days`: his expected points on each. Left out when no days were asked or the engine
     # doesn't price him.
     nights: NotRequired[list[float | None] | None]
+    # In a sport whose players take turns: what he is on each of `nights`.
+    nights_as: NotRequired[list[NightAs | None] | None]
+
+
+class NightAs(TypedDict):
+    """What a player is on a night, in a sport whose players take turns."""
+
+    # The kind of player whose slots he is worth it in (`sport::slots::Slots::player_kind`): of baseball's, 0
+    # for the hitters' and 1 for the pitchers'.
+    kind: int
+    # The chance that he starts the game, for a pitcher who is there to start.
+    starts: float
 
 
 class MatchupRequest(TypedDict):
@@ -4390,6 +4412,8 @@ class MarketFreeAgent(TypedDict):
     # His expected points on each of `game_days`, where the engine prices him.
     live_values: NotRequired[list[float] | None]
     games_remaining: NotRequired[int]
+    # What each of `game_days` holds for him, where the asker knows it better than the sport's model does.
+    holds: NotRequired[list[list[DayHeld]]]
 
 
 class WeekAnswer(TypedDict):
@@ -5311,6 +5335,8 @@ TrayAdd = TypedDict("TrayAdd", {
     # The day he joins, when that isn't today, and the games of his left from then.
     "lands": "int | None",
     "games": "int",
+    # How often he is expected to play from then, in a sport whose players take turns.
+    "turns": "NotRequired[FreeAgentTurns | None]",
     # When a scheduled one is made, in words.
     "timing": "str | None",
     # The lineup is full on a scheduled one's day, and he can start all the same: `AddPick::bench` says
@@ -5326,6 +5352,19 @@ TrayAdd = TypedDict("TrayAdd", {
     # Why it can't be made as it stands: one of its day's `problems`.
     "refusal": "str | None",
 })
+
+
+class FreeAgentTurns(TypedDict):
+    """How often a free agent is expected to play on the days a pickup reaches, in a sport whose players
+    take turns.
+    """
+
+    # The games he is expected to play.
+    games: float
+    # The starts he is expected to make as a pitcher: as many as his games for one who only starts.
+    starts: float
+    # The chance that he plays, day by day: 0 on a day that isn't his.
+    days: list[float]
 
 
 class AddTiming(TypedDict):
@@ -5707,6 +5746,9 @@ class PoolAnswer(TypedDict):
     room: int
     # Each day's active spots no game fills.
     open: list[int]
+    # The same by the kind of player a spot is for, in a sport with more than one: baseball's hitters, then
+    # its pitchers.
+    open_by_kind: NotRequired[list[list[int]]]
     # The roster is priced over the rest of the season, so a row assumes the cheapest player to lose.
     priced: bool
     # Best first.
@@ -5722,6 +5764,8 @@ class PoolRow(TypedDict):
 
     player: int
     worth: FreeAgentWorth
+    # How often he is expected to play, in a sport whose players take turns. `worth` is then a game he plays.
+    turns: NotRequired[FreeAgentTurns | None]
     strip: list[FreeAgentDay]
     # What he does to the week, and who leaves for him.
     best: Gain | None

@@ -354,10 +354,17 @@ export interface PlanRequest {
   candidates: PlanStreamer[];
   /** The rest of the roster on each day. */
   rest_by_day: RestPlayer[][];
+  /** The sport whose slots these are; basketball when it isn't said. Left out, it reads as "nba". */
+  sport?: Sport;
   /** Each lineup slot and how many the league has. */
   slot_counts: [number, number][];
   /** The adds left; None: no limit. */
   adds?: number | null;
+  /**
+   * How many more starts the league's limit has room for when the first day begins (`stream_limit`);
+   * None: no limit.
+   */
+  starts_left?: number | null;
   /** The adds each day allows; None: no limit. */
   day_limits?: (number | null)[] | null;
   /** Days before a player the plan drops can hold a spot again. Left out, it reads as 2. */
@@ -383,6 +390,11 @@ export interface PlanStreamer {
   no_add?: number[];
   /** The days he may not leave his spot; a free agent's are ignored. Left out, it reads as []. */
   kept?: number[];
+  /**
+   * The chance that he starts on each day, for a pitcher in a league that limits starts
+   * (`starts_left`); none without. Left out, it reads as [].
+   */
+  starts?: number[];
 }
 
 /** A player in the rest of the roster on one day. */
@@ -390,6 +402,8 @@ export interface RestPlayer {
   player_id: number;
   value: number;
   eligible: number[];
+  /** The chance that he starts that day, as a spot's player has it (`PlanStreamer`). */
+  starts?: number;
 }
 
 /** Who should hold each streamed spot on each day. */
@@ -2539,6 +2553,19 @@ export interface SeasonPrice {
    * engine doesn't price him.
    */
   nights?: (number | null)[] | null;
+  /** In a sport whose players take turns: what he is on each of `nights`. */
+  nights_as?: (NightAs | null)[] | null;
+}
+
+/** What a player is on a night, in a sport whose players take turns. */
+export interface NightAs {
+  /**
+   * The kind of player whose slots he is worth it in (`sport::slots::Slots::player_kind`): of
+   * baseball's, 0 for the hitters' and 1 for the pitchers'.
+   */
+  kind: number;
+  /** The chance that he starts the game, for a pitcher who is there to start. */
+  starts: number;
 }
 
 /** A matchup under way, and the roster moves to try on it. */
@@ -4303,6 +4330,11 @@ export interface MarketFreeAgent {
   /** His expected points on each of `game_days`, where the engine prices him. */
   live_values?: number[] | null;
   games_remaining?: number;
+  /**
+   * What each of `game_days` holds for him, where the asker knows it better than the sport's model
+   * does.
+   */
+  holds?: DayHeld[][];
 }
 
 /** The matchup's week, worked out. */
@@ -5188,6 +5220,8 @@ export interface TrayAdd {
   /** The day he joins, when that isn't today, and the games of his left from then. */
   lands: number | null;
   games: number;
+  /** How often he is expected to play from then, in a sport whose players take turns. */
+  turns?: FreeAgentTurns | null;
   /** When a scheduled one is made, in words. */
   timing: string | null;
   /**
@@ -5204,6 +5238,19 @@ export interface TrayAdd {
   timings: AddTiming[];
   /** Why it can't be made as it stands: one of its day's `problems`. */
   refusal: string | null;
+}
+
+/**
+ * How often a free agent is expected to play on the days a pickup reaches, in a sport whose players
+ * take turns.
+ */
+export interface FreeAgentTurns {
+  /** The games he is expected to play. */
+  games: number;
+  /** The starts he is expected to make as a pitcher: as many as his games for one who only starts. */
+  starts: number;
+  /** The chance that he plays, day by day: 0 on a day that isn't his. */
+  days: number[];
 }
 
 /** What an add gains made on one day. */
@@ -5579,6 +5626,11 @@ export interface PoolAnswer {
   room: number;
   /** Each day's active spots no game fills. */
   open: number[];
+  /**
+   * The same by the kind of player a spot is for, in a sport with more than one: baseball's hitters,
+   * then its pitchers.
+   */
+  open_by_kind?: number[][];
   /** The roster is priced over the rest of the season, so a row assumes the cheapest player to lose. */
   priced: boolean;
   /** Best first. */
@@ -5593,6 +5645,11 @@ export interface PoolAnswer {
 export interface PoolRow {
   player: number;
   worth: FreeAgentWorth;
+  /**
+   * How often he is expected to play, in a sport whose players take turns. `worth` is then a game he
+   * plays.
+   */
+  turns?: FreeAgentTurns | null;
   strip: FreeAgentDay[];
   /** What he does to the week, and who leaves for him. */
   best: Gain | null;
