@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-02T04:47:10Z",
+ "at": "2027-01-02T04:48:07Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -2503,6 +2503,7 @@
         "move_1d",
         "move_7d",
         "name",
+        "over",
         "player_id",
         "playoff_games",
         "playoff_games_by_week",
@@ -2515,6 +2516,7 @@
         "room_rank",
         "room_score",
         "season_games",
+        "season_value",
         "team",
         "value",
         "value_season",
@@ -2822,6 +2824,8 @@
         "positions",
         "primary_position",
         "projected_gp",
+        "season_games",
+        "season_value",
         "team",
         "value"
        ],
@@ -2833,6 +2837,8 @@
         "positions",
         "primary_position",
         "projected_gp",
+        "season_games",
+        "season_value",
         "team",
         "value",
         "value_source"
@@ -2865,6 +2871,7 @@
         "pick_order",
         "rounds",
         "scoring_format",
+        "sport",
         "team_id"
        ]
       },
@@ -2901,6 +2908,7 @@
         "punts",
         "rounds",
         "scoring_format",
+        "sport",
         "status",
         "team_id",
         "total_picks",
