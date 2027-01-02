@@ -217,7 +217,7 @@ const (
 	// it can't be saved, and why
 	SettingsOutcomeRefused SettingsOutcome = "refused"
 
-	// the caller had stopped waiting by the time it ran, so nothing was done
+	// save: the caller had stopped waiting by the time it ran, so nothing was done
 	SettingsOutcomeLate SettingsOutcome = "late"
 )
 
@@ -554,9 +554,10 @@ type CheckinAnswer struct {
 	Outcome CheckinOutcome `json:"outcome"`
 }
 
-// SaveSettings: Settings a user saved, checked by the backend, to store and to act on: what is due on
-// a team follows from them.
-type SaveSettings struct {
+// TakeSettings: Settings a user saved, checked by the backend, to store and to act on: what is due on
+// a team follows from them. Its key is the user's id, so what they save is stored in the order they
+// saved it.
+type TakeSettings struct {
 	// which settings
 	Kind SettingsKind `json:"kind"`
 
@@ -566,8 +567,9 @@ type SaveSettings struct {
 	// the fields that were sent, as the backend stores them, passed on unread
 	Values json.RawMessage `json:"values"`
 
-	// when the caller stops waiting: a write that would land later doesn't
-	GoodUntil time.Time `json:"good_until"`
+	// when they were saved, to the microsecond, which says which of the user's saves this is: it is
+	// stored once
+	AskedAt time.Time `json:"asked_at"`
 }
 
 // SettingsAnswer: What a save did, and the times that follow from it.
@@ -730,6 +732,21 @@ type ScheduleAsk struct {
 
 	// the team it is about
 	TeamID TeamID `json:"team_id"`
+
+	// when the caller stops waiting: a write that would land later doesn't
+	GoodUntil time.Time `json:"good_until"`
+}
+
+// SaveSettings: Settings to store, as they were sent before TakeSettings.
+type SaveSettings struct {
+	// which settings
+	Kind SettingsKind `json:"kind"`
+
+	// the team they are for; none for the account's
+	TeamID *TeamID `json:"team_id,omitzero"`
+
+	// the fields that were sent, as the backend stores them, passed on unread
+	Values json.RawMessage `json:"values"`
 
 	// when the caller stops waiting: a write that would land later doesn't
 	GoodUntil time.Time `json:"good_until"`
@@ -1093,14 +1110,20 @@ const AccountObject = "Account"
 
 // The commands the Court Vision backend sends to Account, by the handler that takes each.
 const (
-	// Save a user's settings, and have what follows from them look again. The key is the user's id: the
-	// account's own settings reach every team of the user's, so one save at a time. Takes a SaveSettings,
-	// answers a SettingsAnswer.
+	// Store settings a user saved, however long that takes, and have what follows from them look again.
+	// The key is the user's id: the account's own settings reach every team of theirs, so one save at a
+	// time. Takes a TakeSettings, answers a SettingsAnswer.
+	AccountTakeCommand = "take"
+
+	// Save a user's settings, and have what follows from them look again. Takes a SaveSettings, answers a
+	// SettingsAnswer.
+	//
+	// Deprecated: it is going away.
 	AccountSaveCommand = "save"
 )
 
 // AccountCommands is every one of them, for the service that serves Account to check itself against.
-var AccountCommands = []string{AccountSaveCommand}
+var AccountCommands = []string{AccountTakeCommand, AccountSaveCommand}
 
 // CalendarObject is the Restate object that these commands go to.
 const CalendarObject = "Calendar"
@@ -1256,9 +1279,17 @@ func RunCheckinPath(checkinID string) string {
 	return "/v1/internal/flows/checkins/" + checkinID + "/run"
 }
 
-// SaveSettingsPath is where SaveSettings is served (POST). Store the settings a user saved, and say
-// which objects have to look again. Run again, it answers as it did. Takes a SaveSettings, answers a
+// WriteSettingsPath is where WriteSettings is served (POST). Store the settings a user saved, and say
+// which objects have to look again. Run again, it answers as it did. Takes a TakeSettings, answers a
 // SettingsStepResp.
+func WriteSettingsPath(userID string) string {
+	return "/v1/internal/flows/accounts/" + userID + "/write"
+}
+
+// SaveSettingsPath is where SaveSettings is served (POST). write_settings, as it was asked for before
+// TakeSettings. Takes a SaveSettings, answers a SettingsStepResp.
+//
+// Deprecated: it is going away.
 func SaveSettingsPath(userID string) string {
 	return "/v1/internal/flows/accounts/" + userID + "/save"
 }
