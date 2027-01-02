@@ -2258,7 +2258,8 @@
           "not_found",
           "attempted",
           "waiting",
-          "settled"
+          "settled",
+          "claim_kept"
         ],
         "description": "What a step did about a pickup. An answer, never an error, so nothing retries a step that gave one.",
         "x-enum-descriptions": [
@@ -2272,7 +2273,8 @@
           "cancel, attempt: no such pickup of this team's",
           "attempt: this call ran the attempt (the row says how it went)",
           "attempt: not due yet, or another attempt holds it",
-          "attempt: it had already ended"
+          "attempt: it had already ended",
+          "cancel: its waiver claim is in, and the provider couldn't be reached to take it back, so the pickup stays as it is"
         ]
       },
       "PickupRefusal": {
@@ -2663,6 +2665,12 @@
             "type": "boolean",
             "title": "Start Over Idle",
             "description": "whether he starts over a starter with no game when that day's lineup is full",
+            "default": false
+          },
+          "claim_on_waivers": {
+            "type": "boolean",
+            "title": "Claim On Waivers",
+            "description": "whether to put in a waiver claim when he is still on waivers at the first attempt",
             "default": false
           }
         },
