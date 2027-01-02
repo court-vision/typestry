@@ -207,14 +207,21 @@ export type CellState =
   | "live"
   | "upcoming"
   | "out"
-  | "dnp";
+  | "dnp"
+  /**
+   * His team plays and he isn't expected to: a starting pitcher between two turns. Said only of a
+   * sport whose players take turns.
+   */
+  | "rests";
 
 /** Why a game doesn't count. */
 export type CellTag =
   | "BENCH"
   | "SITS"
   | "IR"
-  | "DROP";
+  | "DROP"
+  /** A start the league's limit has no room for by then. Said only in a league with one. */
+  | "LIMIT";
 
 /** Which part of the lineup a spot is in. */
 export type SeatGroup =
@@ -3924,6 +3931,22 @@ export interface DayEntry {
   game_time_et?: string | null;
   /** YYYY-MM-DD: the date his game is on, where a day covers more than one. None: the day's own. */
   game_date?: string | null;
+  /**
+   * What the day holds for him in a slot for each kind of player, from an asker whose players no model
+   * knows: the sample week's. Empty: the sport's model is asked.
+   */
+  holds?: DayHeld[];
+}
+
+/** What a day holds for a player in a slot for one kind of player. */
+export interface DayHeld {
+  /** The kind of player the slot is for, by its place among his sport's: 0 a hitter, 1 a pitcher. */
+  kind?: number;
+  /** What a game of his is worth there, and how many he is expected to play. */
+  value?: number;
+  chance?: number;
+  /** The chance that he starts, for a pitcher. */
+  starts?: number;
 }
 
 /** A finished week's result. */
@@ -3963,6 +3986,12 @@ export interface Matchup {
   game_date?: string | null;
   scoring_format?: string | null;
   category_comparison?: CategoryComparison | null;
+  /**
+   * The most of a stat a side may use in it, and the least of one it has to reach: a baseball league's
+   * starts and innings. None where the league has none.
+   */
+  limit?: MatchupLimit | null;
+  minimum?: MatchupMinimum | null;
 }
 
 /** One side of the matchup. */
@@ -4012,6 +4041,36 @@ export interface LiveStats {
   game_clock?: string | null;
   /** On the court when his game was last read. */
   on_court?: boolean;
+}
+
+/** The most of a stat each side may use in the matchup (`limits::Limit`). */
+export interface MatchupLimit {
+  stat?: string;
+  label?: string;
+  most?: number;
+  /** Left out, it reads as {"before": 0.0, "today": 0.0}. */
+  you?: StatUse;
+  /** Left out, it reads as {"before": 0.0, "today": 0.0}. */
+  opponent?: StatUse;
+}
+
+/** What a side has used of a stat its league limits. */
+export interface StatUse {
+  /** On the matchup's days before today. */
+  before?: number;
+  today?: number;
+}
+
+/** The least of a stat each side has to reach in the matchup (`limits::Minimum`). */
+export interface MatchupMinimum {
+  stat?: string;
+  label?: string;
+  least?: number;
+  /** What each side has so far. */
+  you?: number;
+  opponent?: number;
+  /** The categories a side that ends short of it loses. Left out, it reads as []. */
+  loses?: string[];
 }
 
 /** ESPN's lineup for one day. */
@@ -4178,6 +4237,10 @@ export interface DayGameIn {
    * (`week::expected`).
    */
   expected?: BoxScoreIn | null;
+  /** The chance that he starts it, for a pitcher in line to. */
+  starts?: number | null;
+  /** His team plays, and he isn't expected to: a starting pitcher between two turns. */
+  rests?: boolean;
   ruling?: RulingIn | null;
 }
 
@@ -4349,6 +4412,10 @@ export interface DayGame {
    * (`week::expected`).
    */
   expected?: BoxScore | null;
+  /** The chance that he starts it, for a pitcher in line to. */
+  starts?: number | null;
+  /** His team plays, and he isn't expected to: a starting pitcher between two turns. */
+  rests?: boolean;
   ruling?: Ruling | null;
 }
 
@@ -4444,6 +4511,8 @@ export interface WeekGrid {
   now: PointsPerSide;
   projected: PointsPerSide;
   startsLeft: CountPerSide;
+  limit?: WeekLimit | null;
+  minimum?: WeekMinimum | null;
 }
 
 /** One row of the grid. */
@@ -4479,6 +4548,8 @@ export interface GridCell {
   onCourt?: boolean;
   /** The day the tip is on: the game's own date where it says one, else the lineup day's. */
   date?: string | null;
+  /** A game to come: the chance that he starts it, for a pitcher in line to. `value` is at that chance. */
+  starts?: number | null;
   counts: boolean;
   tag: CellTag | null;
   ruling?: Ruling | null;
@@ -4536,6 +4607,28 @@ export interface PointsPerSide {
 export interface CountPerSide {
   you: number;
   opp: number;
+}
+
+/** A stat the league limits over the matchup, as a side's lineups stand: a baseball league's starts. */
+export interface WeekLimit {
+  stat: string;
+  /** A day that begins with this many used counts no more of it. */
+  most: number;
+  /** What each side has used so far, and what its lineups are expected to use of it from here. */
+  used: PointsPerSide;
+  toCome: PointsPerSide;
+}
+
+/**
+ * The least of a stat the league asks of a side over the matchup, or it loses categories: a baseball
+ * league's outs.
+ */
+export interface WeekMinimum {
+  stat: string;
+  least: number;
+  /** What each side has so far, and what is expected of its lineups from here. */
+  soFar: PointsPerSide;
+  toCome: PointsPerSide;
 }
 
 /** The week laid out for the terminal. */
@@ -4683,6 +4776,14 @@ export interface DeskFacts {
    * worked out stat by stat from them. Without them only his value is shown. Left out, it reads as [].
    */
   categories?: Category[];
+  /**
+   * A points league's weights by the sport's stat keys, and those of one position only: what a day
+   * holds for a player is priced with them, in a sport whose players take turns (`week::worth`). Left
+   * out, it reads as {}.
+   */
+  weights?: { [key: string]: number };
+  /** Left out, it reads as {}. */
+  position_weights?: { [key: string]: { [key: string]: number } };
 }
 
 /** One game of a free agent's team (`ScheduleGame`). */
