@@ -1,6 +1,6 @@
 {
  "reader": "backend",
- "at": "2027-01-02T09:48:06Z",
+ "at": "2027-01-02T10:50:22Z",
  "searched": [
   "fantasy-writer",
   "features",
@@ -13,17 +13,49 @@
    "reads": [
     {
      "document": "fantasy-writer",
-     "pinned": "5cd4112275b425566bb2454d7310e9fa49bf2c8b",
+     "pinned": "45b349b02fb27b8253a66ba4a81a2913bf0acac4",
      "names": [
+      "ClaimCancelRequest",
+      "ClaimWriteRequest",
       "EspnCredentials",
       "LineupMoveIn",
       "LineupWriteRequest",
       "TransactionWriteRequest",
       "WriteResponse",
+      "espn_claim",
+      "espn_claim_cancel",
       "espn_lineup",
       "espn_transaction"
      ],
      "fields": {
+      "ClaimCancelRequest": {
+       "sent": [
+        "claim_id",
+        "credentials",
+        "espn_team_id",
+        "idempotency_key",
+        "league_id",
+        "member_id",
+        "scoring_period_id",
+        "season"
+       ]
+      },
+      "ClaimWriteRequest": {
+       "read": [
+        "drop_player_id"
+       ],
+       "sent": [
+        "add_player_id",
+        "credentials",
+        "drop_player_id",
+        "espn_team_id",
+        "idempotency_key",
+        "league_id",
+        "member_id",
+        "scoring_period_id",
+        "season"
+       ]
+      },
       "EspnCredentials": {
        "sent": [
         "espn_s2",
@@ -72,6 +104,7 @@
       },
       "WriteResponse": {
        "read": [
+        "claim_id",
         "detail",
         "error_code",
         "espn_body_excerpt",
@@ -89,7 +122,7 @@
     },
     {
      "document": "features",
-     "pinned": "5cd4112275b425566bb2454d7310e9fa49bf2c8b",
+     "pinned": "45b349b02fb27b8253a66ba4a81a2913bf0acac4",
      "names": [
       "AppliedMove",
       "Benchmark",
@@ -107,6 +140,7 @@
       "CongestionOut",
       "DailyLineupsPerSide",
       "DayAnswer",
+      "DayHeld",
       "DayMove",
       "DayPlan",
       "DayPlayer",
@@ -461,6 +495,14 @@
         "reaction"
        ]
       },
+      "DayHeld": {
+       "sent": [
+        "chance",
+        "kind",
+        "starts",
+        "value"
+       ]
+      },
       "DayMove": {
        "read": [
         "from_slot_id",
@@ -539,9 +581,11 @@
         "moves",
         "now",
         "pickups",
+        "position_weights",
         "protected",
         "sample",
-        "schedules"
+        "schedules",
+        "weights"
        ],
        "sent": [
         "adds",
@@ -553,9 +597,11 @@
         "moves",
         "now",
         "pickups",
+        "position_weights",
         "protected",
         "sample",
-        "schedules"
+        "schedules",
+        "weights"
        ]
       },
       "DeskRequest": {
@@ -2080,7 +2126,7 @@
     },
     {
      "document": "notifier",
-     "pinned": "5cd4112275b425566bb2454d7310e9fa49bf2c8b",
+     "pinned": "45b349b02fb27b8253a66ba4a81a2913bf0acac4",
      "names": [
       "Notification",
       "PushKey",
@@ -2120,7 +2166,7 @@
     },
     {
      "document": "sqlmate",
-     "pinned": "5cd4112275b425566bb2454d7310e9fa49bf2c8b",
+     "pinned": "45b349b02fb27b8253a66ba4a81a2913bf0acac4",
      "names": [
       "DeleteTableRequest",
       "DeleteTableResponse",
