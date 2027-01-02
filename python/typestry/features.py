@@ -3911,6 +3911,13 @@ class WeekRequest(TypedDict):
     # (`marketReady`), for an `add` to name. Left out, it reads as [].
     pool: NotRequired[list[MarketFreeAgent]]
     market: NotRequired[bool]
+    # What the league scores, as `DeskFacts` has it: by it a game to come is what the sport's model says of
+    # it. Left out, it reads as [].
+    categories: NotRequired[list[Category]]
+    # Left out, it reads as {}.
+    weights: NotRequired[dict[str, float]]
+    # Left out, it reads as {}.
+    position_weights: NotRequired[dict[str, dict[str, float]]]
 
 
 class WeekFacts(TypedDict):
@@ -4320,9 +4327,13 @@ class DayGameIn(TypedDict):
     # Ruled out for this game: our verdict when we hold one, else ESPN's status.
     out: bool
     line: NotRequired[BoxScoreIn | None]
-    # A category league, a game that isn't over: what he is expected to record in all of it
+    # A category league, a game that isn't over: what he is expected to record in all of it if he plays
     # (`week::expected`).
     expected: NotRequired[BoxScoreIn | None]
+    # A game to come: the chance that he plays it, and his points if he does. What a total counts him for is
+    # the two together. Left out when nobody asked the sport's model.
+    chance: NotRequired[float | None]
+    ifPlays: NotRequired[float | None]
     # The chance that he starts it, for a pitcher in line to.
     starts: NotRequired[float | None]
     # His team plays, and he isn't expected to: a starting pitcher between two turns.
@@ -4496,9 +4507,13 @@ class DayGame(TypedDict):
     # Ruled out for this game: our verdict when we hold one, else ESPN's status.
     out: bool
     line: NotRequired[BoxScore | None]
-    # A category league, a game that isn't over: what he is expected to record in all of it
+    # A category league, a game that isn't over: what he is expected to record in all of it if he plays
     # (`week::expected`).
     expected: NotRequired[BoxScore | None]
+    # A game to come: the chance that he plays it, and his points if he does. What a total counts him for is
+    # the two together. Left out when nobody asked the sport's model.
+    chance: NotRequired[float | None]
+    ifPlays: NotRequired[float | None]
     # The chance that he starts it, for a pitcher in line to.
     starts: NotRequired[float | None]
     # His team plays, and he isn't expected to: a starting pitcher between two turns.
@@ -4632,10 +4647,13 @@ class GridCell(TypedDict):
 
     state: CellState
     line: NotRequired[BoxScore | None]
-    # A category league, a game to come: what he is expected to record in it.
+    # A category league, a game to come: what he is expected to record in it if he plays.
     expected: NotRequired[BoxScore | None]
-    # Points (final / live) or the projection (upcoming).
+    # Points (final / live) or the projection (upcoming) at his chance to play, as the totals count it.
     value: float | None
+    # A game to come: the chance that he plays it, and his points if he does (`DayGame::odds_in`).
+    chance: NotRequired[float | None]
+    ifPlays: NotRequired[float | None]
     opp: str | None
     # Tip time ("19:30" ET) or the game clock.
     note: str | None
@@ -4881,8 +4899,7 @@ class DeskFacts(TypedDict):
     # worked out stat by stat from them. Without them only his value is shown. Left out, it reads as [].
     categories: NotRequired[list[Category]]
     # A points league's weights by the sport's stat keys, and those of one position only: what a day holds for
-    # a player is priced with them, in a sport whose players take turns (`week::worth`). Left out, it reads as
-    # {}.
+    # a player is priced with them (`week::worth`). Left out, it reads as {}.
     weights: NotRequired[dict[str, float]]
     # Left out, it reads as {}.
     position_weights: NotRequired[dict[str, dict[str, float]]]

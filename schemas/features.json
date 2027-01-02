@@ -9212,7 +9212,22 @@
                 "type": "null"
               }
             ],
-            "description": "A category league, a game that isn't over: what he is expected to record in all of it (`week::expected`)."
+            "description": "A category league, a game that isn't over: what he is expected to record in all of it if he plays\n(`week::expected`)."
+          },
+          "chance": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "A game to come: the chance that he plays it, and his points if he does. What a total counts him for is the two\ntogether. Left out when nobody asked the sport's model."
+          },
+          "ifPlays": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           },
           "starts": {
             "type": [
@@ -9789,7 +9804,7 @@
                 "type": "null"
               }
             ],
-            "description": "A category league, a game to come: what he is expected to record in it."
+            "description": "A category league, a game to come: what he is expected to record in it if he plays."
           },
           "value": {
             "type": [
@@ -9797,7 +9812,22 @@
               "null"
             ],
             "format": "double",
-            "description": "Points (final / live) or the projection (upcoming)."
+            "description": "Points (final / live) or the projection (upcoming) at his chance to play, as the totals count it."
+          },
+          "chance": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "A game to come: the chance that he plays it, and his points if he does (`DayGame::odds_in`)."
+          },
+          "ifPlays": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           },
           "opp": {
             "type": [
@@ -18811,6 +18841,33 @@
           "market": {
             "type": "boolean",
             "default": false
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            },
+            "description": "What the league scores, as `DeskFacts` has it: by it a game to come is what the sport's model says of it.",
+            "default": []
+          },
+          "weights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            },
+            "default": {}
+          },
+          "position_weights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "default": {}
           }
         },
         "description": "One team's week: its facts and the what-ifs asked of them."
@@ -20244,7 +20301,22 @@
                 "type": "null"
               }
             ],
-            "description": "A category league, a game that isn't over: what he is expected to record in all of it (`week::expected`)."
+            "description": "A category league, a game that isn't over: what he is expected to record in all of it if he plays\n(`week::expected`)."
+          },
+          "chance": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "A game to come: the chance that he plays it, and his points if he does. What a total counts him for is the two\ntogether. Left out when nobody asked the sport's model."
+          },
+          "ifPlays": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           },
           "starts": {
             "type": [
@@ -20678,7 +20750,7 @@
               "type": "number",
               "format": "double"
             },
-            "description": "A points league's weights by the sport's stat keys, and those of one position only: what a day holds for a\nplayer is priced with them, in a sport whose players take turns (`week::worth`).",
+            "description": "A points league's weights by the sport's stat keys, and those of one position only: what a day holds for a\nplayer is priced with them (`week::worth`).",
             "default": {}
           },
           "position_weights": {

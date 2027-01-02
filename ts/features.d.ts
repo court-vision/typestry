@@ -3822,6 +3822,15 @@ export interface WeekRequest {
    */
   pool?: MarketFreeAgent[];
   market?: boolean;
+  /**
+   * What the league scores, as `DeskFacts` has it: by it a game to come is what the sport's model says
+   * of it. Left out, it reads as [].
+   */
+  categories?: Category[];
+  /** Left out, it reads as {}. */
+  weights?: { [key: string]: number };
+  /** Left out, it reads as {}. */
+  position_weights?: { [key: string]: { [key: string]: number } };
 }
 
 /**
@@ -4233,10 +4242,16 @@ export interface DayGameIn {
   out: boolean;
   line?: BoxScoreIn | null;
   /**
-   * A category league, a game that isn't over: what he is expected to record in all of it
+   * A category league, a game that isn't over: what he is expected to record in all of it if he plays
    * (`week::expected`).
    */
   expected?: BoxScoreIn | null;
+  /**
+   * A game to come: the chance that he plays it, and his points if he does. What a total counts him
+   * for is the two together. Left out when nobody asked the sport's model.
+   */
+  chance?: number | null;
+  ifPlays?: number | null;
   /** The chance that he starts it, for a pitcher in line to. */
   starts?: number | null;
   /** His team plays, and he isn't expected to: a starting pitcher between two turns. */
@@ -4408,10 +4423,16 @@ export interface DayGame {
   out: boolean;
   line?: BoxScore | null;
   /**
-   * A category league, a game that isn't over: what he is expected to record in all of it
+   * A category league, a game that isn't over: what he is expected to record in all of it if he plays
    * (`week::expected`).
    */
   expected?: BoxScore | null;
+  /**
+   * A game to come: the chance that he plays it, and his points if he does. What a total counts him
+   * for is the two together. Left out when nobody asked the sport's model.
+   */
+  chance?: number | null;
+  ifPlays?: number | null;
   /** The chance that he starts it, for a pitcher in line to. */
   starts?: number | null;
   /** His team plays, and he isn't expected to: a starting pitcher between two turns. */
@@ -4537,10 +4558,13 @@ export interface GridRow {
 export interface GridCell {
   state: CellState;
   line?: BoxScore | null;
-  /** A category league, a game to come: what he is expected to record in it. */
+  /** A category league, a game to come: what he is expected to record in it if he plays. */
   expected?: BoxScore | null;
-  /** Points (final / live) or the projection (upcoming). */
+  /** Points (final / live) or the projection (upcoming) at his chance to play, as the totals count it. */
   value: number | null;
+  /** A game to come: the chance that he plays it, and his points if he does (`DayGame::odds_in`). */
+  chance?: number | null;
+  ifPlays?: number | null;
   opp: string | null;
   /** Tip time ("19:30" ET) or the game clock. */
   note: string | null;
@@ -4778,8 +4802,7 @@ export interface DeskFacts {
   categories?: Category[];
   /**
    * A points league's weights by the sport's stat keys, and those of one position only: what a day
-   * holds for a player is priced with them, in a sport whose players take turns (`week::worth`). Left
-   * out, it reads as {}.
+   * holds for a player is priced with them (`week::worth`). Left out, it reads as {}.
    */
   weights?: { [key: string]: number };
   /** Left out, it reads as {}. */
