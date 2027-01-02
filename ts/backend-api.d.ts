@@ -7842,6 +7842,48 @@ export interface NBATeamStatsData {
   w_pct: number | null;
 }
 
+/** Response for GET /v1/teams/{team_abbrev}/lines. */
+export interface TeamLinesResp {
+  data: TeamLinesData | null;
+  error_code: string | null;
+  message: string;
+  status: ApiStatus;
+  timestamp: string | null;
+}
+
+export interface TeamLinesData {
+  players: TeamPlayerLines[];
+  season: string;
+  team: string;
+}
+
+/** A player's games for the team. The ones he had for another team are in that team's answer. */
+export interface TeamPlayerLines {
+  games: TeamGameLine[];
+  name: string;
+  nba_player_id: number;
+  position: string | null;
+}
+
+/** What a player did in one game for the team. */
+export interface TeamGameLine {
+  ast: number;
+  blk: number;
+  /** (YYYY-MM-DD) */
+  date: string;
+  fg3m: number;
+  fga: number;
+  fgm: number;
+  fpts: number;
+  fta: number;
+  ftm: number;
+  min: number;
+  pts: number;
+  reb: number;
+  stl: number;
+  tov: number;
+}
+
 /** Response for GET /v1/teams/{abbrev}/live-game. */
 export interface NBATeamLiveGameResp {
   data: NBATeamLiveGameData | null;
@@ -7968,6 +8010,8 @@ export interface TeamScheduleData {
 export interface ScheduleGame {
   /** Whether this game is a back-to-back */
   back_to_back: boolean;
+  /** The NBA Cup final, which is in no team's record */
+  cup_final: boolean;
   /** Game date (YYYY-MM-DD) */
   date: string;
   /** Whether this is a home game */

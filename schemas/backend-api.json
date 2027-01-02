@@ -33447,6 +33447,12 @@
             "title": "Back To Back",
             "type": "boolean"
           },
+          "cup_final": {
+            "default": false,
+            "description": "The NBA Cup final, which is in no team's record",
+            "title": "Cup Final",
+            "type": "boolean"
+          },
           "date": {
             "description": "Game date (YYYY-MM-DD)",
             "title": "Date",
@@ -33512,7 +33518,8 @@
           "status",
           "team_score",
           "opponent_score",
-          "opponent_def_rating"
+          "opponent_def_rating",
+          "cup_final"
         ],
         "title": "ScheduleGame",
         "type": "object"
@@ -36742,6 +36749,86 @@
         "title": "TeamAvailabilityResp",
         "type": "object"
       },
+      "TeamGameLine": {
+        "description": "What a player did in one game for the team.",
+        "properties": {
+          "ast": {
+            "title": "Ast",
+            "type": "integer"
+          },
+          "blk": {
+            "title": "Blk",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "fg3m": {
+            "title": "Fg3M",
+            "type": "integer"
+          },
+          "fga": {
+            "title": "Fga",
+            "type": "integer"
+          },
+          "fgm": {
+            "title": "Fgm",
+            "type": "integer"
+          },
+          "fpts": {
+            "title": "Fpts",
+            "type": "integer"
+          },
+          "fta": {
+            "title": "Fta",
+            "type": "integer"
+          },
+          "ftm": {
+            "title": "Ftm",
+            "type": "integer"
+          },
+          "min": {
+            "title": "Min",
+            "type": "integer"
+          },
+          "pts": {
+            "title": "Pts",
+            "type": "integer"
+          },
+          "reb": {
+            "title": "Reb",
+            "type": "integer"
+          },
+          "stl": {
+            "title": "Stl",
+            "type": "integer"
+          },
+          "tov": {
+            "title": "Tov",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "min",
+          "pts",
+          "reb",
+          "ast",
+          "stl",
+          "blk",
+          "tov",
+          "fg3m",
+          "fgm",
+          "fga",
+          "ftm",
+          "fta",
+          "fpts"
+        ],
+        "title": "TeamGameLine",
+        "type": "object"
+      },
       "TeamGetResp": {
         "description": "Get user teams response",
         "properties": {
@@ -37010,6 +37097,86 @@
         "title": "TeamHoldsResp",
         "type": "object"
       },
+      "TeamLinesData": {
+        "properties": {
+          "players": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TeamPlayerLines"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "team": {
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team",
+          "season",
+          "players"
+        ],
+        "title": "TeamLinesData",
+        "type": "object"
+      },
+      "TeamLinesResp": {
+        "description": "Response for GET /v1/teams/{team_abbrev}/lines.",
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamLinesData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApiStatus"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data",
+          "error_code",
+          "timestamp"
+        ],
+        "title": "TeamLinesResp",
+        "type": "object"
+      },
       "TeamOverview": {
         "properties": {
           "automation": {
@@ -37262,6 +37429,45 @@
           "missing"
         ],
         "title": "TeamOverview",
+        "type": "object"
+      },
+      "TeamPlayerLines": {
+        "description": "A player's games for the team. The ones he had for another team are in that team's answer.",
+        "properties": {
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/TeamGameLine"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nba_player_id": {
+            "title": "Nba Player Id",
+            "type": "integer"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          }
+        },
+        "required": [
+          "nba_player_id",
+          "name",
+          "position",
+          "games"
+        ],
+        "title": "TeamPlayerLines",
         "type": "object"
       },
       "TeamProjection": {
@@ -53059,6 +53265,57 @@
           }
         },
         "summary": "Get every team's season stats",
+        "tags": [
+          "Teams"
+        ]
+      }
+    },
+    "/v1/teams/{team_abbrev}/lines": {
+      "get": {
+        "description": "Returns each player's box score line in each of the team's games this season, for averages over any days of it. A traded player has only the games he played for this team.",
+        "operationId": "get_team_lines",
+        "parameters": [
+          {
+            "description": "Team abbreviation (e.g., LAL, BOS, GSW)",
+            "in": "path",
+            "name": "team_abbrev",
+            "required": true,
+            "schema": {
+              "description": "Team abbreviation (e.g., LAL, BOS, GSW)",
+              "title": "Team Abbrev",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamLinesResp"
+                }
+              }
+            },
+            "description": "Lines retrieved successfully"
+          },
+          "404": {
+            "description": "Team not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "summary": "Get every player's games for a team this season",
         "tags": [
           "Teams"
         ]
