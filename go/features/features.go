@@ -5065,6 +5065,16 @@ type WeekRequest struct {
 	Pool []MarketFreeAgent `json:"pool,omitzero"`
 
 	Market bool `json:"market"`
+
+	// What the league scores, as `DeskFacts` has it: by it a game to come is what the sport's model says
+	// of it. Left out, it reads as [].
+	Categories []Category `json:"categories,omitzero"`
+
+	// Left out, it reads as {}.
+	Weights map[string]float64 `json:"weights,omitzero"`
+
+	// Left out, it reads as {}.
+	PositionWeights map[string]map[string]float64 `json:"position_weights,omitzero"`
 }
 
 // WeekFacts: Everything the week reads: the matchup's days, tonight's live overlay (or the plain
@@ -5614,9 +5624,15 @@ type DayGameIn struct {
 
 	Line *BoxScoreIn `json:"line,omitzero"`
 
-	// A category league, a game that isn't over: what he is expected to record in all of it
+	// A category league, a game that isn't over: what he is expected to record in all of it if he plays
 	// (`week::expected`).
 	Expected *BoxScoreIn `json:"expected,omitzero"`
+
+	// A game to come: the chance that he plays it, and his points if he does. What a total counts him for
+	// is the two together. Left out when nobody asked the sport's model.
+	Chance *float64 `json:"chance,omitzero"`
+
+	IfPlays *float64 `json:"ifPlays,omitzero"`
 
 	// The chance that he starts it, for a pitcher in line to.
 	Starts *float64 `json:"starts,omitzero"`
@@ -5854,9 +5870,15 @@ type DayGame struct {
 
 	Line *BoxScore `json:"line,omitzero"`
 
-	// A category league, a game that isn't over: what he is expected to record in all of it
+	// A category league, a game that isn't over: what he is expected to record in all of it if he plays
 	// (`week::expected`).
 	Expected *BoxScore `json:"expected,omitzero"`
+
+	// A game to come: the chance that he plays it, and his points if he does. What a total counts him for
+	// is the two together. Left out when nobody asked the sport's model.
+	Chance *float64 `json:"chance,omitzero"`
+
+	IfPlays *float64 `json:"ifPlays,omitzero"`
 
 	// The chance that he starts it, for a pitcher in line to.
 	Starts *float64 `json:"starts,omitzero"`
@@ -6036,11 +6058,16 @@ type GridCell struct {
 
 	Line *BoxScore `json:"line,omitzero"`
 
-	// A category league, a game to come: what he is expected to record in it.
+	// A category league, a game to come: what he is expected to record in it if he plays.
 	Expected *BoxScore `json:"expected,omitzero"`
 
-	// Points (final / live) or the projection (upcoming).
+	// Points (final / live) or the projection (upcoming) at his chance to play, as the totals count it.
 	Value *float64 `json:"value"`
+
+	// A game to come: the chance that he plays it, and his points if he does (`DayGame::odds_in`).
+	Chance *float64 `json:"chance,omitzero"`
+
+	IfPlays *float64 `json:"ifPlays,omitzero"`
 
 	Opp *string `json:"opp"`
 
@@ -6359,8 +6386,7 @@ type DeskFacts struct {
 	Categories []Category `json:"categories,omitzero"`
 
 	// A points league's weights by the sport's stat keys, and those of one position only: what a day
-	// holds for a player is priced with them, in a sport whose players take turns (`week::worth`). Left
-	// out, it reads as {}.
+	// holds for a player is priced with them (`week::worth`). Left out, it reads as {}.
 	Weights map[string]float64 `json:"weights,omitzero"`
 
 	// Left out, it reads as {}.
