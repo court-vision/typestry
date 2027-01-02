@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2027-01-02T04:59:15Z",
+ "at": "2027-01-02T07:27:10Z",
  "searched": [
   "backend",
   "data-platform",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
+     "pinned": "b59e8d174510db1d053c1ea42f9db7d20722bd13",
      "names": [
       "ApiStatus",
       "GamePlay",
@@ -168,7 +168,7 @@
     },
     {
      "document": "features",
-     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
+     "pinned": "b59e8d174510db1d053c1ea42f9db7d20722bd13",
      "names": [
       "RerunAnswer"
      ],
@@ -187,12 +187,14 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
+     "pinned": "b59e8d174510db1d053c1ea42f9db7d20722bd13",
      "names": [
       "Account/save",
+      "Ask/call_off",
       "Ask/cancel",
       "Ask/look",
       "Ask/schedule",
+      "Ask/take",
       "AskAnswer",
       "Calendar/look",
       "CallOffPickup",
@@ -206,6 +208,8 @@
       "HeardByTeam",
       "Lane/change",
       "Lane/start",
+      "Lane/take",
+      "Lane/update",
       "LaneAnswer",
       "League/moved",
       "League/open",
@@ -233,6 +237,8 @@
       "SettingsAnswer",
       "SettingsOutcome",
       "StartLane",
+      "TakeAsk",
+      "TakeLane",
       "TakePickup",
       "Team/look",
       "TeamAnswer",
@@ -240,6 +246,7 @@
       "Timer",
       "Timers",
       "Told",
+      "UpdateLane",
       "VerdictKey",
       "answer_late_scratch",
       "attempt_pickup",
@@ -256,6 +263,9 @@
       "start_lane",
       "store_ask",
       "take_facts",
+      "update_lane",
+      "write_ask",
+      "write_lane",
       "write_pickup"
      ],
      "fields": {
@@ -439,7 +449,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
+     "pinned": "b59e8d174510db1d053c1ea42f9db7d20722bd13",
      "names": [
       "ApiStatus",
       "CameIn",
@@ -736,7 +746,7 @@
     },
     {
      "document": "features",
-     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
+     "pinned": "b59e8d174510db1d053c1ea42f9db7d20722bd13",
      "names": [
       "RerunAnswer",
       "RerunRequest",
@@ -757,7 +767,7 @@
     },
     {
      "document": "metrics",
-     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
+     "pinned": "b59e8d174510db1d053c1ea42f9db7d20722bd13",
      "names": [
       "Job",
       "JobDone",
@@ -796,7 +806,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
+     "pinned": "b59e8d174510db1d053c1ea42f9db7d20722bd13",
      "names": [
       "GamePlay",
       "LeagueAt",
