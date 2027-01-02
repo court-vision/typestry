@@ -4296,6 +4296,11 @@ export interface MarketFreeAgent {
   injury_status?: string | null;
   /** "free_agent" or "waivers". */
   acquisition_status?: string | null;
+  /**
+   * The day his waivers end, where the provider says it. ESPN runs the claims as that day begins.
+   * (YYYY-MM-DD)
+   */
+  waivers_until?: string | null;
   avg_points_last_n?: number | null;
   avg_points_season?: number;
   /** The days left in the period he plays, by day index. Left out, it reads as []. */
@@ -4879,6 +4884,8 @@ export interface Acquisitions {
   matchup_used?: number;
   season_limit?: number | null;
   season_used?: number;
+  /** A claim on a player on waivers names an amount of the league's budget. None when nobody said. */
+  bids?: boolean | null;
 }
 
 /** One of today's moves as the backend gives it (`DailyAction`), the fields staging reads. */
@@ -5728,6 +5735,8 @@ export interface StoredPickup {
   executed_at?: string | null;
   seated_slot?: string | null;
   lane_id?: number | null;
+  /** He is claimed if he is still on waivers on the evening before. */
+  claim_on_waivers?: boolean;
 }
 
 /** A player of a stored pickup. */
@@ -6098,6 +6107,11 @@ export interface WriteOpAdd {
    * game.
    */
   bench?: boolean;
+  /**
+   * Claim him off waivers: the pickup is for the day they end, whatever day was asked. None from a
+   * client too old to ask for it, which isn't told that it could.
+   */
+  claim?: boolean | null;
 }
 
 /** An injured player to an IR spot. */
@@ -6173,6 +6187,8 @@ export interface WritePlan {
   over: WritePlanPlayer | null;
   /** He joins the bench on his day, and nobody sits for him. */
   benched: boolean;
+  /** He is on waivers, and a scheduled pickup can claim him. */
+  claim: WritePlanClaim | null;
   /** What it does to the week, as projected. */
   gain: number | null;
   /** Adds left this matchup before this one. */
@@ -6209,6 +6225,17 @@ export interface WritePlanPlayer {
   /** His rest-of-season value a game (none: his average stands in). */
   ros: number | null;
   avg: number | null;
+}
+
+/** The waiver claim a scheduled pickup can put in. */
+export interface WritePlanClaim {
+  /** The day his waivers end, "Thu 12/24". ESPN runs the claims early that day. */
+  until: string;
+  /**
+   * The pickup claims him. If not, it waits for him to clear, and a team that claims him gets him
+   * first.
+   */
+  on: boolean;
 }
 
 /** Lineup moves on one ESPN day (`LineupEditorService.apply_manual`). */
@@ -6255,7 +6282,8 @@ export interface PlannedWriteTransact {
 /**
  * A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`).
  * `start_over_idle`: on a full lineup he starts over a starter with no game, which the plan has to
- * have said (`Plan::choice`).
+ * have said (`Plan::choice`). `claim_on_waivers`: it puts in a waiver claim, which the plan has to
+ * have said (`Plan::claim`).
  */
 export interface PlannedWriteSchedule {
   kind: "schedule";
@@ -6264,6 +6292,7 @@ export interface PlannedWriteSchedule {
   day: number;
   scoring_period_id: number;
   start_over_idle: boolean;
+  claim_on_waivers: boolean;
 }
 
 /** A pickup still to be made, called off (`ScheduledPickupService.cancel`). */

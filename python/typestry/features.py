@@ -4383,6 +4383,9 @@ class MarketFreeAgent(TypedDict):
     injury_status: NotRequired[str | None]
     # "free_agent" or "waivers".
     acquisition_status: NotRequired[str | None]
+    # The day his waivers end, where the provider says it. ESPN runs the claims as that day begins.
+    # (YYYY-MM-DD)
+    waivers_until: NotRequired[str | None]
     avg_points_last_n: NotRequired[float | None]
     avg_points_season: NotRequired[float]
     # The days left in the period he plays, by day index. Left out, it reads as [].
@@ -4988,6 +4991,8 @@ class Acquisitions(TypedDict):
     matchup_used: NotRequired[int]
     season_limit: NotRequired[int | None]
     season_used: NotRequired[int]
+    # A claim on a player on waivers names an amount of the league's budget. None when nobody said.
+    bids: NotRequired[bool | None]
 
 
 class TodayRow(TypedDict):
@@ -5853,6 +5858,8 @@ class StoredPickup(TypedDict):
     executed_at: NotRequired[str | None]
     seated_slot: NotRequired[str | None]
     lane_id: NotRequired[int | None]
+    # He is claimed if he is still on waivers on the evening before.
+    claim_on_waivers: NotRequired[bool]
 
 
 class PickupPlayer(TypedDict):
@@ -6243,6 +6250,9 @@ class WriteOpAdd(TypedDict):
     drop: NotRequired[int | None]
     # Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no game.
     bench: NotRequired[bool]
+    # Claim him off waivers: the pickup is for the day they end, whatever day was asked. None from a client
+    # too old to ask for it, which isn't told that it could.
+    claim: NotRequired[bool | None]
 
 
 class WriteOpIr(TypedDict):
@@ -6320,6 +6330,8 @@ class WritePlan(TypedDict):
     over: WritePlanPlayer | None
     # He joins the bench on his day, and nobody sits for him.
     benched: bool
+    # He is on waivers, and a scheduled pickup can claim him.
+    claim: WritePlanClaim | None
     # What it does to the week, as projected.
     gain: float | None
     # Adds left this matchup before this one.
@@ -6359,6 +6371,15 @@ class WritePlanPlayer(TypedDict):
     # His rest-of-season value a game (none: his average stands in).
     ros: float | None
     avg: float | None
+
+
+class WritePlanClaim(TypedDict):
+    """The waiver claim a scheduled pickup can put in."""
+
+    # The day his waivers end, "Thu 12/24". ESPN runs the claims early that day.
+    until: str
+    # The pickup claims him. If not, it waits for him to clear, and a team that claims him gets him first.
+    on: bool
 
 
 class PlannedWriteLineup(TypedDict):
@@ -6410,7 +6431,8 @@ class PlannedWriteTransact(TypedDict):
 class PlannedWriteSchedule(TypedDict):
     """A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`).
     `start_over_idle`: on a full lineup he starts over a starter with no game, which the plan has to
-    have said (`Plan::choice`).
+    have said (`Plan::choice`). `claim_on_waivers`: it puts in a waiver claim, which the plan has to
+    have said (`Plan::claim`).
     """
 
     kind: Literal["schedule"]
@@ -6419,6 +6441,7 @@ class PlannedWriteSchedule(TypedDict):
     day: int
     scoring_period_id: int
     start_over_idle: bool
+    claim_on_waivers: bool
 
 
 class PlannedWriteCancel(TypedDict):
