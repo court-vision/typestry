@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-02T02:41:47Z",
+ "at": "2027-01-02T03:57:11Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -766,7 +766,8 @@
       "ActMove": {
        "read": [
         "day",
-        "do"
+        "do",
+        "moves"
        ],
        "sent": [
         "day",
@@ -6730,6 +6731,8 @@
       },
       "WeekAdd": {
        "read": [
+        "drop",
+        "from",
         "player"
        ],
        "sent": [
