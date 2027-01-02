@@ -9,6 +9,9 @@ import (
 	"time"
 )
 
+// PickupID is a scheduled pickup (usr.scheduled_pickups.id).
+type PickupID int
+
 // UserID is a Court Vision user (usr.users.id).
 type UserID int
 
@@ -23,9 +26,6 @@ type ESPNDayID int
 
 // LaneID is a stream lane (usr.stream_lanes.id).
 type LaneID int
-
-// PickupID is a scheduled pickup (usr.scheduled_pickups.id).
-type PickupID int
 
 // AskID is something a user asked Dime to do at a time (usr.ai_asks.id).
 type AskID int
@@ -50,16 +50,16 @@ const (
 	// write: the row is in (this call's, or an earlier run of it)
 	PickupOutcomeStored PickupOutcome = "stored"
 
-	// write: that player already has a pending pickup on the team
+	// write: that player already has a pending pickup on the team, so this one is kept as failed
 	PickupOutcomeDuplicate PickupOutcome = "duplicate"
 
-	// write: the player to drop holds an active stream lane
+	// write: the player to drop holds an active stream lane, so this one is kept as failed
 	PickupOutcomeRefused PickupOutcome = "refused"
 
 	// write: the id is another pickup's, or one the table's sequence never handed out
 	PickupOutcomeConflict PickupOutcome = "conflict"
 
-	// cancel: it was pending, and now it is off
+	// cancel: it is off, by this call or an earlier one
 	PickupOutcomeCancelled PickupOutcome = "cancelled"
 
 	// cancel: it had already ended
@@ -283,6 +283,16 @@ const (
 	ScratchOutcomeKnown ScratchOutcome = "known"
 )
 
+// TakePickup: A checked pickup to have stored and made. Its key is the team's id, so what a team asks
+// for goes in order.
+type TakePickup struct {
+	// the id it will have, taken from the table's sequence
+	PickupID PickupID `json:"pickup_id"`
+
+	// what to store
+	Pickup SchedulePickup `json:"pickup"`
+}
+
 // SchedulePickup: A pickup the backend has checked against the board and the pool, to store and to
 // make at its time.
 type SchedulePickup struct {
@@ -354,6 +364,13 @@ type PickupRefusal struct {
 
 	// what the desk needs to explain it
 	Data json.RawMessage `json:"data,omitzero"`
+}
+
+// CallOffPickup: Call one of the team's pickups off. Its key is the team's id, so it comes after the
+// pickup itself.
+type CallOffPickup struct {
+	// the pickup
+	PickupID PickupID `json:"pickup_id"`
 }
 
 // CancelPickup: Call a pickup off, if it is this team's and nothing is making it right now.
@@ -864,6 +881,23 @@ type Timers struct {
 	// one per object that has something waiting
 	Timers []Timer `json:"timers"`
 }
+
+// PickupsObject is the Restate object that these commands go to.
+const PickupsObject = "Pickups"
+
+// The commands the Court Vision backend sends to Pickups, by the handler that takes each.
+const (
+	// Store one of the team's pickups, however long that takes, and have it made at its time. The key is
+	// the team's id. Takes a TakePickup, answers a PickupAnswer.
+	PickupsTakeCommand = "take"
+
+	// Call one of the team's pickups off and drop its timer. The key is the team's id. Takes a
+	// CallOffPickup, answers a PickupAnswer.
+	PickupsCancelCommand = "cancel"
+)
+
+// PickupsCommands is every one of them, for the service that serves Pickups to check itself against.
+var PickupsCommands = []string{PickupsTakeCommand, PickupsCancelCommand}
 
 // PickupObject is the Restate object that these commands go to.
 const PickupObject = "Pickup"
