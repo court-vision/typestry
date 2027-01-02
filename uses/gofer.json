@@ -1,6 +1,6 @@
 {
  "reader": "gofer",
- "at": "2027-01-01T00:36:06Z",
+ "at": "2027-01-02T04:59:15Z",
  "searched": [
   "backend",
   "data-platform",
@@ -13,7 +13,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
+     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
      "names": [
       "ApiStatus",
       "GamePlay",
@@ -168,7 +168,7 @@
     },
     {
      "document": "features",
-     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
+     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
      "names": [
       "RerunAnswer"
      ],
@@ -187,7 +187,7 @@
    "reads": [
     {
      "document": "backend",
-     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
+     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
      "names": [
       "Account/save",
       "Ask/cancel",
@@ -195,6 +195,7 @@
       "Ask/schedule",
       "AskAnswer",
       "Calendar/look",
+      "CallOffPickup",
       "CameIn",
       "CancelAsk",
       "CancelPickup",
@@ -217,8 +218,11 @@
       "Pickup/cancel",
       "Pickup/schedule",
       "PickupAnswer",
+      "PickupId",
       "PickupOutcome",
       "PickupTimer",
+      "Pickups/cancel",
+      "Pickups/take",
       "RetentionAnswer",
       "RunCheckin",
       "SaveSettings",
@@ -229,8 +233,10 @@
       "SettingsAnswer",
       "SettingsOutcome",
       "StartLane",
+      "TakePickup",
       "Team/look",
       "TeamAnswer",
+      "TeamId",
       "Timer",
       "Timers",
       "Told",
@@ -258,6 +264,11 @@
         "due_at"
        ]
       },
+      "CallOffPickup": {
+       "read": [
+        "pickup_id"
+       ]
+      },
       "CameIn": {
        "read": [
         "news",
@@ -268,6 +279,11 @@
         "news",
         "schedule_moved",
         "verdicts"
+       ]
+      },
+      "CancelPickup": {
+       "sent": [
+        "team_id"
        ]
       },
       "CheckinAnswer": {
@@ -384,6 +400,12 @@
         "timed"
        ]
       },
+      "TakePickup": {
+       "read": [
+        "pickup",
+        "pickup_id"
+       ]
+      },
       "TeamAnswer": {
        "read": [
         "did",
@@ -417,7 +439,7 @@
     },
     {
      "document": "data-platform",
-     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
+     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
      "names": [
       "ApiStatus",
       "CameIn",
@@ -714,7 +736,7 @@
     },
     {
      "document": "features",
-     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
+     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
      "names": [
       "RerunAnswer",
       "RerunRequest",
@@ -735,7 +757,7 @@
     },
     {
      "document": "metrics",
-     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
+     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
      "names": [
       "Job",
       "JobDone",
@@ -774,7 +796,7 @@
    "reads": [
     {
      "document": "data-platform",
-     "pinned": "b92a5039b1dc94f781eea3e4b42e09d302053f42",
+     "pinned": "a8b9c4dbaff4f5fea88d420fbc799625a812615e",
      "names": [
       "GamePlay",
       "LeagueAt",
