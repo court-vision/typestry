@@ -13803,6 +13803,17 @@
             "type": "boolean",
             "description": "He joins the bench on his day, and nobody sits for him."
           },
+          "claim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WritePlanClaim"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "He is on waivers, and a scheduled pickup can claim him."
+          },
           "gain": {
             "type": [
               "number",
@@ -13836,6 +13847,7 @@
           "choice",
           "over",
           "benched",
+          "claim",
           "gain",
           "addsLeft"
         ],
@@ -13950,6 +13962,24 @@
           "avg"
         ],
         "description": "A player in a plan."
+      },
+      "WritePlanClaim": {
+        "type": "object",
+        "properties": {
+          "until": {
+            "type": "string",
+            "description": "The day his waivers end, \"Thu 12/24\". ESPN runs the claims early that day."
+          },
+          "on": {
+            "type": "boolean",
+            "description": "The pickup claims him. If not, it waits for him to clear, and a team that claims him gets him first."
+          }
+        },
+        "required": [
+          "until",
+          "on"
+        ],
+        "description": "The waiver claim a scheduled pickup can put in."
       },
       "PlannedWrite": {
         "oneOf": [
@@ -14076,6 +14106,9 @@
               },
               "start_over_idle": {
                 "type": "boolean"
+              },
+              "claim_on_waivers": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -14084,9 +14117,10 @@
               "drop",
               "day",
               "scoring_period_id",
-              "start_over_idle"
+              "start_over_idle",
+              "claim_on_waivers"
             ],
-            "description": "A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`).\n`start_over_idle`: on a full lineup he starts over a starter with no game, which the plan has to have\nsaid (`Plan::choice`)."
+            "description": "A pickup for a later day, made before that day's games (`ScheduledPickupService.schedule`).\n`start_over_idle`: on a full lineup he starts over a starter with no game, which the plan has to have\nsaid (`Plan::choice`). `claim_on_waivers`: it puts in a waiver claim, which the plan has to have said\n(`Plan::claim`)."
           },
           {
             "type": "object",
@@ -20479,6 +20513,15 @@
             "description": "\"free_agent\" or \"waivers\".",
             "default": null
           },
+          "waivers_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day his waivers end, where the provider says it. ESPN runs the claims as that day begins.",
+            "default": null
+          },
           "avg_points_last_n": {
             "type": [
               "number",
@@ -21000,6 +21043,14 @@
             "type": "integer",
             "format": "int64",
             "default": 0
+          },
+          "bids": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "A claim on a player on waivers names an amount of the league's budget. None when nobody said.",
+            "default": null
           }
         },
         "required": [
@@ -22060,6 +22111,11 @@
             ],
             "format": "int64",
             "default": null
+          },
+          "claim_on_waivers": {
+            "type": "boolean",
+            "description": "He is claimed if he is still on waivers on the evening before.",
+            "default": false
           }
         },
         "required": [
@@ -22434,6 +22490,14 @@
                 "type": "boolean",
                 "description": "Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no\ngame.",
                 "default": false
+              },
+              "claim": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Claim him off waivers: the pickup is for the day they end, whatever day was asked. None from a\nclient too old to ask for it, which isn't told that it could.",
+                "default": null
               }
             },
             "required": [

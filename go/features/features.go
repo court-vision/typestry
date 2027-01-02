@@ -5700,6 +5700,10 @@ type MarketFreeAgent struct {
 	// "free_agent" or "waivers".
 	AcquisitionStatus *string `json:"acquisition_status,omitzero"`
 
+	// The day his waivers end, where the provider says it. ESPN runs the claims as that day begins.
+	// (YYYY-MM-DD)
+	WaiversUntil *string `json:"waivers_until,omitzero"`
+
 	AvgPointsLastN *float64 `json:"avg_points_last_n,omitzero"`
 
 	AvgPointsSeason float64 `json:"avg_points_season"`
@@ -6491,6 +6495,9 @@ type Acquisitions struct {
 	SeasonLimit *int `json:"season_limit,omitzero"`
 
 	SeasonUsed int `json:"season_used"`
+
+	// A claim on a player on waivers names an amount of the league's budget. None when nobody said.
+	Bids *bool `json:"bids,omitzero"`
 }
 
 // TodayRow: One of today's moves as the backend gives it (`DailyAction`), the fields staging reads.
@@ -7576,6 +7583,9 @@ type StoredPickup struct {
 	SeatedSlot *string `json:"seated_slot,omitzero"`
 
 	LaneID *int `json:"lane_id,omitzero"`
+
+	// He is claimed if he is still on waivers on the evening before.
+	ClaimOnWaivers bool `json:"claim_on_waivers"`
 }
 
 // PickupPlayer: A player of a stored pickup.
@@ -8080,6 +8090,10 @@ type WriteOpAdd struct {
 	// Scheduled, he stays on the bench of a full lineup, where he would start over a starter with no
 	// game.
 	Bench bool `json:"bench"`
+
+	// Claim him off waivers: the pickup is for the day they end, whatever day was asked. None from a
+	// client too old to ask for it, which isn't told that it could.
+	Claim *bool `json:"claim,omitzero"`
 }
 
 // WriteOpIr: An injured player to an IR spot.
@@ -8177,6 +8191,9 @@ type WritePlan struct {
 	// He joins the bench on his day, and nobody sits for him.
 	Benched bool `json:"benched"`
 
+	// He is on waivers, and a scheduled pickup can claim him.
+	Claim *WritePlanClaim `json:"claim"`
+
 	// What it does to the week, as projected.
 	Gain *float64 `json:"gain"`
 
@@ -8225,6 +8242,16 @@ type WritePlanPlayer struct {
 	Ros *float64 `json:"ros"`
 
 	Avg *float64 `json:"avg"`
+}
+
+// WritePlanClaim: The waiver claim a scheduled pickup can put in.
+type WritePlanClaim struct {
+	// The day his waivers end, "Thu 12/24". ESPN runs the claims early that day.
+	Until string `json:"until"`
+
+	// The pickup claims him. If not, it waits for him to clear, and a team that claims him gets him
+	// first.
+	On bool `json:"on"`
 }
 
 // PlannedWriteLineup: Lineup moves on one ESPN day (`LineupEditorService.apply_manual`).
@@ -8289,7 +8316,8 @@ type PlannedWriteTransact struct {
 
 // PlannedWriteSchedule: A pickup for a later day, made before that day's games
 // (`ScheduledPickupService.schedule`). `start_over_idle`: on a full lineup he starts over a starter
-// with no game, which the plan has to have said (`Plan::choice`).
+// with no game, which the plan has to have said (`Plan::choice`). `claim_on_waivers`: it puts in a
+// waiver claim, which the plan has to have said (`Plan::claim`).
 type PlannedWriteSchedule struct {
 	// Always "schedule".
 	Kind string `json:"kind"`
@@ -8303,6 +8331,8 @@ type PlannedWriteSchedule struct {
 	ScoringPeriodID int `json:"scoring_period_id"`
 
 	StartOverIdle bool `json:"start_over_idle"`
+
+	ClaimOnWaivers bool `json:"claim_on_waivers"`
 }
 
 // PlannedWriteCancel: A pickup still to be made, called off (`ScheduledPickupService.cancel`).
