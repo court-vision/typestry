@@ -228,6 +228,9 @@ type CellState = Literal[
     "upcoming",
     "out",
     "dnp",
+    # His team plays and he isn't expected to: a starting pitcher between two turns. Said only of a sport
+    # whose players take turns.
+    "rests",
 ]
 
 # Why a game doesn't count.
@@ -236,6 +239,8 @@ type CellTag = Literal[
     "SITS",
     "IR",
     "DROP",
+    # A start the league's limit has no room for by then. Said only in a league with one.
+    "LIMIT",
 ]
 
 # Which part of the lineup a spot is in.
@@ -4007,6 +4012,21 @@ class DayEntry(TypedDict):
     game_time_et: NotRequired[str | None]
     # YYYY-MM-DD: the date his game is on, where a day covers more than one. None: the day's own.
     game_date: NotRequired[str | None]
+    # What the day holds for him in a slot for each kind of player, from an asker whose players no model
+    # knows: the sample week's. Empty: the sport's model is asked.
+    holds: NotRequired[list[DayHeld]]
+
+
+class DayHeld(TypedDict):
+    """What a day holds for a player in a slot for one kind of player."""
+
+    # The kind of player the slot is for, by its place among his sport's: 0 a hitter, 1 a pitcher.
+    kind: NotRequired[int]
+    # What a game of his is worth there, and how many he is expected to play.
+    value: NotRequired[float]
+    chance: NotRequired[float]
+    # The chance that he starts, for a pitcher.
+    starts: NotRequired[float]
 
 
 class WeekFinal(TypedDict):
@@ -4050,6 +4070,10 @@ class Matchup(TypedDict):
     game_date: NotRequired[str | None]
     scoring_format: NotRequired[str | None]
     category_comparison: NotRequired[CategoryComparison | None]
+    # The most of a stat a side may use in it, and the least of one it has to reach: a baseball league's
+    # starts and innings. None where the league has none.
+    limit: NotRequired[MatchupLimit | None]
+    minimum: NotRequired[MatchupMinimum | None]
 
 
 class MatchupTeam(TypedDict):
@@ -4102,6 +4126,39 @@ class LiveStats(TypedDict):
     game_clock: NotRequired[str | None]
     # On the court when his game was last read.
     on_court: NotRequired[bool]
+
+
+class MatchupLimit(TypedDict):
+    """The most of a stat each side may use in the matchup (`limits::Limit`)."""
+
+    stat: NotRequired[str]
+    label: NotRequired[str]
+    most: NotRequired[float]
+    # Left out, it reads as {"before": 0.0, "today": 0.0}.
+    you: NotRequired[StatUse]
+    # Left out, it reads as {"before": 0.0, "today": 0.0}.
+    opponent: NotRequired[StatUse]
+
+
+class StatUse(TypedDict):
+    """What a side has used of a stat its league limits."""
+
+    # On the matchup's days before today.
+    before: NotRequired[float]
+    today: NotRequired[float]
+
+
+class MatchupMinimum(TypedDict):
+    """The least of a stat each side has to reach in the matchup (`limits::Minimum`)."""
+
+    stat: NotRequired[str]
+    label: NotRequired[str]
+    least: NotRequired[float]
+    # What each side has so far.
+    you: NotRequired[float]
+    opponent: NotRequired[float]
+    # The categories a side that ends short of it loses. Left out, it reads as [].
+    loses: NotRequired[list[str]]
 
 
 class LineupState(TypedDict):
@@ -4266,6 +4323,10 @@ class DayGameIn(TypedDict):
     # A category league, a game that isn't over: what he is expected to record in all of it
     # (`week::expected`).
     expected: NotRequired[BoxScoreIn | None]
+    # The chance that he starts it, for a pitcher in line to.
+    starts: NotRequired[float | None]
+    # His team plays, and he isn't expected to: a starting pitcher between two turns.
+    rests: NotRequired[bool]
     ruling: NotRequired[RulingIn | None]
 
 
@@ -4438,6 +4499,10 @@ class DayGame(TypedDict):
     # A category league, a game that isn't over: what he is expected to record in all of it
     # (`week::expected`).
     expected: NotRequired[BoxScore | None]
+    # The chance that he starts it, for a pitcher in line to.
+    starts: NotRequired[float | None]
+    # His team plays, and he isn't expected to: a starting pitcher between two turns.
+    rests: NotRequired[bool]
     ruling: NotRequired[Ruling | None]
 
 
@@ -4539,6 +4604,8 @@ class WeekGrid(TypedDict):
     now: PointsPerSide
     projected: PointsPerSide
     startsLeft: CountPerSide
+    limit: NotRequired[WeekLimit | None]
+    minimum: NotRequired[WeekMinimum | None]
 
 
 class GridRow(TypedDict):
@@ -4576,6 +4643,8 @@ class GridCell(TypedDict):
     onCourt: NotRequired[bool]
     # The day the tip is on: the game's own date where it says one, else the lineup day's.
     date: NotRequired[str | None]
+    # A game to come: the chance that he starts it, for a pitcher in line to. `value` is at that chance.
+    starts: NotRequired[float | None]
     counts: bool
     tag: CellTag | None
     ruling: NotRequired[Ruling | None]
@@ -4637,6 +4706,29 @@ class CountPerSide(TypedDict):
 
     you: int
     opp: int
+
+
+class WeekLimit(TypedDict):
+    """A stat the league limits over the matchup, as a side's lineups stand: a baseball league's starts."""
+
+    stat: str
+    # A day that begins with this many used counts no more of it.
+    most: float
+    # What each side has used so far, and what its lineups are expected to use of it from here.
+    used: PointsPerSide
+    toCome: PointsPerSide
+
+
+class WeekMinimum(TypedDict):
+    """The least of a stat the league asks of a side over the matchup, or it loses categories: a baseball
+    league's outs.
+    """
+
+    stat: str
+    least: float
+    # What each side has so far, and what is expected of its lineups from here.
+    soFar: PointsPerSide
+    toCome: PointsPerSide
 
 
 class TeamWeek(TypedDict):
@@ -4788,6 +4880,12 @@ class DeskFacts(TypedDict):
     # A category league's categories, with what each rate is made of: what a day and the week come to is
     # worked out stat by stat from them. Without them only his value is shown. Left out, it reads as [].
     categories: NotRequired[list[Category]]
+    # A points league's weights by the sport's stat keys, and those of one position only: what a day holds for
+    # a player is priced with them, in a sport whose players take turns (`week::worth`). Left out, it reads as
+    # {}.
+    weights: NotRequired[dict[str, float]]
+    # Left out, it reads as {}.
+    position_weights: NotRequired[dict[str, dict[str, float]]]
 
 
 class TeamGame(TypedDict):

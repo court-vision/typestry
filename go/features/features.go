@@ -337,6 +337,10 @@ const (
 	CellStateOut CellState = "out"
 
 	CellStateDnp CellState = "dnp"
+
+	// His team plays and he isn't expected to: a starting pitcher between two turns. Said only of a sport
+	// whose players take turns.
+	CellStateRests CellState = "rests"
 )
 
 // CellTag: Why a game doesn't count.
@@ -350,6 +354,9 @@ const (
 	CellTagIR CellTag = "IR"
 
 	CellTagDROP CellTag = "DROP"
+
+	// A start the league's limit has no room for by then. Said only in a league with one.
+	CellTagLIMIT CellTag = "LIMIT"
 )
 
 // SeatGroup: Which part of the lineup a spot is in.
@@ -5196,6 +5203,24 @@ type DayEntry struct {
 
 	// YYYY-MM-DD: the date his game is on, where a day covers more than one. None: the day's own.
 	GameDate *string `json:"game_date,omitzero"`
+
+	// What the day holds for him in a slot for each kind of player, from an asker whose players no model
+	// knows: the sample week's. Empty: the sport's model is asked.
+	Holds []DayHeld `json:"holds,omitzero"`
+}
+
+// DayHeld: What a day holds for a player in a slot for one kind of player.
+type DayHeld struct {
+	// The kind of player the slot is for, by its place among his sport's: 0 a hitter, 1 a pitcher.
+	Kind int `json:"kind"`
+
+	// What a game of his is worth there, and how many he is expected to play.
+	Value float64 `json:"value"`
+
+	Chance float64 `json:"chance"`
+
+	// The chance that he starts, for a pitcher.
+	Starts float64 `json:"starts"`
 }
 
 // WeekFinal: A finished week's result.
@@ -5250,6 +5275,12 @@ type Matchup struct {
 	ScoringFormat *string `json:"scoring_format,omitzero"`
 
 	CategoryComparison *CategoryComparison `json:"category_comparison,omitzero"`
+
+	// The most of a stat a side may use in it, and the least of one it has to reach: a baseball league's
+	// starts and innings. None where the league has none.
+	Limit *MatchupLimit `json:"limit,omitzero"`
+
+	Minimum *MatchupMinimum `json:"minimum,omitzero"`
 }
 
 // MatchupTeam: One side of the matchup.
@@ -5328,6 +5359,46 @@ type LiveStats struct {
 
 	// On the court when his game was last read.
 	OnCourt bool `json:"on_court"`
+}
+
+// MatchupLimit: The most of a stat each side may use in the matchup (`limits::Limit`).
+type MatchupLimit struct {
+	Stat string `json:"stat"`
+
+	Label string `json:"label"`
+
+	Most float64 `json:"most"`
+
+	// Left out, it reads as {"before": 0.0, "today": 0.0}.
+	You *StatUse `json:"you,omitzero"`
+
+	// Left out, it reads as {"before": 0.0, "today": 0.0}.
+	Opponent *StatUse `json:"opponent,omitzero"`
+}
+
+// StatUse: What a side has used of a stat its league limits.
+type StatUse struct {
+	// On the matchup's days before today.
+	Before float64 `json:"before"`
+
+	Today float64 `json:"today"`
+}
+
+// MatchupMinimum: The least of a stat each side has to reach in the matchup (`limits::Minimum`).
+type MatchupMinimum struct {
+	Stat string `json:"stat"`
+
+	Label string `json:"label"`
+
+	Least float64 `json:"least"`
+
+	// What each side has so far.
+	You float64 `json:"you"`
+
+	Opponent float64 `json:"opponent"`
+
+	// The categories a side that ends short of it loses. Left out, it reads as [].
+	Loses []string `json:"loses,omitzero"`
 }
 
 // LineupState: ESPN's lineup for one day.
@@ -5546,6 +5617,12 @@ type DayGameIn struct {
 	// A category league, a game that isn't over: what he is expected to record in all of it
 	// (`week::expected`).
 	Expected *BoxScoreIn `json:"expected,omitzero"`
+
+	// The chance that he starts it, for a pitcher in line to.
+	Starts *float64 `json:"starts,omitzero"`
+
+	// His team plays, and he isn't expected to: a starting pitcher between two turns.
+	Rests *bool `json:"rests,omitzero"`
 
 	Ruling *RulingIn `json:"ruling,omitzero"`
 }
@@ -5781,6 +5858,12 @@ type DayGame struct {
 	// (`week::expected`).
 	Expected *BoxScore `json:"expected,omitzero"`
 
+	// The chance that he starts it, for a pitcher in line to.
+	Starts *float64 `json:"starts,omitzero"`
+
+	// His team plays, and he isn't expected to: a starting pitcher between two turns.
+	Rests *bool `json:"rests,omitzero"`
+
 	Ruling *Ruling `json:"ruling,omitzero"`
 }
 
@@ -5912,6 +5995,10 @@ type WeekGrid struct {
 	Projected PointsPerSide `json:"projected"`
 
 	StartsLeft CountPerSide `json:"startsLeft"`
+
+	Limit *WeekLimit `json:"limit,omitzero"`
+
+	Minimum *WeekMinimum `json:"minimum,omitzero"`
 }
 
 // GridRow: One row of the grid.
@@ -5965,6 +6052,9 @@ type GridCell struct {
 
 	// The day the tip is on: the game's own date where it says one, else the lineup day's.
 	Date *string `json:"date,omitzero"`
+
+	// A game to come: the chance that he starts it, for a pitcher in line to. `value` is at that chance.
+	Starts *float64 `json:"starts,omitzero"`
 
 	Counts bool `json:"counts"`
 
@@ -6043,6 +6133,33 @@ type CountPerSide struct {
 	You int `json:"you"`
 
 	Opp int `json:"opp"`
+}
+
+// WeekLimit: A stat the league limits over the matchup, as a side's lineups stand: a baseball league's
+// starts.
+type WeekLimit struct {
+	Stat string `json:"stat"`
+
+	// A day that begins with this many used counts no more of it.
+	Most float64 `json:"most"`
+
+	// What each side has used so far, and what its lineups are expected to use of it from here.
+	Used PointsPerSide `json:"used"`
+
+	ToCome PointsPerSide `json:"toCome"`
+}
+
+// WeekMinimum: The least of a stat the league asks of a side over the matchup, or it loses categories:
+// a baseball league's outs.
+type WeekMinimum struct {
+	Stat string `json:"stat"`
+
+	Least float64 `json:"least"`
+
+	// What each side has so far, and what is expected of its lineups from here.
+	SoFar PointsPerSide `json:"soFar"`
+
+	ToCome PointsPerSide `json:"toCome"`
 }
 
 // TeamWeek: The week laid out for the terminal.
@@ -6240,6 +6357,14 @@ type DeskFacts struct {
 	// A category league's categories, with what each rate is made of: what a day and the week come to is
 	// worked out stat by stat from them. Without them only his value is shown. Left out, it reads as [].
 	Categories []Category `json:"categories,omitzero"`
+
+	// A points league's weights by the sport's stat keys, and those of one position only: what a day
+	// holds for a player is priced with them, in a sport whose players take turns (`week::worth`). Left
+	// out, it reads as {}.
+	Weights map[string]float64 `json:"weights,omitzero"`
+
+	// Left out, it reads as {}.
+	PositionWeights map[string]map[string]float64 `json:"position_weights,omitzero"`
 }
 
 // TeamGame: One game of a free agent's team (`ScheduleGame`).
