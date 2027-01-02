@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-02T02:29:12Z",
+ "at": "2027-01-02T02:41:47Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -312,6 +312,7 @@
       "GET /v1/schedule/weeks",
       "GET /v1/sqlmate/schema",
       "GET /v1/teams/",
+      "GET /v1/teams/{team_abbrev}/lines",
       "GET /v1/teams/{team_abbrev}/live-game",
       "GET /v1/teams/{team_abbrev}/roster",
       "GET /v1/teams/{team_abbrev}/schedule",
@@ -637,12 +638,16 @@
       "TeamActivityResp",
       "TeamAddReq",
       "TeamAddResp",
+      "TeamGameLine",
       "TeamGetResp",
       "TeamHold",
       "TeamHoldPlayer",
       "TeamHoldsData",
       "TeamHoldsResp",
+      "TeamLinesData",
+      "TeamLinesResp",
       "TeamOverview",
+      "TeamPlayerLines",
       "TeamProjection",
       "TeamRemoveResp",
       "TeamResponse",
@@ -5727,6 +5732,7 @@
       "ScheduleGame": {
        "read": [
         "back_to_back",
+        "cup_final",
         "date",
         "home",
         "opponent",
@@ -6268,6 +6274,24 @@
         "team_id"
        ]
       },
+      "TeamGameLine": {
+       "read": [
+        "ast",
+        "blk",
+        "date",
+        "fg3m",
+        "fga",
+        "fgm",
+        "fpts",
+        "fta",
+        "ftm",
+        "min",
+        "pts",
+        "reb",
+        "stl",
+        "tov"
+       ]
+      },
       "TeamGetResp": {
        "read": [
         "data"
@@ -6309,6 +6333,16 @@
        ]
       },
       "TeamHoldsResp": {
+       "read": [
+        "data"
+       ]
+      },
+      "TeamLinesData": {
+       "read": [
+        "players"
+       ]
+      },
+      "TeamLinesResp": {
        "read": [
         "data"
        ]
@@ -6358,6 +6392,14 @@
         "tonight",
         "week",
         "write_blocked_reason"
+       ]
+      },
+      "TeamPlayerLines": {
+       "read": [
+        "games",
+        "name",
+        "nba_player_id",
+        "position"
        ]
       },
       "TeamProjection": {
