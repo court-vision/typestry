@@ -1,6 +1,6 @@
 {
  "reader": "frontend",
- "at": "2027-01-02T10:11:22Z",
+ "at": "2027-01-02T10:51:26Z",
  "searched": [
   "backend-api",
   "data-platform",
@@ -709,7 +709,11 @@
      ],
      "fields": {
       "AcquisitionState": {
+       "read": [
+        "bids"
+       ],
        "sent": [
+        "bids",
         "game_days",
         "limit",
         "matchup_end",
@@ -3871,6 +3875,7 @@
       },
       "LineupState": {
        "read": [
+        "acquisitions",
         "can_write",
         "current_scoring_period_id",
         "fetched_at",
@@ -5758,6 +5763,7 @@
       "SchedulePickupReq": {
        "sent": [
         "add_player_id",
+        "claim_on_waivers",
         "drop_player_id",
         "proposal_id",
         "scoring_period_id",
@@ -5779,6 +5785,7 @@
         "add",
         "attempts",
         "audit_id",
+        "claim_on_waivers",
         "created_at",
         "deadline_at",
         "detail",
@@ -5802,6 +5809,7 @@
         "add",
         "attempts",
         "audit_id",
+        "claim_on_waivers",
         "created_at",
         "deadline_at",
         "detail",
@@ -5999,6 +6007,7 @@
        ],
        "sent": [
         "add",
+        "claim_on_waivers",
         "day",
         "do",
         "drop",
